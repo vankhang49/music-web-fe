@@ -1,4 +1,5 @@
-import {Button, Card, Flex, Grid, Modal, Typography, useTheme} from "lvq";
+import {Button, Card, Flex, Grid, Modal, Typography} from "lvq";
+import {useTheme, ThemePicker, ModeToggle} from "../../ui";
 import React, {useState} from "react";
 import "./ModalSelectTheme.scss";
 import defaultImg from "../../assets/images/taylor swift.jpg";
@@ -37,7 +38,7 @@ const themeColorList = [
 
 
 export const ModalSelectTheme = ({isOpen, onClose}) => {
-    const {theme, setTheme, themeConfig} = useTheme();
+    const {theme, setTheme} = useTheme();
     const [themeSelected, setThemeSelected] = useState(theme);
 
     const handleThemeChange = (theme) => {
@@ -78,6 +79,11 @@ export const ModalSelectTheme = ({isOpen, onClose}) => {
                     ></div>
                 ))}
             </Grid>
+            <Typography tag={'h2'}>Màu nhấn và chế độ</Typography>
+            <Flex alignItems={"center"} gap={3} className={'flex-wrap'}>
+                <ThemePicker onPick={handleThemeChange}/>
+                <ModeToggle/>
+            </Flex>
             <Flex justifyContent={"center"} alignItems={"center"} className={'modal-footer'}>
                 <Button text={"Áp dụng"} className={'select-button'} onClick={handleApply}></Button>
             </Flex>

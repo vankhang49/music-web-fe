@@ -14,3 +14,16 @@ test("--bg sáng là #f4f1ec", async ({ page }) => {
   await page.goto("/");
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().toLowerCase())).toBe("#f4f1ec");
 });
+test("ModeToggle bật chế độ tối, --bg #17161a, tải lại vẫn tối", async ({ page }, testInfo) => {
+  // nút mở modal chủ đề chỉ hiện ở màn rộng (LayoutHome breakpoints 4-6); Task sau đưa ModeToggle vào header
+  test.skip(testInfo.project.name === "mobile", "nút mở modal chủ đề không hiện trên mobile");
+  await page.goto("/");
+  await page.getByAltText("shirt").first().click(); // mở modal chủ đề
+  await page.getByRole("button", { name: /chế độ tối|chế độ sáng/i }).first().click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().toLowerCase());
+  expect(await bg()).toBe("#17161a");
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect(await bg()).toBe("#17161a");
+});
