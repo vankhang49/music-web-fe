@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from "react-router-dom";
-import { Button, Flex, Group, Layout, Header, Sidebar, Nav, RenderIf, useResponsive, useElementPosition, Input, Avatar, Main, Footer, Grid, Card, SettingThemesButton, Typography, AudioPlayer, cn } from "lvq";
+import { Button, Flex, Group, Layout, Header, Sidebar, Nav, RenderIf, useResponsive, useElementPosition, Input, Avatar, Main, Footer, Grid, Card, SettingThemesButton, Typography, cn } from "lvq";
 import Logo from '../assets/images/logo-music.png'
 import { FaArrowLeftLong, FaArrowRightLong } from "react-icons/fa6";
 import {CiHome, CiSettings} from "react-icons/ci";

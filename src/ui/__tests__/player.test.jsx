@@ -1,0 +1,76 @@
+import React from "react";
+import { render, screen, fireEvent, act, renderHook } from "@testing-library/react";
+import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
+import { usePlayerSettings, AudioEngine, MiniPlayer } from "../index";
+
+// PlayMusicContext giả: chỉ thay usePlayMusic, không đụng code thật của context.
+jest.mock("../../core/contexts/PlayMusicContext", () => ({ usePlayMusic: jest.fn() }));
+
+const KEY = "audioPlayerState";
+const song = { songId: 1, title: "Bài thử", songUrl: "http://localhost/a.mp3", coverImageUrl: null, artists: [{ artistId: 1, artistName: "Nghệ sĩ A" }] };
+
+function fakeContext(overrides = {}) {
+  const audioRef = { current: null };
+  const ctx = {
+    audioRef,
+    isPlayingSong: false,
+    playSongList: [song],
+    songIndexList: 0,
+    toggleIsPlayingSong: jest.fn(),
+    changeSongIndex: jest.fn(),
+    ...overrides,
+  };
+  usePlayMusic.mockReturnValue(ctx);
+  return ctx;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  jest.spyOn(window.HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+  jest.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+});
+afterEach(() => jest.restoreAllMocks());
+
+test("usePlayerSettings: audioPlayerState hỏng ('{') → mặc định", () => {
+  localStorage.setItem(KEY, "{");
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  const { result } = renderHook(() => usePlayerSettings());
+  expect(result.current.random).toBe(false);
+  expect(result.current.loop).toBe(0);
+  expect(result.current.volume).toBe(1);
+  expect(result.current.previousVolume).toBe(1);
+});
+
+test("usePlayerSettings: setVolume(0.4) ghi {..., volume:0.4} vào audioPlayerState", () => {
+  const { result } = renderHook(() => usePlayerSettings());
+  act(() => result.current.setVolume(0.4));
+  expect(result.current.volume).toBe(0.4);
+  expect(JSON.parse(localStorage.getItem(KEY))).toEqual({ random: false, loop: 0, volume: 0.4, previousVolume: 1 });
+});
+
+test("usePlayerSettings: giữ trường từ dữ liệu cũ của lvq", () => {
+  localStorage.setItem(KEY, '{"random":true,"loop":1,"volume":0.5,"previousVolume":0.7}');
+  const { result } = renderHook(() => usePlayerSettings());
+  expect(result.current.random).toBe(true);
+  expect(result.current.loop).toBe(1);
+  expect(result.current.volume).toBe(0.5);
+  expect(result.current.previousVolume).toBe(0.7);
+});
+
+test("AudioEngine loop=1 → audio.loop true", () => {
+  localStorage.setItem(KEY, '{"random":false,"loop":1,"volume":0.5,"previousVolume":1}');
+  const ctx = fakeContext();
+  const { container } = render(<AudioEngine onEnded={() => {}} />);
+  const audios = container.querySelectorAll("audio");
+  expect(audios.length).toBe(1);
+  expect(ctx.audioRef.current).toBe(audios[0]);
+  expect(audios[0].loop).toBe(true);
+  expect(audios[0].volume).toBe(0.5);
+});
+
+test("MiniPlayer nút phát gọi toggleIsPlayingSong(true) khi đang dừng", () => {
+  const ctx = fakeContext({ isPlayingSong: false });
+  render(<MiniPlayer variant="bar" />);
+  fireEvent.click(screen.getByRole("button", { name: "Phát" }));
+  expect(ctx.toggleIsPlayingSong).toHaveBeenCalledWith(true);
+});

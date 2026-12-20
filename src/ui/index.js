@@ -18,3 +18,6 @@ export { SongRow, formatDuration } from "./music/SongRow";
 export { MediaCard } from "./music/MediaCard";
 export { ProgressBar } from "./music/ProgressBar";
 export { Slider } from "./music/Slider";
+export { usePlayerSettings } from "./music/usePlayerSettings";
+export { AudioEngine, useAudioTime } from "./music/AudioEngine";
+export { MiniPlayer } from "./music/MiniPlayer";
