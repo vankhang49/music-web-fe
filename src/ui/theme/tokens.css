@@ -1,0 +1,29 @@
+html {
+  --bg: #F4F1EC;
+  --card: #FFFFFF;
+  --soft: #EAE5DE;
+  --ink: #1B1A1C;
+  --muted: #7A746C;
+  --line: #E2DCD3;
+  --on-acc: #FFFFFF;
+  --acc: #FF2E93;
+}
+html.dark {
+  --bg: #17161A;
+  --card: #222025;
+  --soft: #2C2A31;
+  --ink: #F4F1EC;
+  --muted: #9C96A0;
+  --line: #312E36;
+}
+html.default { --acc: #FF2E93; }
+html.theme_1 { --acc: #3D5AFE; }
+html.theme_2 { --acc: #FF6A1A; }
+html.theme_3 { --acc: #14A86B; }
+html.theme_4 { --acc: #7B4DFF; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+}
