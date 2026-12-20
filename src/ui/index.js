@@ -9,3 +9,8 @@ export { Show, Avatar, CoverImage } from "./primitives/Misc";
 export { CutFrame } from "./CutFrame";
 export { Input, SearchInput } from "./form/Input";
 export { Field, Label, FieldError } from "./form/Field";
+export { Modal } from "./overlay/Modal";
+export { Table } from "./data/Table";
+export { Pagination } from "./data/Pagination";
+export { BREAKPOINTS, useBreakpoint, useMediaQuery } from "./hooks/useBreakpoint";
+export { useElementRect } from "./hooks/useElementRect";
