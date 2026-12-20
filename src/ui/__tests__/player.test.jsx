@@ -74,3 +74,21 @@ test("MiniPlayer nút phát gọi toggleIsPlayingSong(true) khi đang dừng", (
   fireEvent.click(screen.getByRole("button", { name: "Phát" }));
   expect(ctx.toggleIsPlayingSong).toHaveBeenCalledWith(true);
 });
+
+const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));
+
+test("AudioEngine: play() bị từ chối (autoplay chặn) → toggleIsPlayingSong(false)", async () => {
+  window.HTMLMediaElement.prototype.play.mockImplementation(() => Promise.reject(Object.assign(new Error("blocked"), { name: "NotAllowedError" })));
+  const ctx = fakeContext({ isPlayingSong: true });
+  render(<AudioEngine onEnded={() => {}} />);
+  await flush();
+  expect(ctx.toggleIsPlayingSong).toHaveBeenCalledWith(false);
+});
+
+test("AudioEngine: AbortError (đổi bài nhanh) → không dừng context", async () => {
+  window.HTMLMediaElement.prototype.play.mockImplementation(() => Promise.reject(Object.assign(new Error("abort"), { name: "AbortError" })));
+  const ctx = fakeContext({ isPlayingSong: true });
+  render(<AudioEngine onEnded={() => {}} />);
+  await flush();
+  expect(ctx.toggleIsPlayingSong).not.toHaveBeenCalled();
+});

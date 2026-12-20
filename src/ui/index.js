@@ -21,3 +21,4 @@ export { Slider } from "./music/Slider";
 export { usePlayerSettings } from "./music/usePlayerSettings";
 export { AudioEngine, useAudioTime } from "./music/AudioEngine";
 export { MiniPlayer } from "./music/MiniPlayer";
+export { nextIndex, prevIndex, randomIndex } from "./music/queue";

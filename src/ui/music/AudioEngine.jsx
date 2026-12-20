@@ -2,11 +2,17 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import { usePlayerSettings } from "./usePlayerSettings";
 
-const safePlay = (audio) => {
+// onBlocked được gọi khi play() bị từ chối thật (autoplay bị chặn, nguồn hỏng...).
+// AbortError (play bị ngắt vì đổi bài nhanh) thì bỏ qua: bài mới sẽ tự phát.
+const safePlay = (audio, onBlocked) => {
   if (!audio) return;
   const p = audio.play();
-  // play() bị hủy khi đổi bài liên tục hoặc bị chặn autoplay: bỏ qua, không làm sập app.
-  if (p && typeof p.catch === "function") p.catch(() => {});
+  if (p && typeof p.catch === "function") {
+    p.catch((err) => {
+      if (err?.name === "AbortError") return;
+      if (onBlocked && audio.paused) onBlocked();
+    });
+  }
 };
 
 /**
@@ -14,12 +20,20 @@ const safePlay = (audio) => {
  * để toggleIsPlayingSong() gọi play()/pause() trên đúng phần tử.
  */
 export function AudioEngine({ onEnded, onTime }) {
-  const { audioRef, isPlayingSong, playSongList, songIndexList } = usePlayMusic();
+  const { audioRef, isPlayingSong, playSongList, songIndexList, toggleIsPlayingSong } = usePlayMusic();
   const { loop, volume } = usePlayerSettings();
   const src = playSongList?.[songIndexList]?.songUrl;
 
   const playingRef = useRef(isPlayingSong);
   playingRef.current = isPlayingSong;
+  const toggleRef = useRef(toggleIsPlayingSong);
+  toggleRef.current = toggleIsPlayingSong;
+
+  // Không phát được thì đưa context về "đang dừng" để nút phát và bộ đếm lượt nghe khớp thực tế.
+  // toggleIsPlayingSong(false) chỉ gọi pause(), không gọi play() nên không tạo vòng lặp.
+  const onBlocked = useCallback(() => {
+    if (playingRef.current && toggleRef.current) toggleRef.current(false);
+  }, []);
 
   useLayoutEffect(() => {
     if (audioRef.current) audioRef.current.loop = loop === 1;
@@ -31,8 +45,8 @@ export function AudioEngine({ onEnded, onTime }) {
 
   // Đổi bài khi đang phát thì phát luôn bài mới.
   useEffect(() => {
-    if (src && playingRef.current) safePlay(audioRef.current);
-  }, [audioRef, src]);
+    if (src && playingRef.current) safePlay(audioRef.current, onBlocked);
+  }, [audioRef, src, onBlocked]);
 
   const handleTime = (e) => {
     if (onTime) onTime(e.currentTarget.currentTime, e.currentTarget.duration);
@@ -43,7 +57,7 @@ export function AudioEngine({ onEnded, onTime }) {
     // lvq phát lại khi bài kết thúc mà nguồn không đổi (danh sách 1 bài + lặp tất cả).
     if (loop === 2 && playSongList?.length === 1) {
       e.currentTarget.currentTime = 0;
-      safePlay(e.currentTarget);
+      safePlay(e.currentTarget, onBlocked);
     }
   };
 

@@ -1,7 +1,7 @@
 import { CiHeart, CiMenuKebab } from "react-icons/ci";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import React, { useEffect, useRef, useState } from "react";
-import { AudioEngine, IconButton, MiniPlayer, useBreakpoint, usePlayerSettings } from "../../ui";
+import { AudioEngine, IconButton, MiniPlayer, nextIndex, prevIndex, randomIndex, useBreakpoint, usePlayerSettings } from "../../ui";
 import * as songService from "../../core/services/SongService";
 import ModalSongMenu from "../Modal/ModalSongMenu";
 
@@ -85,31 +85,32 @@ export function PlayMusicFooter({ callPlayLyrics, callPlayList, openMenuSongFoot
 
 
     const handleBackSong = () => {
-        const newIndex = (songIndexList - 1 + playSongList.length) % playSongList.length;
-        changeSongIndex(newIndex);
+        if (playSongList.length === 0) return;
+        changeSongIndex(prevIndex(playSongList.length, songIndexList));
+    }
+
+    // Phát lại bài hiện tại từ đầu (danh sách chỉ có 1 bài).
+    const replayCurrentSong = () => {
+        if (audioRef.current) audioRef.current.currentTime = 0;
+        toggleIsPlayingSong(true);
     }
 
     const handleNextSong = () => {
-        let newIndex;
-        if (isRandom) {
-            do {
-                newIndex = Math.floor(Math.random() * playSongList.length);
-            } while (newIndex === songIndexList);
-            console.log(newIndex)
-        } else {
-            newIndex = (songIndexList + 1) % playSongList.length;
+        if (playSongList.length === 0) return;
+        const newIndex = nextIndex({ length: playSongList.length, current: songIndexList, random: isRandom });
+        if (newIndex === songIndexList) {
+            replayCurrentSong();
+            return;
         }
         changeSongIndex(newIndex);
     }
 
     const handleChangeMusicWhenEndSong = () => {
         let newIndex;
-        if (isRandom) {
-            do {
-                newIndex = Math.floor(Math.random() * playSongList.length);
-            } while (newIndex === songIndexList);
-            console.log(newIndex)
-            changeSongIndex(newIndex);
+        if (playSongList.length === 0) return;
+        // Ngẫu nhiên chỉ có nghĩa khi có >= 2 bài; 1 bài thì theo chế độ lặp như bình thường.
+        if (isRandom && playSongList.length > 1) {
+            changeSongIndex(randomIndex(playSongList.length, songIndexList));
             return;
         }
 
