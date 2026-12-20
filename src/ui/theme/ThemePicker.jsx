@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "../cn";
+import { IconButton } from "../primitives/Button";
 import { THEMES, useTheme } from "./ThemeProvider";
 
 const META = {
@@ -40,8 +41,8 @@ export const ModeToggle = ({ className }) => {
   const { mode, toggleMode } = useTheme();
   const label = mode === "dark" ? "Chế độ sáng" : "Chế độ tối";
   return (
-    <button type="button" aria-label={label} title={label} onClick={toggleMode} className={cn("rounded-full p-2", className)}>
+    <IconButton label={label} title={label} onClick={toggleMode} size={40} className={className}>
       <span aria-hidden="true">{mode === "dark" ? "☀" : "☾"}</span>
-    </button>
+    </IconButton>
   );
 };
