@@ -51,3 +51,38 @@ test("Pagination bấm số 3 gọi onChange(3)", () => {
   fireEvent.click(screen.getByText("3"));
   expect(onChange).toHaveBeenCalledWith(3);
 });
+
+describe("Modal lồng nhau", () => {
+  test("một lần Esc chỉ gọi onClose của modal trên cùng", () => {
+    const a = jest.fn(), b = jest.fn();
+    render(<><Modal open onClose={a}>A</Modal><Modal open onClose={b}>B</Modal></>);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(b).toHaveBeenCalledTimes(1);
+    expect(a).not.toHaveBeenCalled();
+  });
+
+  test("đóng A trước B vẫn giữ hidden, đóng B mới trả lại", () => {
+    document.body.style.overflow = "auto";
+    const el = (a, b) => <><Modal open={a} onClose={() => {}}>A</Modal><Modal open={b} onClose={() => {}}>B</Modal></>;
+    const { rerender } = render(el(true, true));
+    rerender(el(false, true));
+    expect(document.body.style.overflow).toBe("hidden");
+    rerender(el(false, false));
+    expect(document.body.style.overflow).toBe("auto");
+  });
+
+  test("unmount khi đang mở trả lại overflow", () => {
+    document.body.style.overflow = "auto";
+    const { unmount } = render(<Modal open onClose={() => {}}>x</Modal>);
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe("auto");
+  });
+
+  test("nút đóng gọi onClose không đối số", () => {
+    const onClose = jest.fn();
+    render(<Modal open title="T" onClose={onClose}>x</Modal>);
+    fireEvent.click(screen.getByLabelText("Đóng"));
+    expect(onClose).toHaveBeenCalledWith();
+  });
+});

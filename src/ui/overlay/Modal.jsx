@@ -5,6 +5,18 @@ import { IconButton } from "../primitives/Button";
 
 const SIZE = { md: "max-w-lg", lg: "max-w-3xl", full: "max-w-none w-[calc(100vw-32px)] h-[calc(100vh-32px)]" };
 
+// Ngăn xếp modal đang mở: chỉ modal trên cùng nhận Esc; khóa cuộn theo số modal mở.
+const stack = [];
+let savedOverflow = "";
+let listening = false;
+const onKey = (e) => {
+  if (e.key === "Escape" && stack.length) stack[stack.length - 1].close();
+};
+if (typeof document !== "undefined" && !listening) {
+  document.addEventListener("keydown", onKey);
+  listening = true;
+}
+
 export function Modal({ open, onClose, title, size = "md", children, className }) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -12,16 +24,15 @@ export function Modal({ open, onClose, title, size = "md", children, className }
 
   useEffect(() => {
     if (!open) return undefined;
-    const prev = document.body.style.overflow;
+    const token = {};
+    if (stack.length === 0) savedOverflow = document.body.style.overflow;
+    stack.push({ token, close: () => onCloseRef.current && onCloseRef.current() });
     document.body.style.overflow = "hidden";
-    const onKey = (e) => {
-      if (e.key === "Escape") onCloseRef.current && onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
     if (dialogRef.current) dialogRef.current.focus();
     return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener("keydown", onKey);
+      const i = stack.findIndex((m) => m.token === token);
+      if (i >= 0) stack.splice(i, 1);
+      if (stack.length === 0) document.body.style.overflow = savedOverflow;
     };
   }, [open]);
 
@@ -45,7 +56,7 @@ export function Modal({ open, onClose, title, size = "md", children, className }
         {title && (
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 className="text-xl font-bold">{title}</h2>
-            <IconButton label="Đóng" size={36} onClick={onClose}>×</IconButton>
+            <IconButton label="Đóng" size={36} onClick={() => onClose && onClose()}>×</IconButton>
           </div>
         )}
         {children}
