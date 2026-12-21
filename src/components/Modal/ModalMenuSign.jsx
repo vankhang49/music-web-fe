@@ -254,7 +254,7 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
     // Trang /login: form nằm ngay trong trang (không phủ nền); nơi khác: hộp thoại.
     if (onLoginPage) {
         return isOpen
-            ? <section aria-label="Đăng nhập" className="mx-auto my-10 w-full max-w-md rounded-card bg-card p-6 text-ink">{body}</section>
+            ? <section aria-label="Đăng nhập" className="mx-auto my-10 box-border w-full max-w-md rounded-card bg-card p-6 text-ink">{body}</section>
             : null;
     }
     return (
