@@ -23,7 +23,10 @@ export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyric
 
     // Hàm cập nhật lượt nghe
     const updatePlayCount = async () => {
-        await songService.updateListens(playSongList[songIndexList]);
+        // API nhận songId (số), không phải cả đối tượng bài hát.
+        const songId = playSongList?.[songIndexList]?.songId;
+        if (songId === undefined || songId === null) return;
+        await songService.updateListens(songId);
     };
 
     // Hàm bắt đầu bộ đếm thời gian phát thực tế

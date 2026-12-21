@@ -486,3 +486,20 @@ test.describe("Phát nhạc khi chuyển trang", () => {
     await expect.poll(() => page.evaluate(() => window.__audio.currentTime)).toBeGreaterThan(t1);
   });
 });
+
+test.describe("Lượt nghe", () => {
+  const LISTEN_SONG = { ...SAMPLE_SONG, songId: 702, title: "Bài đếm lượt nghe", songUrl: "http://media.e2e.invalid/ngan.wav" };
+  // eslint-disable-next-line no-empty-pattern
+  test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/songs/top-100-songs") ? [LISTEN_SONG] : undefined)) });
+
+  test("nghe quá nửa bài thì gửi songId là số", async ({ page }) => {
+    const wav = silentWav(3);
+    await page.route("http://media.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: wav }));
+    await page.goto("/top-100-songs");
+    const listen = page.waitForRequest((r) => r.url().includes("/song-listens"), { timeout: 15_000 });
+    await page.getByRole("button", { name: new RegExp(LISTEN_SONG.title) }).first().click();
+    const req = await listen;
+    expect(req.method()).toBe("PUT");
+    expect(new URL(req.url()).searchParams.get("songId")).toBe("702");
+  });
+});
