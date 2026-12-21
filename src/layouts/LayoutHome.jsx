@@ -1,4 +1,5 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import {HomeAside} from "../pages/Home/HomeAside";
 import {useEffect, useState} from "react";
 import {toast} from "react-toastify";
 import SockJS from "sockjs-client";
@@ -126,11 +127,14 @@ function LayoutHome() {
     }
 
     const currentSong = playSongList[songIndexList];
+    // Cột phải của AppShell chỉ có nội dung ở trang chủ.
+    const isHome = useLocation().pathname === "/";
 
     return (
         <>
             <AppShell
                 showPlayer={playSongList.length > 0}
+                aside={isHome && currentSong ? <HomeAside onOpenNowPlaying={() => openNowPlaying("lyrics")}/> : null}
                 backdropSrc={currentSong?.coverImageUrl || defaultBackdrop}
                 avatar={user?.avatar}
                 isAdmin={isAdmin}

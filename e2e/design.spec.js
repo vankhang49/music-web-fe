@@ -93,3 +93,77 @@ test.describe("Đang phát", () => {
     expect(pageErrors.map((e) => e.message)).toEqual([]);
   });
 });
+
+// Trang chủ: API trả đúng 1 phần tử cho mỗi nguồn dữ liệu, để mọi khối đều có nội dung.
+const HOME_SONG = {
+  songId: 201,
+  title: "Bài hát trang chủ",
+  artists: [{ artistId: 8, artistName: "Nghệ sĩ trang chủ" }],
+  coverImageUrl: "",
+  songUrl: "",
+  duration: 185,
+  songListens: [{ listensId: 1, dateCreate: "2026-12-18", total: 1200 }, { listensId: 2, dateCreate: "2026-12-19", total: 300 }],
+};
+const HOME_ALBUM = { albumId: 31, title: "Album trang chủ", provide: "Đơn vị mẫu", coverImageUrl: "", artists: [], songs: [HOME_SONG] };
+
+test.describe("Trang chủ", () => {
+  // eslint-disable-next-line no-empty-pattern
+  test.use({
+    apiMock: async ({}, use) =>
+      use((url) => {
+        if (url.includes("/songs/suggestedSongs")) return { content: [HOME_SONG] };
+        if (url.includes("/albums/suggestedAlbums")) return { content: [HOME_ALBUM] };
+        if (url.includes("/songs/top-3-songs-in-7-days")) return [HOME_SONG];
+        return undefined;
+      }),
+  });
+
+  test("trang chủ giữ đủ 5 khối", async ({ page, pageErrors }) => {
+    await page.goto("/");
+    for (const name of ["Nghe gần đây", "Gợi ý dành cho bạn", "Có thể bạn muốn nghe", "Mới phát hành", "Nhạc hot gây bão"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    }
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+
+  test("banner là bài top 7 ngày, hiện hạng và tổng lượt nghe thật, nút phát bật trình phát", async ({ page }) => {
+    await page.goto("/");
+    const banner = page.getByTestId("home-banner");
+    await expect(banner).toContainText(HOME_SONG.title);
+    await expect(banner).toContainText("#1");
+    await expect(banner).toContainText("1.500");
+    await banner.getByRole("button", { name: "Phát" }).click();
+    await expect(page.getByRole("button", { name: "Mở trình phát" }).first()).toBeVisible();
+  });
+
+  test("CutFrame: góc khoét ở trên trái, ôm sát khối, nền trong góc là màu nền", async ({ page }) => {
+    await page.goto("/");
+    const banner = page.getByTestId("home-banner");
+    await expect(banner).toBeVisible();
+    const g = await banner.evaluate((el) => {
+      const r = (n) => n.getBoundingClientRect();
+      const f = r(el);
+      const block = el.querySelector('[data-cut-block="tl"]');
+      const corners = [...el.querySelectorAll('[data-cut-corner="tl"]')].map(r);
+      return { f: { x: f.x, y: f.y }, b: r(block), c: corners, radius: getComputedStyle(block).borderBottomRightRadius };
+    });
+    expect(g.b.x).toBeCloseTo(g.f.x, 0);
+    expect(g.b.y).toBeCloseTo(g.f.y, 0);
+    expect(g.radius).toBe("30px");
+    // góc 1 nằm ngay bên phải khối, góc 2 nằm ngay dưới khối
+    const right = g.c.find((c) => Math.abs(c.x - (g.b.x + g.b.width)) < 1);
+    const below = g.c.find((c) => Math.abs(c.y - (g.b.y + g.b.height)) < 1);
+    expect(right).toBeTruthy();
+    expect(below).toBeTruthy();
+  });
+
+  test("cột phải hiện trình phát + hàng chờ khi có bài đang phát", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "cột phải chỉ có từ 1280px");
+    await page.goto("/");
+    await expect(page.getByRole("complementary")).toHaveCount(0);
+    await page.getByTestId("home-banner").getByRole("button", { name: "Phát" }).click();
+    const aside = page.getByRole("complementary");
+    await expect(aside).toBeVisible();
+    await expect(aside.getByRole("button", { name: "Mở trình phát" })).toBeVisible();
+  });
+});

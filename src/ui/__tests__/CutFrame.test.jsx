@@ -24,3 +24,9 @@ test("CutFrame ảnh lỗi vẫn giữ khung và các khối góc", () => {
   expect(screen.getByTestId("cover-fallback")).toBeTruthy();
   expect(container.querySelectorAll("[data-cut-block]").length).toBe(2);
 });
+test("CutFrame bỏ bo của khung ở góc có khối (tránh viền mảnh của ảnh), giữ bo ở góc khác", () => {
+  const { container } = render(<CutFrame src="x.jpg" alt="a" corners={{ br: corners.br }} />);
+  const frame = container.firstChild;
+  expect(frame.style.borderBottomRightRadius).toBe("0");
+  expect(frame.style.borderTopLeftRadius).toBe("");
+});

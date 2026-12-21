@@ -4,6 +4,8 @@ import { CoverImage } from "./primitives/Misc";
 
 const INNER = { tl: "borderBottomRightRadius", tr: "borderBottomLeftRadius", bl: "borderTopRightRadius", br: "borderTopLeftRadius" };
 const CENTER = { tl: "100% 100%", tr: "0% 100%", bl: "100% 0%", br: "0% 0%" };
+// Góc có khối --bg thì bỏ bo của khung ở góc đó: khối đã che vùng này, còn bo + khối cùng màu làm lộ viền mảnh của ảnh khi khử răng cưa.
+const OUTER = { tl: "borderTopLeftRadius", tr: "borderTopRightRadius", bl: "borderBottomLeftRadius", br: "borderBottomRightRadius" };
 const KEYS = ["tl", "tr", "bl", "br"];
 
 const Corner = ({ pos, w, h, r = 30, children }) => {
@@ -23,7 +25,12 @@ const Corner = ({ pos, w, h, r = 30, children }) => {
 };
 
 export const CutFrame = forwardRef(({ src, alt = "", corners = {}, className, children, imgPosition, style, ...rest }, ref) => (
-  <div ref={ref} className={cn("relative overflow-hidden rounded-frame", className)} style={style} {...rest}>
+  <div
+    ref={ref}
+    className={cn("relative overflow-hidden rounded-frame", className)}
+    style={{ ...Object.fromEntries(KEYS.filter((k) => corners[k]).map((k) => [OUTER[k], 0])), ...style }}
+    {...rest}
+  >
     <CoverImage src={src} alt={alt} imgPosition={imgPosition} className="absolute inset-0 h-full w-full" />
     {KEYS.filter((k) => corners[k]).map((k) => (
       <Corner key={k} pos={k} {...corners[k]} />
