@@ -4,8 +4,6 @@ import {IoChevronBack, IoChevronForward, IoPlay} from "react-icons/io5";
 import * as albumsService from "../../core/services/AlbumService";
 import * as songService from "../../core/services/SongService";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
-import {songSuggestions} from "../../data/songSuggestions";
-import {albumsWantToListen} from "../../data/albumsWantToListen";
 import AlbumCard from "../../components/AlbumAndPlayListCard/AlbumCard";
 import SongCard from "../../components/SongCard/SongCard";
 import {totalListens} from "../../utils/listens";
@@ -91,36 +89,18 @@ function HomePage() {
 
     useEffect(() => {
         let alive = true;
-        let timeoutId;
-        const fallback = () => {
-            if (!alive) return;
-            setAlbums(albumsWantToListen);
-            setSuggestedSongs(songSuggestions);
-        };
-        const load = async () => {
-            const a = await albumsService.getAllSuggestedAlbums();
-            if (alive) setAlbums(a.length > 0 ? a : albumsWantToListen);
-            const s = await songService.getAllSuggestedSongs();
-            if (alive) setSuggestedSongs(s.length > 0 ? s : songSuggestions);
-        };
-        const run = async () => {
-            try {
-                const timeout = new Promise((resolve) => {
-                    timeoutId = setTimeout(() => resolve("timeout"), 30000);
-                });
-                if ((await Promise.race([load(), timeout])) === "timeout") fallback();
-            } catch (error) {
-                console.error("Lỗi khi gọi API:", error);
-                fallback();
-            }
-        };
-        run();
+        // Chỉ hiện dữ liệu thật (spec 5.5): API lỗi hoặc rỗng thì khối tương ứng ẩn đi.
+        albumsService.getAllSuggestedAlbums().then((a) => {
+            if (alive) setAlbums(Array.isArray(a) ? a : []);
+        }).catch(() => {});
+        songService.getAllSuggestedSongs().then((s) => {
+            if (alive) setSuggestedSongs(Array.isArray(s) ? s : []);
+        }).catch(() => {});
         songService.getTop3SongsIn7Days().then((t) => {
             if (alive && Array.isArray(t)) setTopSongs(t);
         }).catch(() => {});
         return () => {
             alive = false;
-            clearTimeout(timeoutId);
         };
     }, []);
 

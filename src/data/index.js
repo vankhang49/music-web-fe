@@ -9,7 +9,6 @@ import nnca from "../assets/images/son-tung-mtp/nnca.jpg";
 import ndsct from "../assets/images/ndsct.jpg";
 import td from "../assets/images/td.jpg";
 import { ReactComponent as Library } from '../assets/icons/library.svg'
-import { ReactComponent as Discover } from '../assets/icons/discover.svg'
 import { ReactComponent as MChart } from '../assets/icons/zing-chart.svg'
 import { ReactComponent as Rank } from '../assets/icons/rank.svg'
 import { ReactComponent as Top100 } from '../assets/icons/top100.svg'
@@ -98,7 +97,7 @@ export const railNavItems = [
     { id: "home", label: "Trang chủ", link: "/", icon: IoHomeOutline },
     { id: "m-chart", label: "BXH", link: "/m-chart", icon: IoStatsChartOutline,
         match: ["/m-chart", "/m-chart-week", "/top-100-songs", "/new-songs-ratings"] },
-    { id: "new-release", label: "Mới phát hành", link: "/new-release/song", icon: IoSparklesOutline, match: ["/new-release"] },
+    { id: "new-release", label: "Mới phát hành", link: "/new-release/songs", icon: IoSparklesOutline, match: ["/new-release"] },
     { id: "library", label: "Thư viện", link: "/library", icon: IoLibraryOutline },
     { id: "favorites", label: "Yêu thích", link: "/favorites", icon: IoHeartOutline },
 ];
@@ -108,12 +107,11 @@ export const mobileTabItems = railNavItems.filter((item) => ["home", "m-chart", 
 
 // Menu "Mục khác": toàn bộ trang người dùng có route thật (bỏ /hub, /history, /playlist, /album vì chưa có route).
 export const moreNavItems = [
-    { id: "home", label: "Khám phá", link: "/", icon: Discover },
     { id: "library", label: "Thư viện", link: "/library", icon: Library },
     { id: "zing-chart", label: "#M-Chart", link: "/m-chart", icon: MChart },
     { id: "rank", label: "BXH Nhạc mới", link: "/new-songs-ratings", icon: Rank },
     { id: "top100", label: "Top 100", link: "/top-100-songs", icon: Top100 },
-    { id: "new-release", label: "Mới phát hành", link: "/new-release/song", icon: IoSparklesOutline, match: ["/new-release"] },
+    { id: "new-release", label: "Mới phát hành", link: "/new-release/songs", icon: IoSparklesOutline, match: ["/new-release"] },
     { id: "love-song", label: "Bài hát yêu thích", link: "/favorites", icon: LoveSong },
 ];
 

@@ -351,3 +351,87 @@ test.describe("trang quản trị", () => {
     await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
   });
 });
+
+test.describe("Mới phát hành", () => {
+  const NEW_SONG = { ...ARTIST_SONG(601, "Bài mới phát hành"), dateCreate: day(0) };
+  // eslint-disable-next-line no-empty-pattern
+  test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/songs/new-songs-release") ? [NEW_SONG] : undefined)) });
+
+  test("mục điều hướng mở tab Bài hát", async ({ page }, testInfo) => {
+    await page.goto("/library");
+    if (testInfo.project.name === "mobile") {
+      await page.goto("/new-release/song");
+    } else {
+      const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+      await expect(nav.getByRole("link", { name: "Mới phát hành" })).toHaveAttribute("href", "/new-release/songs");
+      await nav.getByRole("link", { name: "Mới phát hành" }).click();
+      await expect(page).toHaveURL(/\/new-release\/songs$/);
+    }
+    await expect(page.getByText("Bài mới phát hành")).toBeVisible();
+  });
+
+  test("tham số lạ vẫn là tab Bài hát, chỉ 'albums' là tab Album", async ({ page }) => {
+    await page.goto("/new-release/xyz");
+    await expect(page.getByText("Bài mới phát hành")).toBeVisible();
+    await page.goto("/new-release/albums");
+    await expect(page.getByText("Bài mới phát hành")).toHaveCount(0);
+  });
+
+  test("nút quốc gia đang chọn có nền đặc, nhìn thấy được", async ({ page }) => {
+    await page.goto("/new-release/songs");
+    const group = page.getByRole("group", { name: "Quốc gia" });
+    const pressed = group.locator('[aria-pressed="true"]');
+    await expect(pressed).toHaveText("Tất cả");
+    const bg = (loc) => loc.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const ink = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--ink)";
+      document.body.appendChild(probe);
+      const c = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return c;
+    });
+    expect(await bg(pressed)).toBe(ink);
+    expect(await bg(group.getByRole("button", { name: "Âu Mỹ" }))).toBe("rgba(0, 0, 0, 0)");
+    await group.getByRole("button", { name: "Âu Mỹ" }).click();
+    expect(await bg(group.getByRole("button", { name: "Âu Mỹ" }))).toBe(ink);
+  });
+});
+
+test.describe("Không có dữ liệu giả", () => {
+  test("/albums/:id không có dữ liệu thì báo không tìm thấy, không có album mẫu", async ({ page, pageErrors }) => {
+    await page.goto("/albums/1");
+    await expect(page.getByText("Không tìm thấy album.")).toBeVisible();
+    await expect(page.getByText(/Sơn Tùng/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Phát album" })).toHaveCount(0);
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+
+  test("trang chủ khi API lỗi không hiện bài/album mẫu", async ({ page, pageErrors }) => {
+    await page.route(/\/api\/public\/(songs\/suggestedSongs|albums\/suggestedAlbums)/, (route) => route.fulfill({ status: 500, body: "" }));
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    for (const name of ["Gợi ý dành cho bạn", "Có thể bạn muốn nghe", "Mới phát hành", "Nhạc hot gây bão"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+    }
+    await expect(page.locator('a[href^="/albums/"]')).toHaveCount(0);
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+});
+
+test.describe("Tiểu sử nghệ sĩ", () => {
+  const XSS_BODY = { ...ARTIST_BODY, biography: '<p>Dòng một</p><p>Dòng hai</p><img src=x onerror="window.__xss=1">' };
+  // eslint-disable-next-line no-empty-pattern
+  test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/artists/name/") ? XSS_BODY : undefined)) });
+
+  test("tiểu sử hiện dạng chữ, không chèn HTML", async ({ page }) => {
+    await page.goto("/artists/A");
+    const bio = page.getByTestId("artist-bio");
+    await expect(bio).toContainText("Dòng một");
+    await expect(bio).toContainText("Dòng hai");
+    await expect(bio.locator("img, p")).toHaveCount(0);
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    await expect(page.getByText("Ca sĩ", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("artist-hero").getByText("Nghệ sĩ", { exact: true })).toBeVisible();
+  });
+});

@@ -26,7 +26,8 @@ export default function NewRelease() {
     const [releaseSongs, setReleaseSongs] = useState([]);
     const [releaseAlbums, setReleaseAlbums] = useState([]);
     const {option} = useParams();
-    const isSongs = option === "songs";
+    // Chỉ "albums" là tab Album; mọi giá trị khác (songs, song cũ...) là tab Bài hát.
+    const isSongs = option !== "albums";
 
     useEffect(() => {
         let alive = true;
@@ -64,7 +65,7 @@ export default function NewRelease() {
                 {NATIONALS.map(([value, label]) => (
                     <Pill key={label} as="button" aria-pressed={national === value}
                           variant={national === value ? "solid" : "outline"}
-                          className="cursor-pointer bg-transparent" onClick={() => setNational(value)}>
+                          className={national === value ? "cursor-pointer" : "cursor-pointer bg-transparent"} onClick={() => setNational(value)}>
                         {label}
                     </Pill>
                 ))}

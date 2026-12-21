@@ -96,7 +96,6 @@ export function ArtistCreate(){
         data.avatar = avatar;
         data.songs = addSongs;
         data.albums = addAlbums;
-        console.log(data);
 
         let flag = false;
         if (addGenres.length < 1) {

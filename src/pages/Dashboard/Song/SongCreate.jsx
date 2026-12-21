@@ -129,7 +129,6 @@ function SongCreate() {
         } else {
             data.album = JSON.parse(data.album)
         }
-        console.log(data);
         try {
             if (id !== undefined) {
                 await songService.updateSong(data);

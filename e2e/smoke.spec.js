@@ -12,7 +12,7 @@ const userPages = [
   { name: "Album", path: "/albums/1" },
   { name: "Nghệ sĩ", path: "/artists/test" },
   { name: "Yêu thích", path: "/favorites" },
-  { name: "Mới phát hành", path: "/new-release/song" },
+  { name: "Mới phát hành", path: "/new-release/songs" },
   { name: "Đăng nhập", path: "/login" },
 ];
 

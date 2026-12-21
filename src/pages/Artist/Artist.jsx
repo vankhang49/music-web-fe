@@ -3,6 +3,7 @@ import {Link, useParams} from "react-router-dom";
 import * as artistService from "../../core/services/ArtistService";
 import SongCard from "../../components/SongCard/SongCard";
 import {totalListens} from "../../utils/listens";
+import {htmlToText} from "../../utils/richText";
 import {Card, CutFrame, Glass, Grid, Heading, MediaCard, Num, Pill, Text} from "../../ui";
 
 export function Artist() {
@@ -53,7 +54,7 @@ export function Artist() {
                                         <Text as="div" size="xs" muted className="mt-1">album</Text>
                                     </div>
                                 </div>
-                                <div><Pill variant="accent">Ca sĩ</Pill></div>
+                                <div><Pill variant="accent">Nghệ sĩ</Pill></div>
                             </div>
                         ),
                     },
@@ -69,7 +70,8 @@ export function Artist() {
                 <section>
                     <Heading level={2} className="m-0 mb-4">Về {artist.artistName}</Heading>
                     <Card className="rounded-[30px]">
-                        <div className="m-0 text-ink [&_a]:text-acc [&_p]:m-0" dangerouslySetInnerHTML={{__html: artist.biography}}/>
+                        {/* Hiện dạng chữ thuần (giữ xuống dòng), không chèn HTML từ API vào trang. */}
+                        <div data-testid="artist-bio" className="m-0 whitespace-pre-line text-ink">{htmlToText(artist.biography)}</div>
                     </Card>
                 </section>
             )}
@@ -81,7 +83,7 @@ export function Artist() {
                     <div className="grid grid-cols-1 gap-1 md:grid-cols-2">
                         {songs.map((song, index) => (
                             <SongCard key={song.songId ?? index} songList={artist.songs} song={song} index={index}
-                                      rank={index + 1} showListens maxListens={maxListens} listens={totalListens(song)}/>
+                                      showListens maxListens={maxListens} listens={totalListens(song)}/>
                         ))}
                     </div>
                     </Card>

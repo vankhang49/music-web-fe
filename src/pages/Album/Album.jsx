@@ -3,45 +3,33 @@ import {Link, useParams} from "react-router-dom";
 import {IoPlay} from "react-icons/io5";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import * as albumService from "../../core/services/AlbumService";
-import {sonTungAlbum} from "../../data/SonTungAlbum";
-import sontung from "../../assets/images/son-tung-mtp/sontung.jpg";
 import SongCard from "../../components/SongCard/SongCard";
 import {Avatar, Button, Card, CutFrame, Heading, Pill, Text} from "../../ui";
 
-const tempAlbum = {
-    albumId: 1,
-    title: "Những Bài Hát Hay Nhất Của Sơn Tùng MTP",
-    artists: [{artistId: 2, artistName: "Sơn Tùng M-TP"}],
-    coverImageUrl: sontung,
-    songs: sonTungAlbum,
-};
+// API trả {} (lỗi) hoặc [] (không có) khi không tìm thấy; chỉ coi là album khi có id hoặc tên.
+const isAlbum = (a) => Boolean(a) && typeof a === "object" && !Array.isArray(a) && (a.albumId != null || Boolean(a.title));
 
 export function Album() {
     const {playSongList, addSongList, changeSongIndex, toggleIsPlayingSong, isPlayingSong} = usePlayMusic();
     const {id} = useParams();
     const [album, setAlbum] = useState({});
+    // loading | found | missing
+    const [status, setStatus] = useState("loading");
 
     useEffect(() => {
         let alive = true;
-        let timeoutId;
-        const load = async () => {
-            const temp = await albumService.getAlbumById(id);
-            if (alive) setAlbum(temp !== null && temp !== undefined ? temp : tempAlbum);
-        };
-        const run = async () => {
-            try {
-                const timeout = new Promise((resolve) => {
-                    timeoutId = setTimeout(() => resolve("timeout"), 30000);
-                });
-                if ((await Promise.race([load(), timeout])) === "timeout" && alive) setAlbum(tempAlbum);
-            } catch (error) {
-                if (alive) setAlbum(tempAlbum);
-            }
-        };
-        run();
+        setStatus("loading");
+        setAlbum({});
+        albumService.getAlbumById(id).then(
+            (a) => {
+                if (!alive) return;
+                setAlbum(isAlbum(a) ? a : {});
+                setStatus(isAlbum(a) ? "found" : "missing");
+            },
+            () => alive && setStatus("missing")
+        );
         return () => {
             alive = false;
-            clearTimeout(timeoutId);
         };
     }, [id]);
 
@@ -55,6 +43,16 @@ export function Album() {
             toggleIsPlayingSong(!isPlayingSong);
         }
     };
+
+    if (status === "missing") {
+        return (
+            <div className="flex flex-col gap-4 px-4 pb-6 md:px-0">
+                <Card className="rounded-[30px]">
+                    <Text className="m-0">Không tìm thấy album.</Text>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-10 px-4 pb-6 md:px-0">
@@ -81,7 +79,7 @@ export function Album() {
                 </div>
                 <div className="flex flex-col gap-2">
                     {songs.map((song, index) => (
-                        <SongCard key={song.songId ?? index} songList={album.songs} song={song} index={index} rank={index + 1}/>
+                        <SongCard key={song.songId ?? index} songList={album.songs} song={song} index={index}/>
                     ))}
                 </div>
             </div>
