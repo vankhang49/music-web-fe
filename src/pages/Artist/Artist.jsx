@@ -43,7 +43,7 @@ export function Artist() {
                     bl: {
                         w: 270, h: 170, r: 30,
                         children: (
-                            <div className="box-border flex h-full flex-col justify-between p-3">
+                            <div className="flex h-full flex-col justify-between p-3">
                                 <div className="flex items-end gap-4">
                                     <div>
                                         <Num size="lg" data-testid="artist-songs-count" className="block">{songs.length}</Num>

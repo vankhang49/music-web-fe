@@ -503,3 +503,52 @@ test.describe("Lượt nghe", () => {
     expect(new URL(req.url()).searchParams.get("songId")).toBe("702");
   });
 });
+
+// Preflight của Tailwind tắt: cần box-sizing border-box toàn cục để w-full + padding + viền không tràn.
+test.describe("Kích thước theo border-box", () => {
+  const overflowing = (page, scope) =>
+    page.evaluate((sel) => {
+      const out = [];
+      document.querySelectorAll(`${sel} input:not([type=hidden]):not([type=file]), ${sel} textarea`).forEach((el) => {
+        const box = el.closest(".rounded-\\[999px\\]") || el;
+        const parent = box.parentElement.getBoundingClientRect();
+        const r = box.getBoundingClientRect();
+        if (r.width > 0 && r.right > parent.right + 0.5) out.push(`${el.name || el.getAttribute("aria-label") || el.tagName}: ${r.right} > ${parent.right}`);
+      });
+      return out;
+    }, scope);
+
+  test.describe("đăng nhập", () => {
+    test.use({ loggedIn: false });
+    test("/login ô nhập không tràn khỏi thẻ ở 390px", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/login");
+      await page.getByRole("button", { name: /email/i }).click();
+      await expect(page.getByLabel("Email")).toBeVisible();
+      expect(await overflowing(page, "body")).toEqual([]);
+    });
+  });
+
+  test("/dashboard/song-create ô nhập không tràn ở 1440px", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "Dashboard chỉ kiểm tra trên desktop");
+    await page.goto("/dashboard/song-create");
+    await expect(page.locator("form input").first()).toBeVisible();
+    expect(await overflowing(page, "form")).toEqual([]);
+  });
+
+  test.describe("Đang phát toàn màn hình", () => {
+    // eslint-disable-next-line no-empty-pattern
+    test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/songs/top-100-songs") ? [SAMPLE_SONG] : undefined)) });
+    test("NowPlaying nằm gọn trong 1440x900", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name === "mobile", "kiểm tra cỡ desktop");
+      await page.goto("/top-100-songs");
+      await page.getByRole("button", { name: new RegExp(SAMPLE_SONG.title) }).first().click();
+      await page.getByRole("button", { name: "Mở trình phát" }).click();
+      const dialog = page.getByRole("dialog", { name: "Đang phát" });
+      await expect(dialog).toBeVisible();
+      const box = await dialog.boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(900);
+      expect(box.x + box.width).toBeLessThanOrEqual(1440);
+    });
+  });
+});

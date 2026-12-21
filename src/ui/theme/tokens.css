@@ -1,3 +1,10 @@
+/* Preflight của Tailwind đang tắt: dùng border-box toàn cục để w-full/h-full + padding + viền không tràn. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   --bg: #F4F1EC;
   --card: #FFFFFF;
