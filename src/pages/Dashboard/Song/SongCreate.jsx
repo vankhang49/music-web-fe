@@ -8,6 +8,7 @@ import * as genreService from "../../../core/services/GenreService";
 import * as artistService from "../../../core/services/ArtistService";
 import * as albumService from "../../../core/services/AlbumService";
 import {toast} from "react-toastify";
+import {htmlToText, textToHtml} from "../../../utils/richText";
 import {UploadOneImage} from "../../../firebase/UploadImage";
 import {UploadMp3} from "../../../firebase/UploadMp3";
 import * as songService from "../../../core/services/SongService";
@@ -64,7 +65,7 @@ function SongCreate() {
             setValue("genres", temp.genres);
             setAddArtists(temp.artists);
             setAddGenres(temp.genres);
-            setLyrics(temp.lyrics);
+            setLyrics(htmlToText(temp.lyrics));
             setCoverImageUrl(temp.coverImageUrl);
             setMp3Url(temp.songUrl);
 
@@ -120,7 +121,7 @@ function SongCreate() {
     const onSubmit = async (data) => {
         data.genres = addGenres;
         data.artists = addArtists;
-        data.lyrics = lyrics;
+        data.lyrics = textToHtml(lyrics);
         data.coverImageUrl = coverImageUrl;
         data.songUrl = mp3Url;
         if (data.album === '') {

@@ -1,5 +1,6 @@
 import {Button, Container, Field, Input, Select, Textarea} from "../../../ui";
 import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, RemoveButton, fileInputClass} from "../DashboardParts";
+import {htmlToText, textToHtml} from "../../../utils/richText";
 import {UploadOneImage} from "../../../firebase/UploadImage";
 import {IoMdAdd} from "react-icons/io";
 import * as artistService from "../../../core/services/ArtistService";
@@ -62,7 +63,7 @@ export function ArtistCreate(){
             setAddGenres(temp.genres);
             setAddSongs(temp.songs);
             setAddAlbums(temp.albums);
-            setBiography(temp.biography);
+            setBiography(htmlToText(temp.biography));
         }
     }
 
@@ -91,7 +92,7 @@ export function ArtistCreate(){
 
     const onSubmit = async (data) => {
         data.genres = addGenres;
-        data.biography = biography;
+        data.biography = textToHtml(biography);
         data.avatar = avatar;
         data.songs = addSongs;
         data.albums = addAlbums;

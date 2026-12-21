@@ -1,17 +1,13 @@
 import {useNavigate, useParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 import {useForm} from "react-hook-form";
-import * as genreService from "../../../core/services/GenreService";
 import * as artistService from "../../../core/services/ArtistService";
 import * as albumService from "../../../core/services/AlbumService";
-import * as songService from "../../../core/services/SongService";
 import {toast} from "react-toastify";
-import {Button, Container, Field, Input, Select, Textarea} from "../../../ui";
-import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, RemoveButton, fileInputClass} from "../DashboardParts";
+import {Button, Container, Field, Input, Select} from "../../../ui";
+import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, fileInputClass} from "../DashboardParts";
 import {UploadOneImage} from "../../../firebase/UploadImage";
-import {UploadMp3} from "../../../firebase/UploadMp3";
 import {IoMdAdd} from "react-icons/io";
-import {getAllAlbums} from "../../../core/services/AlbumService";
 
 
 export function AlbumCreate() {
