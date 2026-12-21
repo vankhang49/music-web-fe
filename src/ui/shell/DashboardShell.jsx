@@ -43,7 +43,7 @@ export function DashboardShell({ children, items = [], avatar, onOpenAccount, on
                   aria-label={item.label}
                   title={item.label}
                   aria-current={active ? "page" : undefined}
-                  className={cn(railItem, active && "bg-card text-acc shadow-[0_4px_14px_rgba(0,0,0,.08)] hover:text-acc")}
+                  className={cn(railItem, active && "bg-card text-acc-text shadow-[0_4px_14px_rgba(0,0,0,.08)] hover:text-acc-text")}
                 >
                   {item.icon}
                 </Link>

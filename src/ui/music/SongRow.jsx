@@ -19,7 +19,7 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "m
   return (
     <div className={cn("flex items-center gap-3 rounded-card px-3 py-2", active ? "bg-soft" : "hover:bg-soft")}>
       {rank != null && (
-        <Num size="sm" className={cn("w-9 shrink-0 text-center", rank === 1 ? "text-acc" : "text-muted")}>
+        <Num size="sm" className={cn("w-9 shrink-0 text-center", rank === 1 ? "text-acc-text" : "text-muted")}>
           {String(rank).padStart(2, "0")}
         </Num>
       )}
@@ -31,7 +31,7 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "m
           </span>
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate font-bold", active ? "text-acc" : "text-ink")}>{song.title}</span>
+          <span className={cn("block truncate font-bold", active ? "text-acc-text" : "text-ink")}>{song.title}</span>
           <span className="block truncate text-sm text-muted">{artists}</span>
         </span>
       </button>

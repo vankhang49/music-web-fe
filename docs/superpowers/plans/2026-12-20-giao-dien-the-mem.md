@@ -20,7 +20,7 @@
 - Không viết lại `PlayMusicContext`, redux hay `core/services`, trừ chỗ buộc phải sửa khi gỡ `lvq`.
 - Giữ mọi khối nội dung hiện có của từng trang, chỉ vẽ lại theo D (spec 5.3).
 - Không làm giả số liệu và không làm nút không hoạt động (spec 5.5). Bỏ: biến động hạng ▲/▼/MỚI, "giữ hạng N tuần", bộ chọn tuần, "Đang thịnh hành", "lượt nghe 7 ngày", nút "Theo dõi", pill nguồn danh sách.
-- Token sáng: `--bg #F4F1EC`, `--card #FFFFFF`, `--soft #EAE5DE`, `--ink #1B1A1C`, `--muted #7A746C`, `--line #E2DCD3`, `--on-acc #FFFFFF`.
+- Token sáng: `--bg #F4F1EC`, `--card #FFFFFF`, `--soft #EAE5DE`, `--ink #1B1A1C`, `--muted #6B655E`, `--line #E2DCD3`; `--on-acc` theo theme (`#1B1A1C` cho default/theme_2/theme_3, `#FFFFFF` cho theme_1/theme_4); `--acc-text` theo theme và chế độ (xem spec 5.1). Tất cả đạt WCAG AA.
 - Token tối (`html.dark`): `--bg #17161A`, `--card #222025`, `--soft #2C2A31`, `--ink #F4F1EC`, `--muted #9C96A0`, `--line #312E36`.
 - `--acc` theo theme: `default #FF2E93`, `theme_1 #3D5AFE`, `theme_2 #FF6A1A`, `theme_3 #14A86B`, `theme_4 #7B4DFF`. Màu trạng thái: tăng `#14A86B`, giảm `#E0574A`.
 - Lưu trữ:

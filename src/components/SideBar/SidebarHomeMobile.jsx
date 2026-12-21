@@ -19,7 +19,7 @@ export const SidebarHomeMobile = ({isOpen, onClose, openPlaylistModal, openSelec
                             <li key={item.id}>
                                 <Link to={item.link} onClick={onClose} aria-current={active ? "page" : undefined}
                                       className={cn("flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold no-underline [&>svg]:h-5 [&>svg]:w-5",
-                                          active ? "bg-soft text-acc" : "text-ink hover:bg-soft")}>
+                                          active ? "bg-soft text-acc-text" : "text-ink hover:bg-soft")}>
                                     <Icon aria-hidden="true"/>
                                     {item.label}
                                 </Link>

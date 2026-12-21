@@ -66,7 +66,7 @@ export function LyricsPlay() {
                         className={cn(
                             "m-0 transition-colors duration-300",
                             current
-                                ? "text-[22px] font-extrabold tracking-[-.02em] text-acc"
+                                ? "text-[22px] font-extrabold tracking-[-.02em] text-acc-text"
                                 : "text-[15px] font-semibold text-muted"
                         )}
                     >

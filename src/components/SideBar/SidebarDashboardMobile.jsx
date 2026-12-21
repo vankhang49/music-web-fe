@@ -17,7 +17,7 @@ export const SidebarDashboardMobile = ({ isOpen, onClose, items = [] }) => {
                             aria-current={active ? 'page' : undefined}
                             className={cn(
                                 'flex items-center gap-3 rounded-full px-4 py-3 text-sm font-semibold no-underline',
-                                active ? 'bg-soft text-acc' : 'text-ink'
+                                active ? 'bg-soft text-acc-text' : 'text-ink'
                             )}
                         >
                             {item.icon}

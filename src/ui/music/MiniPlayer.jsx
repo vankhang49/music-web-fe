@@ -48,7 +48,7 @@ function ToggleButton({ active, label, onClick, children }) {
       label={label}
       aria-pressed={active}
       onClick={onClick}
-      className={cn("bg-transparent", active ? "text-acc" : "text-muted")}
+      className={cn("bg-transparent", active ? "text-acc-text" : "text-muted")}
     >
       {children}
     </IconButton>

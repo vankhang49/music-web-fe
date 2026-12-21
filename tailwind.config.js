@@ -16,6 +16,7 @@ module.exports = {
         line: "var(--line)",
         acc: "var(--acc)",
         "on-acc": "var(--on-acc)",
+        "acc-text": "var(--acc-text)",
         up: "#14A86B",
         down: "#E0574A",
       },

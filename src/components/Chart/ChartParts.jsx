@@ -26,7 +26,7 @@ export function ChartHero({song, onPlay}) {
                 alt={song.title}
                 className="h-[360px] rounded-[40px] md:h-[440px]"
                 corners={{
-                    tl: {w: 150, h: 96, r: 30, children: <div className="p-3"><Num size="lg" className="text-acc">01</Num></div>},
+                    tl: {w: 150, h: 96, r: 30, children: <div className="p-3"><Num size="lg" className="text-acc-text">01</Num></div>},
                     br: {w: 110, h: 96, r: 30, children: (
                         <div className="flex h-full items-center justify-center">
                             <IconButton variant="accent" size={56} label="Phát" onClick={onPlay}>

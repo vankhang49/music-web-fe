@@ -178,7 +178,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
               label="Phát ngẫu nhiên"
               aria-pressed={random}
               onClick={() => setRandom(!random)}
-              className={random ? "text-acc" : "text-ink"}
+              className={random ? "text-acc-text" : "text-ink"}
             >
               <MdShuffle size={20} aria-hidden="true" />
             </IconButton>
@@ -193,7 +193,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
               label={LOOP_LABEL[loop] || LOOP_LABEL[0]}
               aria-pressed={loop !== 0}
               onClick={() => setLoop(NEXT_LOOP[loop] ?? 0)}
-              className={loop !== 0 ? "text-acc" : "text-ink"}
+              className={loop !== 0 ? "text-acc-text" : "text-ink"}
             >
               {loop === 1 ? <MdRepeatOne size={20} aria-hidden="true" /> : <MdRepeat size={20} aria-hidden="true" />}
             </IconButton>

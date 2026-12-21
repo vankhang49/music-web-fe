@@ -90,4 +90,4 @@ export function CommentForm({onSubmit, userId, field, hidden, compact = false}) 
     );
 }
 
-export const moreLinkClass = "cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-acc hover:underline";
+export const moreLinkClass = "cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-acc-text hover:underline";

@@ -70,20 +70,23 @@ Biến CSS trên `<html>`, Tailwind đọc qua `theme.extend.colors` (`rgb(var(-
 | `--card` thẻ | `#FFFFFF` | `#222025` |
 | `--soft` nền phụ, nút phụ | `#EAE5DE` | `#2C2A31` |
 | `--ink` chữ chính | `#1B1A1C` | `#F4F1EC` |
-| `--muted` chữ phụ | `#7A746C` | `#9C96A0` |
+| `--muted` chữ phụ | `#6B655E` | `#9C96A0` |
 | `--line` viền | `#E2DCD3` | `#312E36` |
 | `--acc` màu nhấn | theo theme | theo theme |
-| `--on-acc` chữ trên nhấn | `#FFFFFF` | `#FFFFFF` |
+| `--on-acc` chữ/biểu tượng trên nền nhấn | theo theme | theo theme |
+| `--acc-text` chữ/biểu tượng màu nhấn trên nền thường | theo theme | theo theme |
 
 Màu nhấn theo theme (giữ tên lớp cũ):
 
-| Theme | Tên | `--acc` |
-|---|---|---|
-| `default` | Hồng | `#FF2E93` |
-| `theme_1` | Xanh điện | `#3D5AFE` |
-| `theme_2` | Cam | `#FF6A1A` |
-| `theme_3` | Lục | `#14A86B` |
-| `theme_4` | Tím | `#7B4DFF` |
+| Theme | Tên | `--acc` | `--on-acc` | `--acc-text` sáng | `--acc-text` tối |
+|---|---|---|---|---|---|
+| `default` | Hồng | `#FF2E93` | `#1B1A1C` | `#C70060` | `#FF4DA3` |
+| `theme_1` | Xanh điện | `#3D5AFE` | `#FFFFFF` | `#2E4DFE` | `#778CFE` |
+| `theme_2` | Cam | `#FF6A1A` | `#1B1A1C` | `#B33F00` | `#FF6A1A` |
+| `theme_3` | Lục | `#14A86B` | `#1B1A1C` | `#0E744A` | `#14A86B` |
+| `theme_4` | Tím | `#7B4DFF` | `#FFFFFF` | `#6A36FF` | `#9F7DFF` |
+
+Độ tương phản đạt WCAG AA (kiểm tra trong `src/ui/__tests__/contrast.test.js`): `--muted` ≥4.5:1 trên `--bg`/`--soft`/`--card`; `--on-acc` ≥4.5:1 trên `--acc`; `--acc-text` ≥4.5:1 trên `--bg`/`--card`/`--soft` ở cả hai chế độ. `--acc` giữ đúng màu thương hiệu và chỉ dùng cho nền, thanh tiến trình, dấu chấm trang trí; chữ và biểu tượng trạng thái màu nhấn dùng `--acc-text`.
 
 Chế độ sáng/tối là trục riêng: lớp `dark` trên `<html>`, lưu localStorage `appMode` (`light` | `dark`), mặc định theo `prefers-color-scheme`.
 
