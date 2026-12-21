@@ -618,9 +618,49 @@ test.describe("Quyền trang quản trị", () => {
     await expect(page.getByText("Chưa có dữ liệu")).toHaveCount(0);
   });
 
-  test("admin vào được", async ({ page }) => {
+  test("admin vào được và thấy mục Cộng tác viên", async ({ page }) => {
     await page.goto("/dashboard/songs");
     await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Quản trị" }).getByRole("link", { name: "Cộng tác viên" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Quản trị" }).getByRole("link", { name: "Danh sách phát" })).toBeVisible();
+    for (const path of ["/dashboard/collaborators", "/dashboard/playlists"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+    }
+  });
+
+  const asAssistant = (page, withRoles) =>
+    page.addInitScript((roles) => {
+      const user = { userId: 4, fullName: "Trợ lý mẫu" };
+      if (roles) user.roles = roles;
+      localStorage.setItem("user", JSON.stringify(user));
+    }, withRoles ? [{ roleId: 2, roleName: "ROLE_ASSISTANT" }] : null);
+
+  test("trợ lý quản lý nội dung, không thấy và không vào được trang cộng tác viên / danh sách phát", async ({ page }) => {
+    await asAssistant(page, true);
+    for (const path of ["/dashboard/songs", "/dashboard/albums", "/dashboard/artists"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+    }
+    const nav = page.getByRole("navigation", { name: "Quản trị" });
+    await expect(nav.getByRole("link", { name: "Bài hát" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Cộng tác viên" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Danh sách phát" })).toHaveCount(0);
+    for (const path of ["/dashboard/collaborators", "/dashboard/playlists"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/dashboard$/);
+    }
+  });
+
+  test.describe("trợ lý (vai trò lấy từ máy chủ)", () => {
+    // eslint-disable-next-line no-empty-pattern
+    test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/api/auth/user-role") ? [{ roleId: 2, roleName: "ROLE_ASSISTANT" }] : undefined)) });
+    test("user lưu không kèm vai trò, máy chủ báo ROLE_ASSISTANT → vào được", async ({ page }) => {
+      await asAssistant(page, false);
+      await page.goto("/dashboard/songs");
+      await expect(page).toHaveURL(/\/dashboard\/songs$/);
+      await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    });
   });
 
   test.describe("phiên hết hạn", () => {

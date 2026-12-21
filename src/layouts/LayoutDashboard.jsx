@@ -1,11 +1,11 @@
-import {Navigate, Outlet} from "react-router-dom";
+import {Navigate, Outlet, useLocation} from "react-router-dom";
 import React, {useMemo, useState} from "react";
 import {DashboardShell} from "../ui";
 import {navigationDashboardItems1} from "../data";
 import {SidebarDashboardMobile} from "../components/SideBar/SidebarDashboardMobile";
 import {ModalMenuHeader} from "../components/Modal/ModalMenuHeader";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
-import {useAdminAccess} from "../utils/useAdminAccess";
+import {isAdminOnlyPath, useAdminAccess} from "../utils/useAdminAccess";
 
 // Các trang tạo/sửa thuộc cùng mục với trang danh sách.
 const MATCH = {
@@ -24,16 +24,22 @@ function LayoutDashboard() {
     const user = JSON.parse(localStorage.getItem('user'));
     const avatar = (user && user.avatar) || DEFAULT_AVATAR;
 
-    const items = useMemo(
-        () => navigationDashboardItems1.map((item) => ({...item, ...MATCH[item.id]})),
-        []
-    );
+    const {pathname} = useLocation();
     const access = useAdminAccess();
 
-    // Chỉ ROLE_ADMIN vào được trang quản trị: chưa đăng nhập → /login, không phải admin → trang chủ.
+    // Trợ lý quản lý nội dung như admin nhưng không thấy mục quản lý người dùng.
+    const items = useMemo(
+        () => navigationDashboardItems1
+            .filter((item) => access === "admin" || !isAdminOnlyPath(item.link))
+            .map((item) => ({...item, ...MATCH[item.id]})),
+        [access]
+    );
+
+    // ROLE_ADMIN và ROLE_ASSISTANT vào được trang quản trị: chưa đăng nhập → /login, vai trò khác → trang chủ.
     if (access === "login") return <Navigate to="/login" replace/>;
     if (access === "denied") return <Navigate to="/" replace/>;
     if (access === "checking") return null;
+    if (access === "assistant" && isAdminOnlyPath(pathname)) return <Navigate to="/dashboard" replace/>;
 
     return (
         <DashboardShell
