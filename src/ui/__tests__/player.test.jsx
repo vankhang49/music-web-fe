@@ -57,6 +57,51 @@ test("usePlayerSettings: giữ trường từ dữ liệu cũ của lvq", () => 
   expect(result.current.previousVolume).toBe(0.7);
 });
 
+test.each([
+  ['{"volume":"abc"}'],
+  ['{"volume":2}'],
+  ['{"volume":-1,"previousVolume":"x"}'],
+  ['{"volume":null,"previousVolume":5}'],
+  ['{"random":"yes","loop":7}'],
+  ['{"loop":"1","random":1}'],
+  ['[1,2]'],
+  ['null'],
+  ['"chuoi"'],
+])("usePlayerSettings: audioPlayerState sai kiểu/miền %s → mặc định từng trường", (raw) => {
+  localStorage.setItem(KEY, raw);
+  const { result } = renderHook(() => usePlayerSettings());
+  expect(result.current.random).toBe(false);
+  expect(result.current.loop).toBe(0);
+  expect(result.current.volume).toBe(1);
+  expect(result.current.previousVolume).toBe(1);
+});
+
+test("usePlayerSettings: chỉ thay trường hỏng, giữ trường hợp lệ", () => {
+  localStorage.setItem(KEY, '{"random":true,"loop":2,"volume":"abc","previousVolume":0.3}');
+  const { result } = renderHook(() => usePlayerSettings());
+  expect(result.current).toMatchObject({ random: true, loop: 2, volume: 1, previousVolume: 0.3 });
+});
+
+test("usePlayerSettings: setVolume kẹp vào [0,1], bỏ qua giá trị không phải số", () => {
+  const { result } = renderHook(() => usePlayerSettings());
+  act(() => result.current.setVolume(2));
+  expect(result.current.volume).toBe(1);
+  act(() => result.current.setVolume(-0.5));
+  expect(result.current.volume).toBe(0);
+  act(() => result.current.setVolume(0.3));
+  act(() => result.current.setVolume("abc"));
+  expect(result.current.volume).toBe(0.3);
+  act(() => result.current.setVolume(NaN));
+  expect(result.current.volume).toBe(0.3);
+});
+
+test.each([['{"volume":"abc"}'], ['{"volume":2}']])("AudioEngine không ném lỗi khi audioPlayerState là %s", (raw) => {
+  localStorage.setItem(KEY, raw);
+  fakeContext();
+  const { container } = render(<AudioEngine onEnded={() => {}} />);
+  expect(container.querySelector("audio").volume).toBe(1);
+});
+
 test("AudioEngine loop=1 → audio.loop true", () => {
   localStorage.setItem(KEY, '{"random":false,"loop":1,"volume":0.5,"previousVolume":1}');
   const ctx = fakeContext();

@@ -4,18 +4,24 @@ import { useSyncExternalStore } from "react";
 export const PLAYER_STATE_KEY = "audioPlayerState";
 const DEFAULTS = { random: false, loop: 0, volume: 1, previousVolume: 1 };
 
+const isVolume = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
+
+// Dữ liệu trong localStorage có thể bị sửa tay hoặc hỏng: trường nào sai kiểu/miền thì dùng mặc định,
+// tránh gán audio.volume một giá trị làm trình duyệt ném lỗi khi render.
+function sanitize(s) {
+  const o = s && typeof s === "object" && !Array.isArray(s) ? s : {};
+  return {
+    random: typeof o.random === "boolean" ? o.random : DEFAULTS.random,
+    loop: [0, 1, 2].includes(o.loop) ? o.loop : DEFAULTS.loop,
+    volume: isVolume(o.volume) ? o.volume : DEFAULTS.volume,
+    previousVolume: isVolume(o.previousVolume) ? o.previousVolume : DEFAULTS.previousVolume,
+  };
+}
+
 function read() {
   try {
     const raw = localStorage.getItem(PLAYER_STATE_KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      return {
-        random: s?.random ?? DEFAULTS.random,
-        loop: s?.loop ?? DEFAULTS.loop,
-        volume: s?.volume ?? DEFAULTS.volume,
-        previousVolume: s?.previousVolume ?? DEFAULTS.previousVolume,
-      };
-    }
+    if (raw) return sanitize(JSON.parse(raw));
   } catch (e) {
     console.error("Error parsing audioPlayerState from localStorage:", e);
   }
@@ -53,8 +59,14 @@ function update(patch) {
 }
 
 const setRandom = (random) => update({ random: Boolean(random) });
-const setLoop = (loop) => update({ loop });
-const setVolume = (volume) => update({ volume });
+const setLoop = (loop) => {
+  if ([0, 1, 2].includes(loop)) update({ loop });
+};
+const setVolume = (volume) => {
+  const v = Number(volume);
+  if (typeof volume !== "number" || !Number.isFinite(v)) return;
+  update({ volume: Math.min(1, Math.max(0, v)) });
+};
 // Giống nút tắt tiếng của lvq AudioToolbar.
 const toggleMute = () =>
   update((s) => ({
