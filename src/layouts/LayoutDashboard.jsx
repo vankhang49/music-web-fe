@@ -1,10 +1,11 @@
-import {Outlet} from "react-router-dom";
+import {Navigate, Outlet} from "react-router-dom";
 import React, {useMemo, useState} from "react";
 import {DashboardShell} from "../ui";
 import {navigationDashboardItems1} from "../data";
 import {SidebarDashboardMobile} from "../components/SideBar/SidebarDashboardMobile";
 import {ModalMenuHeader} from "../components/Modal/ModalMenuHeader";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
+import {useAdminAccess} from "../utils/useAdminAccess";
 
 // Các trang tạo/sửa thuộc cùng mục với trang danh sách.
 const MATCH = {
@@ -27,6 +28,12 @@ function LayoutDashboard() {
         () => navigationDashboardItems1.map((item) => ({...item, ...MATCH[item.id]})),
         []
     );
+    const access = useAdminAccess();
+
+    // Chỉ ROLE_ADMIN vào được trang quản trị: chưa đăng nhập → /login, không phải admin → trang chủ.
+    if (access === "login") return <Navigate to="/login" replace/>;
+    if (access === "denied") return <Navigate to="/" replace/>;
+    if (access === "checking") return null;
 
     return (
         <DashboardShell

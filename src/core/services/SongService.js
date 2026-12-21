@@ -128,7 +128,7 @@ export const getSongById = async (songId) => {
 
 export const saveSong= async (song) => {
     try {
-        const temp = await axios.post(`${BASE_URL}/api/auth/songs`, song);
+        const temp = await axiosClient.post(`songs`, song);
         console.log(temp.data)
         return temp.data;
     } catch (e) {

@@ -1,4 +1,5 @@
 import axios from "axios";
+import axiosClient from "../../utils/axiosClient";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
@@ -26,7 +27,7 @@ export const getAllPlaylistUser = async () => {
 }
 export const savePlaylistAuth = async (data) => {
     try {
-        const response = await axios.post(`${BASE_URL}/api/auth/playlists`, data, {
+        const response = await axiosClient.post(`playlists`, data, {
             params: {
                 userId: data.userId
             }
@@ -40,7 +41,8 @@ export const savePlaylistAuth = async (data) => {
 };
 export const savePlaylistUser = async (data) => {
     try {
-        const response = await axios.post(`${BASE_URL}/api/public/playlists`, data, {
+        // Đường dẫn public nhưng máy chủ cần đăng nhập: gửi qua axiosClient để có header Bearer + cookie.
+        const response = await axiosClient.post(`${BASE_URL}/api/public/playlists`, data, {
             params: {
                 userId: data.userId
             }
@@ -54,7 +56,7 @@ export const savePlaylistUser = async (data) => {
 };
 export const removePlaylistById = async (playlistId) => {
     try {
-        const response = await axios.put(`${BASE_URL}/api/auth/playlists/remove/${playlistId}`);
+        const response = await axiosClient.put(`playlists/remove/${playlistId}`);
         return response.data;
     } catch (error) {
         console.log(error + " error");
@@ -74,7 +76,7 @@ export const getPlaylistById = async (playlistId) => {
 
 export const updatePlaylist = async (playlist) => {
     try {
-        const response = await axios.put(`${BASE_URL}/api/auth/playlists/update/${playlist.playlistId}`, playlist);
+        const response = await axiosClient.put(`playlists/update/${playlist.playlistId}`, playlist);
         return response.data;
     } catch (e) {
         console.log(e)

@@ -1,4 +1,4 @@
-const { test, expect } = require("./fixtures");
+const { test, expect, FAKE_USER } = require("./fixtures");
 const ACC = { default: "#ff2e93", theme_1: "#3d5afe", theme_2: "#ff6a1a", theme_3: "#14a86b", theme_4: "#7b4dff" };
 for (const [theme, hex] of Object.entries(ACC)) {
   test.describe(theme, () => {
@@ -595,4 +595,79 @@ test.describe("Tên nghệ sĩ có ký tự đặc biệt", () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(new URL(seen[seen.length - 1]).pathname).toBe(`/api/public/artists/name/${encodeURIComponent(NAME)}`);
   });
+});
+
+test.describe("Quyền trang quản trị", () => {
+  test.skip(({ isMobile }) => isMobile, "Dashboard chỉ kiểm tra trên desktop");
+
+  test.describe("chưa đăng nhập", () => {
+    test.use({ loggedIn: false });
+    test("/dashboard chuyển tới /login", async ({ page }) => {
+      await page.goto("/dashboard/songs");
+      await expect(page).toHaveURL(/\/login$/);
+    });
+  });
+
+  test("người dùng không phải admin bị đưa về trang chủ", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("user", JSON.stringify({ userId: 2, fullName: "Nghe nhạc", roles: [{ roleId: 3, roleName: "ROLE_LISTENER" }] }))
+    );
+    // /api/auth/user-role trả [] (mặc định của fixture) → không phải admin
+    await page.goto("/dashboard/songs");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText("Chưa có dữ liệu")).toHaveCount(0);
+  });
+
+  test("admin vào được", async ({ page }) => {
+    await page.goto("/dashboard/songs");
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+  });
+
+  test.describe("phiên hết hạn", () => {
+    // fixture gán lại user ở mỗi lần tải trang; ở đây chỉ gán một lần để thấy được việc xoá phiên.
+    test.use({ loggedIn: false });
+    test("401 khi đang đăng nhập → xoá phiên, chuyển /login", async ({ page }) => {
+    await page.addInitScript((user) => {
+      if (!sessionStorage.getItem("seeded")) {
+        localStorage.setItem("user", JSON.stringify(user));
+        sessionStorage.setItem("seeded", "1");
+      }
+    }, FAKE_USER);
+    await page.route(/\/api\/auth\/songs/, (route) => route.fulfill({ status: 401, body: "" }));
+    await page.goto("/dashboard/songs");
+    await expect(page).toHaveURL(/\/login$/);
+    expect(await page.evaluate(() => localStorage.getItem("user"))).toBeNull();
+    });
+  });
+});
+
+test.describe("401 với người chưa đăng nhập", () => {
+  test.use({ loggedIn: false });
+  test("trang công khai không bị chuyển sang /login", async ({ page }) => {
+    await page.route(/\/api\/auth\//, (route) => route.fulfill({ status: 401, body: "" }));
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test("tạo bài hát gửi kèm header Bearer", async ({ page, baseURL }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "Dashboard chỉ kiểm tra trên desktop");
+  const cors = {
+    "access-control-allow-origin": new URL(baseURL).origin,
+    "access-control-allow-credentials": "true",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "*",
+  };
+  await page.route("**/api/auth/songs", (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({ status: 400, contentType: "application/json", headers: cors, body: JSON.stringify({ errorMessage: { title: "x" } }) })
+  );
+  await page.goto("/dashboard/song-create");
+  const [req] = await Promise.all([
+    page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/auth/songs")),
+    page.getByRole("button", { name: /thêm mới|lưu/i }).click(),
+  ]);
+  expect(req.headers()["authorization"]).toBe("Bearer");
 });
