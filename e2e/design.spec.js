@@ -435,3 +435,54 @@ test.describe("Tiểu sử nghệ sĩ", () => {
     await expect(page.getByTestId("artist-hero").getByText("Nghệ sĩ", { exact: true })).toBeVisible();
   });
 });
+
+// WAV im lặng 8 kHz, 8-bit, mono — đủ để <audio> phát thật mà không cần file nhạc.
+function silentWav(seconds) {
+  const n = 8000 * seconds;
+  const b = Buffer.alloc(44 + n, 0x80);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n, 4); b.write("WAVE", 8);
+  b.write("fmt ", 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34);
+  b.write("data", 36); b.writeUInt32LE(n, 40);
+  return b;
+}
+
+test.describe("Phát nhạc khi chuyển trang", () => {
+  const PLAY_SONG = { ...SAMPLE_SONG, songId: 701, title: "Bài phát liên tục", songUrl: "http://media.e2e.invalid/im-lang.wav" };
+  // eslint-disable-next-line no-empty-pattern
+  test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/songs/top-100-songs") ? [PLAY_SONG] : undefined)) });
+
+  test("cùng một <audio> vẫn phát khi đổi trang và đổi cỡ cửa sổ", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === "mobile", "dùng Rail của desktop");
+    const wav = silentWav(30);
+    await page.route("http://media.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: wav }));
+    await page.goto("/top-100-songs");
+    await page.getByRole("button", { name: new RegExp(PLAY_SONG.title) }).first().click();
+    await expect.poll(() => page.evaluate(() => {
+      const a = document.querySelector("audio");
+      return Boolean(a && !a.paused && a.currentTime > 0);
+    })).toBe(true);
+    await page.evaluate(() => { window.__audio = document.querySelector("audio"); });
+    const state = () => page.evaluate(() => {
+      const all = document.querySelectorAll("audio");
+      return { count: all.length, same: all[0] === window.__audio, playing: !all[0].paused };
+    });
+    const expected = { count: 1, same: true, playing: true };
+
+    const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+    await nav.getByRole("link", { name: "BXH" }).click();
+    await expect(page).toHaveURL(/\/m-chart$/);
+    expect(await state()).toEqual(expected);
+
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect.poll(state).toEqual(expected);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(state).toEqual(expected);
+
+    await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Trang chủ" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(await state()).toEqual(expected);
+    const t1 = await page.evaluate(() => window.__audio.currentTime);
+    await expect.poll(() => page.evaluate(() => window.__audio.currentTime)).toBeGreaterThan(t1);
+  });
+});
