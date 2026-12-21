@@ -86,3 +86,60 @@ describe("Modal lồng nhau", () => {
     expect(onClose).toHaveBeenCalledWith();
   });
 });
+
+describe("Modal focus", () => {
+  const tab = (shift = false) => fireEvent.keyDown(document.activeElement || document.body, { key: "Tab", shiftKey: shift });
+
+  test("mở modal: focus vào phần tử focus được đầu tiên của nội dung", () => {
+    render(<Modal open title="T" onClose={() => {}}><input aria-label="ô 1" /><button>Lưu</button></Modal>);
+    expect(document.activeElement).toBe(screen.getByLabelText("ô 1"));
+  });
+
+  test("không có phần tử focus được: focus vào chính dialog", () => {
+    render(<Modal open onClose={() => {}}>chữ</Modal>);
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
+  });
+
+  test("Tab ở phần tử cuối quay về đầu, Shift+Tab ở đầu sang cuối", () => {
+    render(<Modal open title="T" onClose={() => {}}><input aria-label="ô 1" /><button>Lưu</button></Modal>);
+    const close = screen.getByLabelText("Đóng");
+    const save = screen.getByText("Lưu");
+    save.focus();
+    tab();
+    expect(document.activeElement).toBe(close);
+    tab(true);
+    expect(document.activeElement).toBe(save);
+  });
+
+  test("focus lọt ra ngoài thì Tab kéo về trong modal", () => {
+    render(<><button>ngoài</button><Modal open onClose={() => {}}><button>trong</button></Modal></>);
+    screen.getByText("ngoài").focus();
+    tab();
+    expect(document.activeElement).toBe(screen.getByText("trong"));
+  });
+
+  test("modal lồng nhau: Tab chỉ xoay vòng trong modal trên cùng", () => {
+    render(<><Modal open onClose={() => {}}><button>A1</button></Modal><Modal open onClose={() => {}}><button>B1</button><button>B2</button></Modal></>);
+    screen.getByText("B2").focus();
+    tab();
+    expect(document.activeElement).toBe(screen.getByText("B1"));
+    tab(true);
+    expect(document.activeElement).toBe(screen.getByText("B2"));
+  });
+
+  test("đóng modal trả focus về phần tử đã mở nó", () => {
+    const El = ({ open }) => <><button>mở</button><Modal open={open} onClose={() => {}}><button>trong</button></Modal></>;
+    const { rerender } = render(<El open={false} />);
+    const opener = screen.getByText("mở");
+    opener.focus();
+    rerender(<El open />);
+    expect(document.activeElement).toBe(screen.getByText("trong"));
+    rerender(<El open={false} />);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  test("phần tử con tự autoFocus thì giữ nguyên", () => {
+    render(<Modal open title="T" onClose={() => {}}><button>a</button><input aria-label="tìm" autoFocus /></Modal>);
+    expect(document.activeElement).toBe(screen.getByLabelText("tìm"));
+  });
+});
