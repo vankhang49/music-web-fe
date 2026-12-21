@@ -3,11 +3,12 @@ import ModalMenuSigUp from './ModalMenuSign';
 import * as userService from "../../core/services/AuthenticationService";
 import {toast} from "react-toastify";
 import {Button, Modal} from "../../ui";
+import {readUser} from "../../utils/readUser";
 
 export const ModalUserAccess = ({ isOpen, onClose }) => {
     const [isOpenModalMenu, setIsOpenModalMenu] = useState(false);
     const isAuthenticated = !!localStorage.getItem('user');
-    const user = isAuthenticated ? JSON.parse(localStorage.getItem('user')) : null;
+    const user = isAuthenticated ? readUser() : null;
 
     const handleModal = () => {
         onClose(); // Đóng Modal hiện tại

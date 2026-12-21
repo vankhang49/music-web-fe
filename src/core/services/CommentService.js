@@ -1,6 +1,7 @@
 // import axiosInstance from "../../utils/axiosClient";
 import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
+import {readUser} from "../../utils/readUser";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
@@ -26,7 +27,7 @@ export const getAllRepliesByParentCommentId = async (parentCommentId, size) => {
 
 export const saveComment = async (comment) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.post(`comments/user/${userId}`, comment);
     } catch (e) {
@@ -37,7 +38,7 @@ export const saveComment = async (comment) => {
 
 export const likeComment = async (commentId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.post(`comments/${commentId}/like?userId=${userId}`)
 
@@ -49,7 +50,7 @@ export const likeComment = async (commentId) => {
 
 export const dislikeComment = async (commentId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.post(`comments/${commentId}/dislike?userId=${userId}`)
 
@@ -61,7 +62,7 @@ export const dislikeComment = async (commentId) => {
 
 export const hahaComment = async (commentId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.post(`comments/${commentId}/haha?userId=${userId}`)
 
@@ -73,7 +74,7 @@ export const hahaComment = async (commentId) => {
 
 export const wowComment = async (commentId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.post(`comments/${commentId}/wow?userId=${userId}`)
 
@@ -85,7 +86,7 @@ export const wowComment = async (commentId) => {
 
 export const heartComment = async (commentId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.post(`comments/${commentId}/heart?userId=${userId}`)
 
@@ -97,7 +98,7 @@ export const heartComment = async (commentId) => {
 
 export const removeEmotionComment = async (commentId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         await axiosClient.delete(`comments/${commentId}/remove-emotion?userId=${userId}`)
 

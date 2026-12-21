@@ -4,6 +4,7 @@ import * as PlaylistService from "../../core/services/PlayListService";
 import {toast} from "react-toastify";
 import {Button, Field, Input, Modal} from "../../ui";
 import {useNavigate} from "react-router-dom";
+import {readUser} from "../../utils/readUser";
 
 const CreatePlaylistModal = ({isOpen, onClose}) => {
     const navigate = useNavigate();
@@ -16,7 +17,7 @@ const CreatePlaylistModal = ({isOpen, onClose}) => {
 
     const onSubmit = async (data) => {
         try {
-            const user = JSON.parse(localStorage.getItem("user"));
+            const user = readUser();
             const userId = user?.userId;
             if (userId) {
                 data.userId = userId;

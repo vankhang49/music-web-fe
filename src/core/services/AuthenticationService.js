@@ -1,6 +1,7 @@
 import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
 import { toast } from "react-toastify";
+import { readUser } from "../../utils/readUser";
 
 const baseURL = process.env.REACT_APP_API_URL;
 
@@ -52,8 +53,9 @@ export const updatePasswordUser = async (userData, token) => {
 /**AUTHENTICATION CHECKER */
 export const logout = async() => {
     try {
-        const userId = JSON.parse(localStorage.getItem("user")).userId || JSON.parse(localStorage.getItem("user")).uid ;
-        await axiosClient.post(`logout?userId=${userId}`);
+        const user = readUser();
+        const userId = user?.userId ?? user?.uid;
+        if (userId !== undefined && userId !== null) await axiosClient.post(`logout?userId=${userId}`);
         localStorage.removeItem("user");
         window.location.href = "/";
     } catch (e) {
@@ -62,16 +64,16 @@ export const logout = async() => {
 }
 
 export const isAuthenticated = () =>{
-    const user=JSON.parse(localStorage.getItem("user"));
-    const token=user?.token;
+    const token = readUser()?.token;
     return !!token
 }
 export const getRoles = async () => {
     try {
         const response = await axiosClient.get(`${baseURL}/api/auth/user-role`)
-        return response.data;
+        return Array.isArray(response.data) ? response.data : [];
     } catch (e) {
-        return [];
+        // Lỗi mạng/máy chủ khác với "không có vai trò": để nơi gọi phân biệt và cho thử lại.
+        throw e;
     }
 }
 export const isAdmin = async() =>{

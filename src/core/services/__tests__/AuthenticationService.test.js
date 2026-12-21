@@ -1,5 +1,5 @@
 jest.mock("axios", () => ({ post: jest.fn(() => Promise.resolve({ data: {} })), get: jest.fn(), defaults: {} }));
-jest.mock("../../../utils/axiosClient", () => ({ __esModule: true, default: { post: jest.fn(() => Promise.resolve({ data: {} })) } }));
+jest.mock("../../../utils/axiosClient", () => ({ __esModule: true, default: { post: jest.fn(() => Promise.resolve({ data: {} })), get: jest.fn() } }));
 jest.mock("react-toastify", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
 describe("logout", () => {
@@ -23,5 +23,24 @@ describe("logout", () => {
     await service.logout();
     expect(axiosClient.post).toHaveBeenCalledWith("logout?userId=7");
     expect(localStorage.getItem("user")).toBeNull();
+  });
+
+  test("user hỏng trong localStorage: logout vẫn xoá và không ném lỗi; isAuthenticated = false", async () => {
+    localStorage.setItem("user", "{hỏng");
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    expect(service.isAuthenticated()).toBe(false);
+    await expect(service.logout()).resolves.toBeUndefined();
+    expect(localStorage.getItem("user")).toBeNull();
+    localStorage.setItem("user", "null");
+    expect(service.isAuthenticated()).toBe(false);
+    localStorage.setItem("user", JSON.stringify({ token: "t" }));
+    expect(service.isAuthenticated()).toBe(true);
+  });
+
+  test("getRoles: lỗi request được ném ra (khác với danh sách rỗng)", async () => {
+    axiosClient.get.mockRejectedValueOnce(new Error("500"));
+    await expect(service.getRoles()).rejects.toThrow("500");
+    axiosClient.get.mockResolvedValueOnce({ data: [] });
+    await expect(service.getRoles()).resolves.toEqual([]);
   });
 });

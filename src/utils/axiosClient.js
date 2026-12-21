@@ -1,19 +1,12 @@
 import axios from 'axios';
 import {toast} from "react-toastify";
+import {readUser} from "./readUser";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const axiosClient = axios.create({
   baseURL: `${apiUrl}/api/auth`,
     withCredentials: true,
 });
-
-const readUser = () => {
-  try {
-    return JSON.parse(localStorage.getItem("user"));
-  } catch (e) {
-    return null;
-  }
-};
 
 // Máy chủ chỉ đọc JWT trong cookie `token` khi request có header bắt đầu bằng "Bearer".
 axiosClient.interceptors.request.use(

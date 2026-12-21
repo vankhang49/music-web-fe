@@ -1,11 +1,12 @@
 import {Navigate, Outlet, useLocation} from "react-router-dom";
 import React, {useMemo, useState} from "react";
-import {DashboardShell} from "../ui";
+import {Button, DashboardShell} from "../ui";
 import {navigationDashboardItems1} from "../data";
 import {SidebarDashboardMobile} from "../components/SideBar/SidebarDashboardMobile";
 import {ModalMenuHeader} from "../components/Modal/ModalMenuHeader";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
-import {isAdminOnlyPath, useAdminAccess} from "../utils/useAdminAccess";
+import {isAdminOnlyPath, useAdminAccessState} from "../utils/useAdminAccess";
+import {readUser} from "../utils/readUser";
 
 // Các trang tạo/sửa thuộc cùng mục với trang danh sách.
 const MATCH = {
@@ -21,11 +22,11 @@ function LayoutDashboard() {
     const [openMenu, setOpenMenu] = useState(false);
     const [openAccount, setOpenAccount] = useState(false);
     const [openTheme, setOpenTheme] = useState(false);
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = readUser();
     const avatar = (user && user.avatar) || DEFAULT_AVATAR;
 
     const {pathname} = useLocation();
-    const access = useAdminAccess();
+    const {access, retry} = useAdminAccessState();
 
     // Trợ lý quản lý nội dung như admin nhưng không thấy mục quản lý người dùng.
     const items = useMemo(
@@ -39,6 +40,14 @@ function LayoutDashboard() {
     if (access === "login") return <Navigate to="/login" replace/>;
     if (access === "denied") return <Navigate to="/" replace/>;
     if (access === "checking") return null;
+    if (access === "error") {
+        return (
+            <div role="alert" className="mx-auto mt-24 flex max-w-sm flex-col items-center gap-4 p-6 text-center text-ink">
+                <p className="m-0">Không kiểm tra được quyền truy cập. Vui lòng thử lại.</p>
+                <Button onClick={retry}>Thử lại</Button>
+            </div>
+        );
+    }
     if (access === "assistant" && isAdminOnlyPath(pathname)) return <Navigate to="/dashboard" replace/>;
 
     return (

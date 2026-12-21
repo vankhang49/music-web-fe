@@ -1,8 +1,9 @@
 import axiosClient from "../../utils/axiosClient";
+import {readUser} from "../../utils/readUser";
 
 export const getAllNotifications = async (roleId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         console.log(userId)
         const temp = await axiosClient.get(`/notifications/list?roleId=${roleId}&userId=${userId}`);
@@ -15,7 +16,7 @@ export const getAllNotifications = async (roleId) => {
 
 export const updateMarkAllRead = async () => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
+        const user = readUser();
         const userId = user.userId;
         console.log(userId)
         const temp = await axiosClient.patch(`/notifications/markAllAsRead?userId=${userId}`);

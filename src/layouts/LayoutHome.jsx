@@ -18,20 +18,14 @@ import ModalSearch from "../components/Modal/ModalSearch";
 import ModalSongMenu from "../components/Modal/ModalSongMenu";
 import CreatePlaylistModal from "../components/CreatePlaylistModal/CreatePlaylistModal";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
+import {readUser} from "../utils/readUser";
+import {canAccessDashboard} from "../utils/useAdminAccess";
 import defaultBackdrop from "../assets/images/bg-st.jpg";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
 var stompClient = null;
 
-const readUser = () => {
-    try {
-        return JSON.parse(localStorage.getItem("user"));
-    } catch (e) {
-        return null;
-    }
-};
-const hasAdminRole = (user) => Array.isArray(user?.roles) && user.roles.some((role) => role.roleName === "ROLE_ADMIN");
 
 function LayoutHome() {
     // Màn Đang phát: mở từ trình phát, tab mặc định tùy nút bấm (lời / hàng chờ).
@@ -44,7 +38,7 @@ function LayoutHome() {
         songIndexList,
     } = usePlayMusic();
     const user = readUser();
-    const [isAdmin, setIsAdmin] = useState(hasAdminRole(user));
+    const [isAdmin, setIsAdmin] = useState(canAccessDashboard(user?.roles));
 
     const [openModalSearch, setOpenModalSearch] = useState(false)
     const [openModalAvatar, setOpenModalAvatar] = useState(false)
@@ -78,11 +72,11 @@ function LayoutHome() {
 
     // Lối vào /dashboard: vai trò lưu kèm user, hoặc hỏi máy chủ khi đã có token.
     useEffect(() => {
-        if (hasAdminRole(user)) return;
+        if (canAccessDashboard(user?.roles)) return;
         if (!authenticationService.isAuthenticated()) return;
         let alive = true;
-        authenticationService.isAdmin().then((admin) => {
-            if (alive) setIsAdmin(Boolean(admin));
+        authenticationService.getRoles().then((roles) => {
+            if (alive) setIsAdmin(canAccessDashboard(roles));
         }).catch(() => {});
         return () => {
             alive = false;

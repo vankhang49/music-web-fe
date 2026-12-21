@@ -1,13 +1,6 @@
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import * as authenticationService from "../core/services/AuthenticationService";
-
-const readUser = () => {
-    try {
-        return JSON.parse(localStorage.getItem("user"));
-    } catch (e) {
-        return null;
-    }
-};
+import {readUser} from "./readUser";
 
 const hasRole = (roles, name) => Array.isArray(roles) && roles.some((role) => role?.roleName === name);
 
@@ -17,14 +10,21 @@ export const accessFromRoles = (roles) =>
 
 /** Trang chỉ admin được vào: quản lý người dùng/cộng tác viên và danh sách phát của mọi người dùng (máy chủ trả 403 cho trợ lý). */
 export const ADMIN_ONLY_PATHS = ["/dashboard/collaborators", "/dashboard/playlists"];
-export const isAdminOnlyPath = (pathname) =>
-    ADMIN_ONLY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+// react-router so khớp đường dẫn không phân biệt hoa thường nên ở đây cũng vậy.
+export const isAdminOnlyPath = (pathname) => {
+    const path = String(pathname).toLowerCase();
+    return ADMIN_ONLY_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+};
+
+/** Vào được trang quản trị (admin hoặc trợ lý) theo danh sách vai trò. */
+export const canAccessDashboard = (roles) => accessFromRoles(roles) !== "denied";
 
 /**
- * Quyền vào trang quản trị: "login" (chưa đăng nhập), "admin", "assistant", "denied", hoặc "checking"
- * khi user đã lưu không kèm vai trò quản trị và phải hỏi máy chủ (/api/auth/user-role).
+ * Quyền vào trang quản trị: "login" (chưa đăng nhập), "admin", "assistant", "denied", "checking"
+ * khi user đã lưu không kèm vai trò quản trị và phải hỏi máy chủ (/api/auth/user-role),
+ * hoặc "error" khi hỏi máy chủ thất bại (lỗi mạng/5xx) — khác với "denied": giữ nguyên trang và cho thử lại.
  */
-export function useAdminAccess() {
+export function useAdminAccessState() {
     const [access, setAccess] = useState(() => {
         const user = readUser();
         if (!user) return "login";
@@ -37,12 +37,15 @@ export function useAdminAccess() {
         let alive = true;
         authenticationService.getRoles().then(
             (roles) => alive && setAccess(accessFromRoles(roles)),
-            () => alive && setAccess("denied")
+            () => alive && setAccess("error")
         );
         return () => {
             alive = false;
         };
     }, [access]);
 
-    return access;
+    const retry = useCallback(() => setAccess((a) => (a === "error" ? "checking" : a)), []);
+    return {access, retry};
 }
+
+export const useAdminAccess = () => useAdminAccessState().access;

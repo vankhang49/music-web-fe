@@ -1,6 +1,7 @@
 import {renderHook, waitFor} from "@testing-library/react";
 import * as authenticationService from "../../core/services/AuthenticationService";
-import {accessFromRoles, isAdminOnlyPath, useAdminAccess} from "../useAdminAccess";
+import {act} from "@testing-library/react";
+import {accessFromRoles, canAccessDashboard, isAdminOnlyPath, useAdminAccess, useAdminAccessState} from "../useAdminAccess";
 
 jest.mock("../../core/services/AuthenticationService", () => ({getRoles: jest.fn()}));
 
@@ -52,9 +53,41 @@ test.each([[ADMIN, "admin"], [ASSISTANT, "assistant"], [LISTENER, "denied"], [[]
     await waitFor(() => expect(result.current).toBe(expected));
   });
 
-test("hỏi vai trò lỗi → denied", async () => {
+test("canAccessDashboard: admin và trợ lý vào được, vai trò khác thì không", () => {
+  expect(canAccessDashboard(ADMIN)).toBe(true);
+  expect(canAccessDashboard(ASSISTANT)).toBe(true);
+  expect(canAccessDashboard(LISTENER)).toBe(false);
+  expect(canAccessDashboard([])).toBe(false);
+  expect(canAccessDashboard(undefined)).toBe(false);
+});
+
+test("isAdminOnlyPath không phân biệt hoa thường (như react-router)", () => {
+  expect(isAdminOnlyPath("/Dashboard/Collaborators")).toBe(true);
+  expect(isAdminOnlyPath("/DASHBOARD/PLAYLISTS/5")).toBe(true);
+  expect(isAdminOnlyPath("/Dashboard/Songs")).toBe(false);
+});
+
+test("user lưu bị hỏng → coi như chưa đăng nhập, không ném lỗi", () => {
+  localStorage.setItem("user", "{not json");
+  const {result} = renderHook(() => useAdminAccess());
+  expect(result.current).toBe("login");
+});
+
+test("hỏi vai trò lỗi (mạng/5xx) → error, không phải denied; thử lại thành công → quyền đúng", async () => {
   localStorage.setItem("user", JSON.stringify({userId: 1}));
-  authenticationService.getRoles.mockRejectedValue(new Error("x"));
+  authenticationService.getRoles.mockRejectedValueOnce(new Error("500"));
+  const {result} = renderHook(() => useAdminAccessState());
+  await waitFor(() => expect(result.current.access).toBe("error"));
+  authenticationService.getRoles.mockResolvedValueOnce(ADMIN);
+  act(() => result.current.retry());
+  expect(result.current.access).toBe("checking");
+  await waitFor(() => expect(result.current.access).toBe("admin"));
+  expect(authenticationService.getRoles).toHaveBeenCalledTimes(2);
+});
+
+test("hỏi vai trò thành công nhưng không có vai trò quản trị → denied", async () => {
+  localStorage.setItem("user", JSON.stringify({userId: 1}));
+  authenticationService.getRoles.mockResolvedValue([]);
   const {result} = renderHook(() => useAdminAccess());
   await waitFor(() => expect(result.current).toBe("denied"));
 });

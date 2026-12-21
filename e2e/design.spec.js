@@ -529,6 +529,25 @@ test.describe("Kích thước theo border-box", () => {
     });
   });
 
+  test.describe("thẻ đăng nhập", () => {
+    test.use({ loggedIn: false });
+    test("/login rộng 496px ở desktop (tiêu đề một dòng), nằm trong màn hình 390px", async ({ page }, testInfo) => {
+      await page.goto("/login");
+      const card = page.getByRole("region", { name: "Đăng nhập" });
+      await expect(card).toBeVisible();
+      const box = await card.boundingBox();
+      if (testInfo.project.name === "desktop") {
+        expect(Math.round(box.width)).toBe(496);
+        const h = await page.getByRole("heading", { name: /Đăng nhập vào Music Streaming/ }).boundingBox();
+        expect(h.height).toBeLessThan(40);
+      } else {
+        const vw = page.viewportSize().width;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(vw);
+      }
+    });
+  });
+
   test("/dashboard/song-create ô nhập không tràn ở 1440px", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === "mobile", "Dashboard chỉ kiểm tra trên desktop");
     await page.goto("/dashboard/song-create");
@@ -661,6 +680,51 @@ test.describe("Quyền trang quản trị", () => {
       await expect(page).toHaveURL(/\/dashboard\/songs$/);
       await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
     });
+  });
+
+  test("trợ lý thấy lối vào Quản trị ở trang chủ", async ({ page }) => {
+    await asAssistant(page, true);
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Quản trị" })).toBeVisible();
+  });
+
+  test("người nghe nhạc không thấy lối vào Quản trị", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("user", JSON.stringify({ userId: 2, roles: [{ roleId: 3, roleName: "ROLE_LISTENER" }] }))
+    );
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("link", { name: "Quản trị" })).toHaveCount(0);
+  });
+
+  test("trợ lý vào /Dashboard/Collaborators (hoa thường) vẫn bị chặn", async ({ page }) => {
+    await asAssistant(page, true);
+    await page.goto("/Dashboard/Collaborators");
+    await expect(page).toHaveURL(/\/dashboard$/i);
+    await expect(page.getByRole("navigation", { name: "Quản trị" }).getByRole("link", { name: "Cộng tác viên" })).toHaveCount(0);
+  });
+
+  test("hỏi vai trò lỗi 500 → ở lại trang, báo lỗi và thử lại được", async ({ page }) => {
+    await asAssistant(page, false);
+    let fail = true;
+    await page.route(/\/api\/auth\/user-role/, (route) =>
+      fail
+        ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" })
+        : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ roleId: 2, roleName: "ROLE_ASSISTANT" }]) })
+    );
+    await page.goto("/dashboard/songs");
+    await expect(page.getByRole("alert")).toContainText("Không kiểm tra được quyền truy cập");
+    await expect(page).toHaveURL(/\/dashboard\/songs$/);
+    fail = false;
+    await page.getByRole("button", { name: "Thử lại" }).click();
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+  });
+
+  test("localStorage user bị hỏng không làm trắng trang quản trị", async ({ page, pageErrors }) => {
+    await page.addInitScript(() => localStorage.setItem("user", "{hỏng"));
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login$/);
+    expect(pageErrors).toEqual([]);
   });
 
   test.describe("phiên hết hạn", () => {

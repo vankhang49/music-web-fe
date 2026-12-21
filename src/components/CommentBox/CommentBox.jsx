@@ -9,10 +9,11 @@ import {over} from 'stompjs';
 import {Stomp} from "@stomp/stompjs";
 import SockJS from 'sockjs-client';
 import {usePopUp} from "../../core/contexts/PopUpContext";
+import {readUser} from "../../utils/readUser";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
-const user = JSON.parse(localStorage.getItem("user"));
+const user = readUser();
 
 /** Bình luận của bài đang phát (tab "Bình luận" trong màn Đang phát). */
 export function CommentBox() {
