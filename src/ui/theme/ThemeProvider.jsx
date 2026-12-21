@@ -42,13 +42,17 @@ export const ThemeProvider = ({ children }) => {
   const [mode, setModeState] = useState(readMode);
 
   const setTheme = useCallback((name) => setThemeState(normalizeTheme(name)), []);
-  const setMode = useCallback((m) => setModeState(m === "dark" ? "dark" : "light"), []);
-  const toggleMode = useCallback(() => setModeState((m) => (m === "dark" ? "light" : "dark")), []);
+  // appMode chỉ được lưu khi người dùng tự chọn; chưa chọn thì mỗi lần tải lại theo prefers-color-scheme.
+  const setMode = useCallback((m) => {
+    const next = m === "dark" ? "dark" : "light";
+    safeSet("appMode", next);
+    setModeState(next);
+  }, []);
+  const toggleMode = useCallback(() => setMode(mode === "dark" ? "light" : "dark"), [mode, setMode]);
 
   useLayoutEffect(() => {
     applyClasses(theme, mode);
     safeSet("appTheme", theme);
-    safeSet("appMode", mode);
   }, [theme, mode]);
 
   const value = useMemo(

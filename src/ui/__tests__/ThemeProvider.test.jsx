@@ -56,3 +56,25 @@ test("giữ nguyên lớp lạ trên <html>", () => {
   act(() => api.setTheme("theme_1"));
   expect(html().contains("keepme")).toBe(true);
 });
+test("lần đầu (chưa có appMode) không ghi appMode, để sau này vẫn theo hệ điều hành", () => {
+  mockMatchMedia(true);
+  render(<ThemeProvider><Probe /></ThemeProvider>);
+  expect(localStorage.getItem("appMode")).toBeNull();
+});
+test("chưa lưu appMode: lần sau theo prefers-color-scheme mới", () => {
+  mockMatchMedia(true);
+  const first = render(<ThemeProvider><Probe /></ThemeProvider>);
+  expect(api.mode).toBe("dark");
+  first.unmount();
+  mockMatchMedia(false);
+  render(<ThemeProvider><Probe /></ThemeProvider>);
+  expect(api.mode).toBe("light");
+});
+test("setMode('dark') lưu appMode='dark' và lần sau dùng giá trị đã lưu", () => {
+  const first = render(<ThemeProvider><Probe /></ThemeProvider>);
+  act(() => api.setMode("dark"));
+  expect(localStorage.getItem("appMode")).toBe("dark");
+  first.unmount();
+  render(<ThemeProvider><Probe /></ThemeProvider>);
+  expect(api.mode).toBe("dark");
+});
