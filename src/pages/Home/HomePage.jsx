@@ -8,14 +8,8 @@ import {songSuggestions} from "../../data/songSuggestions";
 import {albumsWantToListen} from "../../data/albumsWantToListen";
 import AlbumCard from "../../components/AlbumAndPlayListCard/AlbumCard";
 import SongCard from "../../components/SongCard/SongCard";
+import {totalListens} from "../../utils/listens";
 import {CutFrame, Glass, Heading, IconButton, Num, Pill, Row, Text} from "../../ui";
-
-// songListens từ API là mảng {dateCreate, total}; chấp nhận cả số.
-export const totalListens = (song) => {
-    const l = song?.songListens;
-    if (Array.isArray(l)) return l.reduce((sum, x) => sum + (Number(x?.total) || 0), 0);
-    return Number(l) || 0;
-};
 
 function SectionHead({title, to}) {
     return (

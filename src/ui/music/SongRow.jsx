@@ -12,10 +12,10 @@ export const formatDuration = (seconds) => {
 
 const COVER = { md: 48, lg: 64 };
 
-export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "md", showListens, maxListens }) {
+export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "md", showListens, maxListens, listens }) {
   const artists = (song.artists || []).map((a) => a.artistName).join(", ");
   const px = COVER[size] || COVER.md;
-  const ratio = maxListens > 0 ? Math.min(1, (song.songListens || 0) / maxListens) : 0;
+  const ratio = maxListens > 0 ? Math.min(1, (Number(listens ?? song.songListens) || 0) / maxListens) : 0;
   return (
     <div className={cn("flex items-center gap-3 rounded-card px-3 py-2", active ? "bg-soft" : "hover:bg-soft")}>
       {rank != null && (

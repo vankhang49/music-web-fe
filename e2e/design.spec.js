@@ -79,7 +79,7 @@ test.describe("Đang phát", () => {
   test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/songs/top-100-songs") ? [SAMPLE_SONG] : undefined)) });
   test("NowPlaying có 4 tab", async ({ page, pageErrors }) => {
     await page.goto("/top-100-songs");
-    await page.getByText(SAMPLE_SONG.title).first().click();
+    await page.getByRole("button", { name: new RegExp(SAMPLE_SONG.title) }).first().click();
     await page.getByRole("button", { name: "Mở trình phát" }).click();
     const dialog = page.getByRole("dialog", { name: "Đang phát" });
     await expect(dialog).toBeVisible();
@@ -170,5 +170,81 @@ test.describe("Trang chủ", () => {
     const aside = page.getByRole("complementary");
     await expect(aside).toBeVisible();
     await expect(aside.getByRole("button", { name: "Mở trình phát" })).toBeVisible();
+  });
+});
+
+// BXH: mỗi bài có songListens là mảng {dateCreate, total}, đúng như API.
+const day = (offset) => {
+  const d = new Date();
+  d.setDate(d.getDate() - offset);
+  return d.toISOString().split("T")[0];
+};
+const chartSong = (id, title, total) => ({
+  songId: id,
+  title,
+  artists: [{ artistId: id, artistName: `Nghệ sĩ ${id}` }],
+  coverImageUrl: "",
+  songUrl: "",
+  duration: 180 + id,
+  songListens: [{ listensId: id, dateCreate: day(1), total }, { listensId: id + 100, dateCreate: day(0), total: total / 2 }],
+});
+const CHART_SONGS = [chartSong(301, "Bài BXH một", 1000), chartSong(302, "Bài BXH hai", 500), chartSong(303, "Bài BXH ba", 0)];
+
+test.describe("Nhóm trang BXH", () => {
+  // eslint-disable-next-line no-empty-pattern
+  test.use({
+    apiMock: async ({}, use) =>
+      use((url) => {
+        if (url.includes("/songs/top-3-songs-in-7-days")) return CHART_SONGS;
+        if (url.includes("/songs/top-song")) return { content: CHART_SONGS };
+        if (url.includes("/songs/top-100-songs") || url.includes("/songs/new-song-ratings")) return CHART_SONGS;
+        return undefined;
+      }),
+  });
+
+  test("/m-chart giữ biểu đồ và 3 khối tuần", async ({ page, pageErrors }) => {
+    await page.goto("/m-chart");
+    await expect(page.locator("canvas")).toHaveCount(1);
+    for (const name of ["Việt Nam", "Âu Mỹ", "Hàn Quốc"]) {
+      await expect(page.getByRole("heading", { name })).toBeVisible();
+    }
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+
+  test("/m-chart đổi chế độ tối vẫn một canvas và không lỗi", async ({ page, pageErrors }) => {
+    await page.goto("/m-chart");
+    await expect(page.locator("canvas")).toHaveCount(1);
+    await page.getByRole("button", { name: /chế độ tối|chế độ sáng/i }).click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(page.locator("canvas")).toHaveCount(1);
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+
+  for (const path of ["/top-100-songs", "/new-songs-ratings", "/m-chart-week/Việt Nam", "/m-chart"]) {
+    test(`${path} không có biến động hạng giả, thanh lượt nghe không NaN`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByText("Bài BXH một").first()).toBeVisible();
+      // "MỚI" là chữ trong tiêu đề /new-songs-ratings, nên trang đó chỉ chặn ▲/▼
+      await expect(page.getByText(path === "/new-songs-ratings" ? /▲|▼/ : /▲|▼|MỚI/)).toHaveCount(0);
+      const widths = await page.locator("[data-listens-bar]").evaluateAll((els) => els.map((e) => e.style.width));
+      expect(widths.length).toBeGreaterThan(0);
+      for (const w of widths) expect(w).toMatch(/^\d+(\.\d+)?%$/);
+      expect(widths[0]).toBe("100%");
+    });
+  }
+
+  test("/top-100-songs: bài #1 trong CutFrame, bấm phát bật trình phát", async ({ page }) => {
+    await page.goto("/top-100-songs");
+    const hero = page.getByTestId("chart-hero");
+    await expect(hero).toContainText("Bài BXH một");
+    await expect(hero.locator('[data-cut-block="tl"]')).toContainText("01");
+    await hero.getByRole("button", { name: "Phát" }).click();
+    await expect(page.getByRole("button", { name: "Mở trình phát" }).first()).toBeVisible();
+  });
+
+  test("/m-chart-week: bộ lọc quốc gia là liên kết thật", async ({ page }) => {
+    await page.goto("/m-chart-week/Việt Nam");
+    await page.getByRole("link", { name: "Âu Mỹ" }).click();
+    await expect(page).toHaveURL(/m-chart-week\/(%C3%82u%20M%E1%BB%B9|Âu%20Mỹ|Âu Mỹ)/);
   });
 });

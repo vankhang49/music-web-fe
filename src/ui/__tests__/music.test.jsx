@@ -25,6 +25,10 @@ test("SongRow showListens tính width = songListens/maxListens", () => {
   const { container } = render(<SongRow song={song} showListens maxListens={200} onPlay={() => {}} />);
   expect(container.querySelector("[data-listens-bar]").style.width).toBe("25%");
 });
+test("SongRow prop listens ưu tiên hơn song.songListens", () => {
+  const { container } = render(<SongRow song={{ ...song, songListens: [{ total: 9 }] }} listens={50} showListens maxListens={200} onPlay={() => {}} />);
+  expect(container.querySelector("[data-listens-bar]").style.width).toBe("25%");
+});
 test("SongRow bấm gọi onPlay", () => {
   const onPlay = jest.fn();
   render(<SongRow song={song} onPlay={onPlay} />);
