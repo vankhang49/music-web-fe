@@ -118,11 +118,16 @@ test.describe("Trang chủ", () => {
       }),
   });
 
-  test("trang chủ giữ đủ 5 khối", async ({ page, pageErrors }) => {
+  test("trang chủ giữ đủ 5 khối: 4 khối có dữ liệu khi tải, Nghe gần đây chỉ hiện sau khi phát bài", async ({ page, pageErrors }) => {
     await page.goto("/");
-    for (const name of ["Nghe gần đây", "Gợi ý dành cho bạn", "Có thể bạn muốn nghe", "Mới phát hành", "Nhạc hot gây bão"]) {
+    for (const name of ["Gợi ý dành cho bạn", "Có thể bạn muốn nghe", "Mới phát hành", "Nhạc hot gây bão"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     }
+    const recent = page.getByRole("heading", { name: "Nghe gần đây", exact: true });
+    await expect(recent).toHaveCount(0);
+    await page.getByTestId("home-banner").getByRole("button", { name: "Phát" }).click();
+    await expect(recent).toBeVisible();
+    await expect(page.locator("section", { has: recent }).getByText(HOME_SONG.title)).toBeVisible();
     expect(pageErrors.map((e) => e.message)).toEqual([]);
   });
 

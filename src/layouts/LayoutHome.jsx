@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
+import {useRecentlyPlayed} from "../pages/Home/recentlyPlayed";
 import {HomeAside} from "../pages/Home/HomeAside";
 import {useEffect, useState} from "react";
 import {toast} from "react-toastify";
@@ -128,6 +129,7 @@ function LayoutHome() {
 
     const currentSong = playSongList[songIndexList];
     // Cột phải của AppShell chỉ có nội dung ở trang chủ.
+    const recentSongs = useRecentlyPlayed(currentSong);
     const isHome = useLocation().pathname === "/";
 
     return (
@@ -155,7 +157,7 @@ function LayoutHome() {
                     />
                 )}
             >
-                <Outlet />
+                <Outlet context={{recentSongs}}/>
             </AppShell>
 
             <LyricAndComment open={nowPlaying.open} onClose={closeNowPlaying} defaultTab={nowPlaying.tab}/>

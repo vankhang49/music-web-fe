@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {Link} from "react-router-dom";
+import {Link, useOutletContext} from "react-router-dom";
 import {IoChevronBack, IoChevronForward, IoPlay} from "react-icons/io5";
 import * as albumsService from "../../core/services/AlbumService";
 import * as songService from "../../core/services/SongService";
@@ -8,19 +8,7 @@ import {songSuggestions} from "../../data/songSuggestions";
 import {albumsWantToListen} from "../../data/albumsWantToListen";
 import AlbumCard from "../../components/AlbumAndPlayListCard/AlbumCard";
 import SongCard from "../../components/SongCard/SongCard";
-import {CutFrame, Glass, Heading, IconButton, MediaCard, Num, Pill, Row, Text} from "../../ui";
-
-// Danh sách "Nghe gần đây" có sẵn từ trước (chưa có API lịch sử nghe); chỉ hiển thị, không có hành động.
-const RECENT = [
-    {title: "#zingchat", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/e/d/2/5/ed251cf560be4747e7737b535c357f07.jpg"},
-    {title: "V-Pop mới ra lò", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/2/c/7/4/2c7465f78a167a8a5574959f8ed56e3d.jpg"},
-    {title: "Những bài hát hay nhất của Jack - J97", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/c/b/5/2/cb5210a2f85409e2bfb4275b0dfefc26.jpg"},
-    {title: "Remix thịnh hành", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/7/c/7/f/7c7fb0d2d81339468e6c582e57b0548e.jpg"},
-    {title: "Today's V-Pop Hits", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/5/9/8/4/598431ad22ed29c7807b3b2c34482f94.jpg"},
-    {title: "Psytrance Universe", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/d/9/3/a/d93a2a516502800681b3bbc5f3091a2b.jpg"},
-    {title: "Nhạc trẻ Balad cực thấm", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/2/f/2/b/2f2b44d76526981e9b5052980bf1cd05.jpg"},
-    {title: "Trending Gen Z", image: "https://photo-resize-zmp3.zmdcdn.me/w320_r1x1_jpeg/cover/e/f/3/5/ef35dc1f44cdf72ff581f2119a3069a5.jpg"},
-];
+import {CutFrame, Glass, Heading, IconButton, Num, Pill, Row, Text} from "../../ui";
 
 // songListens từ API là mảng {dateCreate, total}; chấp nhận cả số.
 export const totalListens = (song) => {
@@ -105,6 +93,7 @@ function HomePage() {
     const [albums, setAlbums] = useState([]);
     const [suggestedSongs, setSuggestedSongs] = useState([]);
     const [topSongs, setTopSongs] = useState([]);
+    const recentSongs = useOutletContext()?.recentSongs || [];
 
     useEffect(() => {
         let alive = true;
@@ -147,12 +136,16 @@ function HomePage() {
     return (
         <div className="flex flex-col gap-10 px-4 pb-6 md:px-0">
             <Banner songs={topSongs}/>
-            <section>
-                <SectionHead title="Nghe gần đây"/>
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
-                    {RECENT.map((r) => <MediaCard key={r.title} image={r.image} title={r.title}/>)}
-                </div>
-            </section>
+            {recentSongs.length > 0 && (
+                <section>
+                    <SectionHead title="Nghe gần đây"/>
+                    <div className={songGrid}>
+                        {recentSongs.map((song, index) => (
+                            <SongCard key={song.songId} songList={recentSongs} song={song} index={index}/>
+                        ))}
+                    </div>
+                </section>
+            )}
             {suggestedSongs.length > 0 && (
                 <section>
                     <SectionHead title="Gợi ý dành cho bạn" to="/new-release/songs"/>
