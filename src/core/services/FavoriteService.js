@@ -1,19 +1,4 @@
-import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
-
-const BASE_URL = process.env.REACT_APP_API_URL;
-
-export const getAllFavorite = async (search) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        console.log(userId)
-        const response = await axios.get(`${BASE_URL}/api/auth/favorites/${userId}?search=${search}`);
-        return response.data;
-    } catch (e) {
-        return [];
-    }
-}
 
 export const addFavoriteSong = async (song) => {
     try {

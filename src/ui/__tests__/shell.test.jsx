@@ -161,7 +161,7 @@ describe("NowPlaying", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Tiếp theo" }));
     expect(screen.getByRole("tabpanel")).toHaveTextContent("HÀNG CHỜ");
     fireEvent.click(screen.getByRole("tab", { name: "Nghệ sĩ" }));
-    expect(screen.getByRole("link", { name: "Nghệ sĩ 1" })).toHaveAttribute("href", "/artists/Nghệ sĩ 1");
+    expect(screen.getByRole("link", { name: "Nghệ sĩ 1" })).toHaveAttribute("href", `/artists/${encodeURIComponent("Nghệ sĩ 1")}`);
   });
 
   test("defaultTab=queue mở thẳng tab Tiếp theo", () => {

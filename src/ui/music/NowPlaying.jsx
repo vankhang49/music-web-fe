@@ -44,7 +44,7 @@ function ArtistList({ artists, onNavigate }) {
       {artists.map((a) => (
         <li key={a.artistId ?? a.artistName}>
           <Link
-            to={`/artists/${a.artistName}`}
+            to={`/artists/${encodeURIComponent(a.artistName)}`}
             onClick={onNavigate}
             className="flex items-center gap-3 rounded-card px-2 py-2 font-bold text-ink no-underline hover:bg-soft"
           >

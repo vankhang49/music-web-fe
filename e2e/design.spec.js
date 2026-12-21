@@ -552,3 +552,47 @@ test.describe("Kích thước theo border-box", () => {
     });
   });
 });
+
+test("Đăng xuất gửi tới đúng máy chủ API (không có localhost cứng, không khoảng trắng)", async ({ page, baseURL }) => {
+  const apiReq = page.waitForRequest((r) => r.url().includes("/api/public/"));
+  await page.goto("/");
+  const apiOrigin = new URL((await apiReq).url()).origin;
+  const logoutReq = page.waitForRequest((r) => r.url().includes("/api/auth/logout"));
+  await page.getByRole("button", { name: "Tài khoản" }).click();
+  await page.getByRole("dialog", { name: "Tài khoản" }).getByRole("button", { name: "Đăng xuất" }).click();
+  const url = new URL((await logoutReq).url());
+  expect(url.origin).toBe(apiOrigin);
+  expect(url.origin).not.toBe(new URL(baseURL).origin);
+  expect(url.pathname).toBe("/api/auth/logout");
+  expect(url.searchParams.get("userId")).toBe("1");
+});
+
+test.describe("Tên nghệ sĩ có ký tự đặc biệt", () => {
+  const NAME = "A/B ? C#";
+  const ODD_SONG = { ...SAMPLE_SONG, songId: 801, title: "Bài tên lạ", artists: [{ artistId: 9, artistName: NAME }] };
+  const ODD_ALBUM = { albumId: 802, title: "Album tên lạ", provide: "Mẫu", coverImageUrl: "", artists: [{ artistId: 9, artistName: NAME }], songs: [ODD_SONG] };
+  const seen = [];
+  test.use({
+    // eslint-disable-next-line no-empty-pattern
+    apiMock: async ({}, use) =>
+      use((url) => {
+        if (url.includes("/api/public/artists/name/")) {
+          seen.push(url);
+          return { artistName: NAME, avatar: "", biography: "", songs: [ODD_SONG], albums: [] };
+        }
+        if (/\/api\/public\/albums\/802$/.test(url)) return ODD_ALBUM;
+        return undefined;
+      }),
+  });
+
+  test("liên kết và request đều mã hoá tên, trang nghệ sĩ hiện đúng tên", async ({ page }) => {
+    seen.length = 0;
+    await page.goto("/albums/802");
+    const link = page.getByRole("link", { name: NAME }).first();
+    await expect(link).toHaveAttribute("href", `/artists/${encodeURIComponent(NAME)}`);
+    await link.click();
+    await expect(page.getByTestId("artist-hero")).toContainText(NAME);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new URL(seen[seen.length - 1]).pathname).toBe(`/api/public/artists/name/${encodeURIComponent(NAME)}`);
+  });
+});

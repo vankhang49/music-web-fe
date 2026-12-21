@@ -19,7 +19,7 @@ test("không còn mục không hoạt động", () => {
   const dialog = screen.getByRole("dialog", { name: "Tùy chọn bài hát" });
   for (const label of DEAD) expect(within(dialog).queryByText(label)).toBeNull();
   // mọi điều khiển còn lại là liên kết có href hoặc nút
-  within(dialog).getAllByRole("link").forEach((a) => expect(a).toHaveAttribute("href", "/artists/Nghệ sĩ mẫu"));
+  within(dialog).getAllByRole("link").forEach((a) => expect(a).toHaveAttribute("href", `/artists/${encodeURIComponent("Nghệ sĩ mẫu")}`));
   expect(within(dialog).getAllByRole("button")).toHaveLength(1);
 });
 

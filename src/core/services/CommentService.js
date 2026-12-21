@@ -35,24 +35,6 @@ export const saveComment = async (comment) => {
     }
 }
 
-export const updateComment = async (comment) => {
-    try {
-        await axiosClient.put(`comments/${comment.id}`, comment);
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const deleteComment = async (id) => {
-    try {
-        await axiosClient.delete(`comments/${id}`);
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
 export const likeComment = async (commentId) => {
     try {
         const user = JSON.parse(localStorage.getItem("user"));

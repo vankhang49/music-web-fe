@@ -54,7 +54,7 @@ export const getArtistById = async (artistId) => {
 
 export const getArtistByArtistName = async (artistName) => {
     try {
-        const temp = await axios.get(`${BASE_URL}/api/public/artists/name/${artistName}`);
+        const temp = await axios.get(`${BASE_URL}/api/public/artists/name/${encodeURIComponent(artistName)}`);
         console.log(temp.data)
         return temp.data;
     } catch (e) {

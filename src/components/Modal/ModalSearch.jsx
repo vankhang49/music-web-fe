@@ -7,7 +7,7 @@ import {CoverImage, Modal, SearchInput, cn} from "../../ui";
 const searchLink = (search) =>
     search.type === 'album' ? `/albums/${search.searchId}` :
         search.type === 'song' ? `/albums/${search.searchId}` :
-            `/artists/${search.searchTitle}`;
+            `/artists/${encodeURIComponent(search.searchTitle)}`;
 
 /** Tìm kiếm: mở từ TopBar; searchValue là chữ người dùng đã gõ trước khi modal mở. */
 const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {

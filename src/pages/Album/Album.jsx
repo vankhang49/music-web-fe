@@ -66,7 +66,7 @@ export function Album() {
                             <Text size="sm" muted className="m-0 mt-1">
                                 {album.artists.map((artist, index) => (
                                     <React.Fragment key={artist.artistId ?? index}>
-                                        <Link to={`/artists/${artist.artistName}`} className="text-ink">{artist.artistName}</Link>
+                                        <Link to={`/artists/${encodeURIComponent(artist.artistName)}`} className="text-ink">{artist.artistName}</Link>
                                         {index !== album.artists.length - 1 && ", "}
                                     </React.Fragment>
                                 ))}
@@ -88,7 +88,7 @@ export function Album() {
                     <Heading level={2} className="m-0 mb-4">Nghệ sĩ tham gia</Heading>
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                         {album.artists.map((artist, index) => (
-                            <Link key={artist.artistId ?? index} to={`/artists/${artist.artistName}`}
+                            <Link key={artist.artistId ?? index} to={`/artists/${encodeURIComponent(artist.artistName)}`}
                                   className="flex flex-col items-center gap-3 rounded-card bg-card p-4 text-ink no-underline">
                                 <Avatar src={artist.avatar} alt={artist.artistName} size={96}/>
                                 <span className="max-w-full truncate font-bold">{artist.artistName}</span>

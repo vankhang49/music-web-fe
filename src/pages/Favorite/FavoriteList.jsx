@@ -48,7 +48,7 @@ export function FavoriteList() {
                     <Heading level={2} className="m-0 mb-4">Nghệ sĩ</Heading>
                     <div className="flex gap-4 overflow-x-auto pb-2">
                         {favoriteArtists.map((artist, index) => (
-                            <Link key={artist.artistId ?? index} to={`/artists/${artist.artistName}`}
+                            <Link key={artist.artistId ?? index} to={`/artists/${encodeURIComponent(artist.artistName)}`}
                                   className="flex w-28 shrink-0 flex-col items-center gap-2 text-ink no-underline">
                                 <Avatar src={artist.avatar} alt={artist.artistName} size={96}/>
                                 <span className="max-w-full truncate text-sm font-bold">{artist.artistName}</span>

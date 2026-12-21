@@ -18,7 +18,7 @@ const ModalSongMenu = ({isOpen, onClose, song, onOpenLyrics}) => (
                 <p className="m-0 truncate text-xs text-muted">
                     {song.artists?.map((artist, index) => (
                         <React.Fragment key={artist.artistId}>
-                            <Link to={`/artists/${artist.artistName}`} onClick={onClose} className="text-muted no-underline hover:text-ink">
+                            <Link to={`/artists/${encodeURIComponent(artist.artistName)}`} onClick={onClose} className="text-muted no-underline hover:text-ink">
                                 {artist.artistName}
                             </Link>
                             {index !== song.artists.length - 1 && <span>, </span>}
