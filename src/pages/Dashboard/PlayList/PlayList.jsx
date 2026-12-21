@@ -1,13 +1,13 @@
-import {Card, Container, Group, Table, Typography} from "lvq";
-import LayoutDashboard from "../../../layouts/LayoutDashboard";
+import {Card, Container, Table} from "../../../ui";
+import {PageHeader} from "../DashboardParts";
 
 function PlayList() {
     return (
         <Container>
-            <Typography tag="h1">Danh sách phát</Typography>
-            <Group>
-                {/* <Table /> */}
-            </Group>
+            <PageHeader title="Danh sách phát"/>
+            <Card>
+                <Table columns={[]} data={[]}/>
+            </Card>
         </Container>
     );
 }

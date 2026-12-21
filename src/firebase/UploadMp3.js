@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import { storage, database } from './firebaseConfig';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { ref as dbRef, push, set } from 'firebase/database';
-import {Input} from "lvq";
+import {Input} from "../ui";
 
 export const UploadMp3 = ({ onMp3UrlChange , className}) => {
     const [mp3, setMp3] = useState(null);
@@ -52,6 +52,6 @@ export const UploadMp3 = ({ onMp3UrlChange , className}) => {
     }, [mp3]);
 
     return (
-        <Input type="file" accept="audio/*" size={4} className={className} onChange={handleChange} />
+        <Input type="file" accept="audio/*" className={className} onChange={handleChange} />
     );
 };

@@ -319,3 +319,35 @@ test.describe("Thư viện và yêu thích", () => {
     });
   }
 });
+
+test.describe("trang quản trị", () => {
+  test.skip(({ isMobile }) => isMobile, "Dashboard chỉ kiểm tra trên desktop");
+
+  test("/dashboard/song-create báo lỗi khi bỏ trống", async ({ page, baseURL }) => {
+    // Máy chủ từ chối bản ghi rỗng và trả lỗi theo từng trường
+    const cors = {
+      "access-control-allow-origin": new URL(page.url() === "about:blank" ? baseURL : page.url()).origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "*",
+      "access-control-allow-methods": "*",
+    };
+    await page.route("**/api/auth/songs", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 204, headers: cors })
+        : route.fulfill({
+            status: 400,
+            contentType: "application/json",
+            headers: cors,
+            body: JSON.stringify({ errorMessage: { title: "Tên bài hát không được để trống!" } }),
+          })
+    );
+    await page.goto("/dashboard/song-create");
+    await page.getByRole("button", { name: /thêm mới|lưu/i }).click();
+    await expect(page.getByRole("alert").first()).toBeVisible();
+  });
+
+  test("/dashboard/songs bảng rỗng hiện 'Chưa có dữ liệu'", async ({ page }) => {
+    await page.goto("/dashboard/songs");
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+  });
+});

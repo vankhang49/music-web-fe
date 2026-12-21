@@ -1,19 +1,5 @@
-import {
-    Avatar,
-    Button,
-    Container, Editor,
-    ErrorMessage,
-    Flex,
-    Form,
-    Grid,
-    Group,
-    Input,
-    Label,
-    Option,
-    Select,
-    Typography
-} from "lvq";
-import {IoArrowBackSharp} from "react-icons/io5";
+import {Button, Container, Field, Input, Select, Textarea} from "../../../ui";
+import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, RemoveButton, fileInputClass} from "../DashboardParts";
 import {UploadOneImage} from "../../../firebase/UploadImage";
 import {IoMdAdd} from "react-icons/io";
 import * as artistService from "../../../core/services/ArtistService";
@@ -188,198 +174,77 @@ export function ArtistCreate(){
 
     return (
         <Container>
-            <Flex justifyContent='between'>
-                <Typography tag="h1">Thêm mới nghệ sĩ</Typography>
-                <Button text='Về danh sách' icon={<IoArrowBackSharp />} gap={1} onClick={() => navigate("/dashboard/artists")} />
-            </Flex>
-            <Group className='overflow-hidden'>
-                <Form onSubmit={handleSubmit(onSubmit)}>
-                    <Grid md={2} gap={4}>
-                        <Label>
-                            <Typography>Tên nghệ sĩ</Typography>
-                            <Input size={4} placeholder="Tên nghệ sĩ"
+            <PageHeader title="Thêm mới nghệ sĩ" actionLabel="Về danh sách" actionIcon={BackIcon} onAction={() => navigate("/dashboard/artists")} />
+            <Panel>
+                <form onSubmit={handleSubmit(onSubmit)} noValidate>
+                    <FormGrid>
+                        <Field label="Tên nghệ sĩ" htmlFor="artist-name" error={errors?.artistName?.message || validateError?.artistName}>
+                            <Input wrapperClassName="bg-soft" id="artist-name" placeholder="Tên nghệ sĩ"
+                                   invalid={Boolean(errors?.artistName || validateError?.artistName)}
                                    {...register("artistName", {
                                        required: "Không được để trống!"
                                    })}
                             />
-                            <ErrorMessage condition={errors} message={errors?.artistName?.message} />
-                            <ErrorMessage condition={validateError} message={validateError?.artistName}/>
-                        </Label>
-                        <Label>
-                            <Typography>Thể loại</Typography>
-                            <Flex>
-                                <Select size={4} onChange={(e) => handleAddGenre(e)}>
-                                    <Option value="" text="-- Thể loại --"></Option>
-                                    {genres && genres.map((genre) => (
-                                        <Option key={genre.genreId}
-                                                value={JSON.stringify(genre)} text={genre.genreName}></Option>
-                                    ))}
-                                </Select>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.genres}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {addGenres && addGenres.map((genre, index) => (
-                                    <Flex justifyContent="start" alignItems="center" key={genre.genreId}
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 40,
-                                              borderRadius: 10,
-                                              border: "1px solid #9b4de0",
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Typography>{genre.genreName}</Typography>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={() => handlePopGenre(JSON.stringify(genre))}
-                                                text={"X"}>
-
-                                        </Button>
-                                    </Flex>
+                        </Field>
+                        <Field label="Thể loại" htmlFor="artist-genre" error={validateError?.genres}>
+                            <Select wrapperClassName="bg-soft" id="artist-genre" value="" onChange={(e) => handleAddGenre(e)}>
+                                <option value="">-- Thể loại --</option>
+                                {genres && genres.map((genre) => (
+                                    <option key={genre.genreId} value={JSON.stringify(genre)}>{genre.genreName}</option>
                                 ))}
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Hình ảnh đại diện</Typography>
-                            <Flex>
-                                <UploadOneImage className='form-label-child'
-                                                onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.avatar}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {avatar &&
-                                    <Flex justifyContent="start" alignItems="center"
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 150,
-                                              borderRadius: 10,
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Avatar shape={'square'} size={150} src={avatar} alt={avatar}
-                                                gd={{borderRadius: 10}}/>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={handleRemoveImg}
-                                                text={"X"}>
-                                        </Button>
-                                    </Flex>
-                                }
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Danh sách bài hát</Typography>
-                            <Flex>
-                                <Select size={4} onChange={(e) => handleAddSongs(e)}>
-                                    <Option value="" text="-- Chọn bài hát --"></Option>
-                                    {songs && songs.map((song) => (
-                                        <Option key={song.songId} value={JSON.stringify(song)}
-                                                text={song.title}></Option>
-                                    ))}
-                                </Select>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.songs}/>
-                            <div>
-                                {addSongs && addSongs.map((song, index) => (
-                                    <>
-                                        <Typography>{song.title}</Typography>
-                                        <Flex justifyContent="start" alignItems="center" key={song.songId}
-                                              gd={{
-                                                  position: "relative",
-                                                  width: 300,
-                                                  height: 40,
-                                                  borderRadius: 10,
-                                                  padding: 5,
-                                                  marginTop: 10
-                                              }}>
+                            </Select>
+                            <ChipList>
+                                {addGenres && addGenres.map((genre) => (
+                                    <Chip key={genre.genreId} onRemove={() => handlePopGenre(JSON.stringify(genre))}>{genre.genreName}</Chip>
+                                ))}
+                            </ChipList>
+                        </Field>
+                        <Field label="Hình ảnh đại diện" error={validateError?.avatar}>
+                            <UploadOneImage className={fileInputClass}
+                                            onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
+                            {avatar && <ImagePreview src={avatar} onRemove={handleRemoveImg} />}
+                        </Field>
+                        <Field label="Danh sách bài hát" htmlFor="artist-song" error={validateError?.songs}>
+                            <Select wrapperClassName="bg-soft" id="artist-song" value="" onChange={(e) => handleAddSongs(e)}>
+                                <option value="">-- Chọn bài hát --</option>
+                                {songs && songs.map((song) => (
+                                    <option key={song.songId} value={JSON.stringify(song)}>{song.title}</option>
+                                ))}
+                            </Select>
+                            <div className="flex flex-col gap-3">
+                                {addSongs && addSongs.map((song) => (
+                                    <div key={song.songId} className="flex flex-col gap-1">
+                                        <span className="text-sm font-semibold text-ink">{song.title}</span>
+                                        <div className="flex items-center gap-2">
                                             <audio src={song.songUrl} autoPlay={false} controls={true}/>
-                                            <Button className="pop-artist" size={1} gd={
-                                                {
-                                                    position: 'absolute',
-                                                    right: -10,
-                                                    top: -10,
-                                                    backgroundColor: "#2f2739",
-                                                    borderRadius: "50%",
-                                                    color: "red"
-                                                }}
-                                                    onClick={() => handlePopSong(JSON.stringify(song))}
-                                                    text={"X"}>X</Button>
-                                        </Flex>
-                                    </>
+                                            <RemoveButton label={`Bỏ ${song.title}`} onClick={() => handlePopSong(JSON.stringify(song))} />
+                                        </div>
+                                    </div>
                                 ))}
                             </div>
-                        </Label>
-                        <Label>
-                            <Typography>Album</Typography>
-                            <Flex>
-                                <Select size={4} onChange={(e) => handleAddAlbums(e)}>
-                                    <Option value="" text="-- Chọn Album --"></Option>
-                                    {albums && albums.map((album) => (
-                                        <Option key={album.albumId} value={JSON.stringify(album)}
-                                                text={album.title}></Option>
-                                    ))}
-                                </Select>>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.albums}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {addAlbums && addAlbums.map((album, index) => (
-                                    <Flex justifyContent="start" alignItems="center" key={album.albumId}
-                                          gd={{
-                                              position: "relative",
-                                              minWidth: 150,
-                                              maxWidth: 200,
-                                              minHeight: 40,
-                                              maxHeight: 100,
-                                              borderRadius: 10,
-                                              border: "1px solid #9b4de0",
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Typography>{album.title}</Typography>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={() => handlePopAlbum(JSON.stringify(album))}
-                                                text={"X"}>
-
-                                        </Button>
-                                    </Flex>
+                        </Field>
+                        <Field label="Album" htmlFor="artist-album" error={validateError?.albums}>
+                            <Select wrapperClassName="bg-soft" id="artist-album" value="" onChange={(e) => handleAddAlbums(e)}>
+                                <option value="">-- Chọn Album --</option>
+                                {albums && albums.map((album) => (
+                                    <option key={album.albumId} value={JSON.stringify(album)}>{album.title}</option>
                                 ))}
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Tiểu sử </Typography>
-                            <Editor value={biography} onChange={handleChangeBiography}/>
-                            <ErrorMessage condition={validateError} message={validateError?.biography}/>
-                        </Label>
-                    </Grid>
-                    <Flex className="form-btn-mt">
-                        <Button type="submit" text="Thêm mới" size={4} icon={<IoMdAdd />} gap={1}/>
-                    </Flex>
-                </Form>
-            </Group>
+                            </Select>
+                            <ChipList>
+                                {addAlbums && addAlbums.map((album) => (
+                                    <Chip key={album.albumId} onRemove={() => handlePopAlbum(JSON.stringify(album))}>{album.title}</Chip>
+                                ))}
+                            </ChipList>
+                        </Field>
+                        <Field label="Tiểu sử" htmlFor="artist-bio" error={validateError?.biography}>
+                            <Textarea className="bg-soft" id="artist-bio" value={biography} onChange={(e) => handleChangeBiography(e.target.value)} />
+                        </Field>
+                    </FormGrid>
+                    <div className="mt-8">
+                        <Button type="submit" size="lg" icon={<IoMdAdd aria-hidden="true" />}>Thêm mới</Button>
+                    </div>
+                </form>
+            </Panel>
         </Container>
     );
 }

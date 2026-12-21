@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import { storage, database } from './firebaseConfig';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { ref as dbRef, push, set } from 'firebase/database';
-import {Input} from "lvq";
+import {Input} from "../ui";
 
 export const UploadMultipleImage = ({ onImageUrlChange, className, value }) => {
     const [images, setImages] = useState(null);
@@ -112,6 +112,6 @@ export const UploadOneImage = ({ onImageUrlChange , className}) => {
     }, [image]);
 
     return (
-        <Input type="file" accept="image/*"  size={4} className={className} onChange={handleChange} />
+        <Input type="file" accept="image/*" className={className} onChange={handleChange} />
     );
 };
