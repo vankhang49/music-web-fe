@@ -12,11 +12,14 @@ import {FaArrowLeftLong} from "react-icons/fa6";
 import {IoMdClose} from "react-icons/io";
 import {doSignInWithEmailAndPassword, doSignInWithFacebook, doSignInWithGoogle, useAuth} from '../../firebase'
 import {IoIosWarning} from "react-icons/io";
+import {ForgotPasswordView} from "./ForgotPasswordView";
 
 const ModalMenuSignUp = ({isOpen, onClose}) => {
 
     const [isSignIn, setIsSignIn] = useState(false);
     const [isSignUp, setIsSignUp] = useState(false);
+    const [isForgot, setIsForgot] = useState(false);
+    const [notice, setNotice] = useState("");
     const isAuthenticated = authenticationService.isAuthenticated();
     const {
         register,
@@ -31,17 +34,38 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
     const showSignIn = () => {
         setIsSignIn(true);
         setIsSignUp(false);
+        setIsForgot(false);
+        setNotice("");
         reset();
+    };
+
+    const showForgot = () => {
+        setIsForgot(true);
+        setIsSignIn(false);
+        setIsSignUp(false);
+        setNotice("");
+    };
+
+    // Đặt lại mật khẩu xong: về màn đăng nhập, điền sẵn email.
+    const handleResetDone = (email) => {
+        setIsForgot(false);
+        setIsSignIn(true);
+        setNotice("Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.");
+        reset({email, password: ""});
     };
 
     const showSignUp = () => {
         setIsSignUp(true);
         setIsSignIn(false);
+        setIsForgot(false);
+        setNotice("");
         reset();
     };
     const handleBackClick = () => {
         setIsSignIn(false);
         setIsSignUp(false);
+        setIsForgot(false);
+        setNotice("");
         reset();
         setValidateError([]);
     };
@@ -166,7 +190,7 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
 
     const body = (
         <>
-            {!isSignIn && !isSignUp && (
+            {!isSignIn && !isSignUp && !isForgot && (
                 <>
                     <h2 className="m-0 text-center text-[26px] font-extrabold tracking-[-.02em] text-ink">Đăng nhập vào Music Streaming</h2>
                     <div className="mt-6 flex flex-col items-center gap-3">
@@ -200,6 +224,7 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
                 <>
                     {topBar}
                     <h2 className="m-0 text-center text-2xl font-extrabold text-ink">Đăng nhập</h2>
+                    {notice && <p role="status" className="m-0 mt-3 text-center text-sm text-ink">{notice}</p>}
                     <form onSubmit={handleSubmit(handleSignInSubmit)} className="mt-6 flex flex-col gap-4">
                         <div>
                             <Input wrapperClassName="bg-soft" aria-label="Email"
@@ -215,8 +240,16 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
                         </div>
                         <Button type="submit" size="lg">Đăng nhập</Button>
                     </form>
+                    <p className="m-0 mt-3 text-center text-sm">
+                        <button type="button" onClick={showForgot}
+                                className="cursor-pointer border-0 bg-transparent p-0 font-bold text-ink underline">Quên mật khẩu?</button>
+                    </p>
                     {switchLink("Bạn chưa có tài khoản ?", "Đăng ký", showSignUp)}
                 </>
+            )}
+
+            {isForgot && (
+                <ForgotPasswordView onBack={showSignIn} onDone={handleResetDone}/>
             )}
 
             {/* Phần Đăng ký tài khoản */}

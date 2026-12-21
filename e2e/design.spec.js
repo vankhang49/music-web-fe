@@ -775,3 +775,134 @@ test("tạo bài hát gửi kèm header Bearer", async ({ page, baseURL }, testI
   ]);
   expect(req.headers()["authorization"]).toBe("Bearer");
 });
+
+test.describe("Quên mật khẩu (hai bước trong thẻ đăng nhập)", () => {
+  test.use({ loggedIn: false });
+  const EMAIL = "nguoi.dung@example.test";
+  const PASSWORD = "Abcdef1@";
+  const GENERIC = "Nếu email tồn tại, mã đặt lại mật khẩu đã được gửi. Mã có hiệu lực trong 15 phút.";
+
+  const mockReset = async (page, { request = { status: 200, body: { message: GENERIC } }, confirm = { status: 200, body: { message: "ok" } } } = {}) => {
+    const calls = { request: 0, confirm: 0, confirmBody: null };
+    await page.route(/\/api\/public\/password-reset\/(request|confirm)$/, (route) => {
+      const kind = route.request().url().endsWith("/request") ? "request" : "confirm";
+      calls[kind] += 1;
+      if (kind === "confirm") calls.confirmBody = route.request().postDataJSON();
+      const r = kind === "request" ? request : confirm;
+      return route.fulfill({ status: r.status, contentType: "application/json", body: JSON.stringify(r.body) });
+    });
+    return calls;
+  };
+  const toStep1 = async (page) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: /email/i }).click();
+    await page.getByRole("button", { name: "Quên mật khẩu?" }).click();
+  };
+  const toStep2 = async (page) => {
+    await toStep1(page);
+    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByRole("button", { name: "Gửi mã" }).click();
+    await expect(page.getByLabel("Mã xác nhận")).toBeVisible();
+  };
+  const fillStep2 = async (page, code = "123456") => {
+    await page.getByLabel("Mã xác nhận").fill(code);
+    await page.getByLabel("Mật khẩu mới", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Xác nhận mật khẩu mới").fill(PASSWORD);
+  };
+
+  test("gửi email → thông báo chung và sang bước 2 (mã số, 6 ký tự)", async ({ page }) => {
+    const calls = await mockReset(page);
+    await toStep2(page);
+    expect(calls.request).toBe(1);
+    await expect(page.getByRole("status")).toContainText(GENERIC);
+    const code = page.getByLabel("Mã xác nhận");
+    await expect(code).toHaveAttribute("inputmode", "numeric");
+    await expect(code).toHaveAttribute("maxlength", "6");
+  });
+
+  test("mật khẩu yếu bị chặn ở trình duyệt, không gọi máy chủ", async ({ page }) => {
+    const calls = await mockReset(page);
+    await toStep2(page);
+    await page.getByLabel("Mã xác nhận").fill("123456");
+    await page.getByLabel("Mật khẩu mới", { exact: true }).fill("yeu");
+    await page.getByLabel("Xác nhận mật khẩu mới").fill("khac");
+    await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
+    await expect(page.getByText(/phải bắt đầu bằng một chữ hoa/)).toBeVisible();
+    await expect(page.getByText("Mật khẩu xác nhận không trùng khớp!")).toBeVisible();
+    expect(calls.confirm).toBe(0);
+  });
+
+  test("confirm 400 → hiện thông báo của máy chủ trong role=alert", async ({ page }) => {
+    await mockReset(page, { confirm: { status: 400, body: { message: "Mã không hợp lệ hoặc đã hết hạn." } } });
+    await toStep2(page);
+    await fillStep2(page);
+    await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Mã không hợp lệ hoặc đã hết hạn.");
+  });
+
+  test("confirm 200 → về đăng nhập, email điền sẵn, có thông báo thành công", async ({ page }) => {
+    const calls = await mockReset(page);
+    await toStep2(page);
+    await fillStep2(page);
+    await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
+    await expect(page.getByRole("heading", { name: "Đăng nhập", exact: true })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.");
+    await expect(page.getByLabel("Email")).toHaveValue(EMAIL);
+    expect(calls.confirmBody).toEqual({ email: EMAIL, code: "123456", newPassword: PASSWORD, confirmPassword: PASSWORD });
+  });
+
+  test("request 503 → alert, ở lại bước 1", async ({ page }) => {
+    await mockReset(page, { request: { status: 503, body: { message: "Chức năng quên mật khẩu chưa được cấu hình gửi email." } } });
+    await toStep1(page);
+    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByRole("button", { name: "Gửi mã" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Chức năng quên mật khẩu chưa được cấu hình gửi email.");
+    await expect(page.getByLabel("Mã xác nhận")).toHaveCount(0);
+  });
+
+  test("request 429 → alert với thông báo thao tác quá nhiều lần", async ({ page }) => {
+    await mockReset(page, { request: { status: 429, body: { message: "Bạn thao tác quá nhiều lần, vui lòng thử lại sau." } } });
+    await toStep1(page);
+    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByRole("button", { name: "Gửi mã" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Bạn thao tác quá nhiều lần, vui lòng thử lại sau.");
+  });
+
+  test("confirm 429 → alert", async ({ page }) => {
+    await mockReset(page, { confirm: { status: 429, body: { message: "Bạn thao tác quá nhiều lần, vui lòng thử lại sau." } } });
+    await toStep2(page);
+    await fillStep2(page);
+    await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Bạn thao tác quá nhiều lần, vui lòng thử lại sau.");
+  });
+
+  test("Gửi lại mã bị khoá 60 giây rồi mở lại; Quay lại đăng nhập", async ({ page }) => {
+    const calls = await mockReset(page);
+    await page.clock.install();
+    await toStep2(page);
+    const resend = page.getByRole("button", { name: /Gửi lại mã/ });
+    await expect(resend).toBeDisabled();
+    await expect(resend).toContainText("60s");
+    await page.clock.runFor(30_000);
+    await expect(resend).toBeDisabled();
+    await page.clock.runFor(31_000);
+    await expect(resend).toBeEnabled();
+    await resend.click();
+    await expect.poll(() => calls.request).toBe(2);
+    await expect(page.getByRole("button", { name: /Gửi lại mã/ })).toBeDisabled();
+    await page.getByRole("button", { name: "Quay lại đăng nhập" }).click();
+    await expect(page.getByRole("heading", { name: "Đăng nhập", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Mật khẩu")).toBeVisible();
+  });
+
+  test("điều khiển được bằng bàn phím và không tràn ở 390px", async ({ page }) => {
+    await mockReset(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toStep1(page);
+    await page.getByLabel("Email").fill(EMAIL);
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Mã xác nhận")).toBeVisible();
+    const vw = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(vw).toBeLessThanOrEqual(390);
+  });
+});
