@@ -2,7 +2,7 @@ import { useState, useLayoutEffect } from "react";
 
 export const BREAKPOINTS = [480, 640, 768, 1024, 1280, 1536];
 
-// Giống useResponsive của lvq: số breakpoint mà chiều rộng đã vượt qua (width > bp), 0..6.
+// Số breakpoint mà chiều rộng đã vượt qua (width > bp), 0..6.
 const compute = () => BREAKPOINTS.filter((bp) => window.innerWidth > bp).length;
 
 export function useBreakpoint() {

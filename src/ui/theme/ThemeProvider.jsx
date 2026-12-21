@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react";
 
 export const THEMES = ["default", "theme_1", "theme_2", "theme_3", "theme_4"];
 
@@ -40,28 +40,20 @@ const applyClasses = (theme, mode) => {
 export const ThemeProvider = ({ children }) => {
   const [theme, setThemeState] = useState(() => normalizeTheme(safeGet("appTheme")));
   const [mode, setModeState] = useState(readMode);
-  // Tăng khi cần áp lại lớp lên <html> (cầu nối lvq, xoá ở Task 13).
-  const [tick, setTick] = useState(0);
 
   const setTheme = useCallback((name) => setThemeState(normalizeTheme(name)), []);
   const setMode = useCallback((m) => setModeState(m === "dark" ? "dark" : "light"), []);
   const toggleMode = useCallback(() => setModeState((m) => (m === "dark" ? "light" : "dark")), []);
-  const resync = useCallback(() => setTick((t) => t + 1), []);
 
   useLayoutEffect(() => {
     applyClasses(theme, mode);
     safeSet("appTheme", theme);
     safeSet("appMode", mode);
-  }, [theme, mode, tick]);
-  // Effect thường chạy sau effect của provider lvq (con) nên áp lại lớp nếu lvq ghi đè.
-  useEffect(() => {
-    applyClasses(theme, mode);
-    safeSet("appTheme", theme);
-  }, [theme, mode, tick]);
+  }, [theme, mode]);
 
   const value = useMemo(
-    () => ({ theme, setTheme, mode, setMode, toggleMode, resync }),
-    [theme, setTheme, mode, setMode, toggleMode, resync]
+    () => ({ theme, setTheme, mode, setMode, toggleMode }),
+    [theme, setTheme, mode, setMode, toggleMode]
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

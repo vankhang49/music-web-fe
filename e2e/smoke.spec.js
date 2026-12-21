@@ -1,5 +1,5 @@
 // Smoke test: mỗi trang chính phải hiển thị được mà không văng lỗi JS.
-// Đây là lưới an toàn khi thay thư viện lvq bằng bộ component mới.
+// Đây là lưới an toàn cho giao diện "Thẻ mềm" (bộ component riêng trong src/ui).
 const { test, expect } = require("./fixtures");
 
 const userPages = [
