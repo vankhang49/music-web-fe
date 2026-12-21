@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Grid, Modal, Typography, Input, Label } from "lvq";
+import { Button, FieldError, IconButton, Input, Label, Modal } from "../../ui";
 import { CiUser } from "react-icons/ci";
 import { ReactComponent as Google } from "../../assets/icons/icons8-google.svg";
 import { ReactComponent as Facebook } from "../../assets/icons/icons8-facebook.svg";
@@ -89,168 +89,69 @@ const ModalMenuSignUp = ({ isOpen, onClose }) => {
     handleResetSignUp();
   };
 
-  return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      <div style={{ width: "500px", height: "500px", marginTop: "100px" }}>
-        {!isSignIn && !isSignUp && (
-          <>
-            <MdCancel
-              size={30}
-              style={{
-                position: "absolute",
-                top: "10px",
-                right: "10px",
-                cursor: "pointer",
-              }}
-              onClick={onClose}
-              gd={{ cursor: "pointer" }}
-            />
-            <Typography tag="h2">Đăng nhập vào Music Streaming</Typography>
-            <Grid gap={4}>
-              <Button
-                theme="sign_up"
-                size={4}
-                text="Sử dụng email / số điện thoại"
-                icon={<CiUser size={21} />}
-                gap={8}
-                rounded="rounded-full"
-                onClick={showSignIn}
-              />
-              <Button
-                theme="sign_up"
-                size={4}
-                text="Đăng nhập với Google"
-                icon={<Google />}
-                gap={8}
-                rounded="rounded-full"
-              />
-              <Button
-                theme="sign_up"
-                size={4}
-                text="Đăng nhập với Facebook"
-                icon={<Facebook />}
-                gap={8}
-                rounded="rounded-full"
-              />
-              <Label>
-                Bạn chưa có tài khoản ?{" "}
-                <b style={{ textDecoration: "underline" }} onClick={showSignUp}>
-                  Đăng ký
-                </b>
-              </Label>
-              <Label>
-                <b style={{ textDecoration: "underline" }}>Quên mật khẩu ?</b>
-              </Label>
-              <Label >
-                Việc bạn tiếp tục sử dụng trang web này đồng nghĩa bạn đồng ý
-                với <a href="">điều khoản sử dụng</a> của chúng tôi
-              </Label>
-            </Grid>
-          </>
-        )}
+  // Lỗi từ react-hook-form hoặc từ máy chủ (validateError).
+  const fieldError = (name) => (
+    <>
+      {errors[name] && <FieldError className="m-0">{errors[name].message}</FieldError>}
+      {validateError?.[name] && <FieldError className="m-0">{validateError[name]}</FieldError>}
+    </>
+  );
+  const field = (id, label, name, type, placeholder) => (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} wrapperClassName="bg-soft" {...register(name, { required: "* Bắt buộc nhập trường này" })} type={type} placeholder={placeholder} />
+      {fieldError(name)}
+    </div>
+  );
 
-        {isSignIn && (
-          <div>
-            <Button onClick={handleBackClick} size={4} text="Quay lại"></Button>
-            <Typography tag="h2">Đăng nhập</Typography>
-            <form onSubmit={handleSubmit(handleSignInSubmit)}>
-              <Label htmlFor="email">Email:</Label>
-              <Input
-                {...register("email", {
-                  required: "* Bắt buộc nhập trường này",
-                })}
-                type="email"
-                placeholder="Nhập email"
-              />
-              {errors.email && (
-                <p style={{ color: "red", fontSize: "16px" }}>
-                  {errors.email.message}
-                </p>
-              )}
-              <span className="error-create-notification">
-                {validateError?.email}
-              </span>
-              <Label htmlFor="password">Mật khẩu:</Label>
-              <Input
-                {...register("password", {
-                  required: "* Bắt buộc nhập trường này",
-                })}
-                type="password"
-                placeholder="Nhập mật khẩu"
-              />
-              {errors.password && (
-                <p style={{ color: "red", fontSize: "16px" }}>
-                  {errors.password.message}
-                </p>
-              )}
-              <span className="error-create-notification">
-                {validateError?.password}
-              </span>
-              <Button type="submit" size={4} text="Đăng nhập"></Button>
-            </form>
+  return (
+    <Modal open={isOpen} onClose={onClose} label="Đăng nhập" className="max-w-md">
+      {!isSignIn && !isSignUp && (
+        <>
+          <div className="flex justify-end">
+            <IconButton label="Đóng" size={36} onClick={onClose}><MdCancel size={22} /></IconButton>
           </div>
-        )}
-        {isSignUp && (
-          <div>
-            <Button onClick={handleBackClick} size={4} text="Quay lại"></Button>
-            <Typography tag="h2">Đăng ký</Typography>
-            <form onSubmit={handleSubmit(handleSignUpSubmit)}>
-              <Label htmlFor="email">Email:</Label>
-              <Input
-                {...register("newEmail", {
-                  required: "* Bắt buộc nhập trường này",
-                })}
-                name="newEmail"
-                type="email"
-                placeholder="Nhập email"
-              />
-              {errors.newEmail && (
-                <p style={{ color: "red", fontSize: "16px" }}>
-                  {errors.newEmail.message}
-                </p>
-              )}
-              <span className="error-create-notification">
-                {validateError?.newEmail}
-              </span>
-              <Label htmlFor="password">Mật khẩu:</Label>
-              <Input
-                {...register("newPassword", {
-                  required: "* Bắt buộc nhập trường này",
-                })}
-                type="password"
-                placeholder="Nhập mật khẩu"
-                name="newPassword"
-              />
-              {errors.newPassword && (
-                <p style={{ color: "red", fontSize: "16px" }}>
-                  {errors.newPassword.message}
-                </p>
-              )}
-              <span className="error-create-notification">
-                {validateError?.newPassword}
-              </span>
-              <Label htmlFor="password">Xác nhận mật khẩu</Label>
-              <Input
-                {...register("confirmPassword", {
-                  required: "* Bắt buộc nhập trường này",
-                })}
-                type="password"
-                placeholder="Nhập lại mật khẩu"
-                name="confirmPassword"
-              />
-              {errors.confirmPassword && (
-                <p style={{ color: "red", fontSize: "16px" }}>
-                  {errors.confirmPassword.message}
-                </p>
-              )}
-              <span className="error-create-notification">
-                {validateError?.confirmPassword}
-              </span>
-              <Button size={4} text="Đăng ký" type="submit" />
-            </form>
+          <h2 className="m-0 text-2xl font-extrabold text-ink">Đăng nhập vào Music Streaming</h2>
+          <div className="mt-6 flex flex-col gap-3">
+            <Button variant="outline" size="lg" icon={<CiUser size={21} />} onClick={showSignIn}>Sử dụng email / số điện thoại</Button>
+            <Button variant="outline" size="lg" icon={<Google />}>Đăng nhập với Google</Button>
+            <Button variant="outline" size="lg" icon={<Facebook />}>Đăng nhập với Facebook</Button>
+            <p className="m-0 text-sm text-muted">
+              Bạn chưa có tài khoản ?{" "}
+              <button type="button" onClick={showSignUp} className="cursor-pointer border-0 bg-transparent p-0 font-bold text-ink underline">Đăng ký</button>
+            </p>
+            <p className="m-0 text-sm font-bold text-ink underline">Quên mật khẩu ?</p>
+            <p className="m-0 text-xs text-muted">
+              Việc bạn tiếp tục sử dụng trang web này đồng nghĩa bạn đồng ý
+              với <a href="">điều khoản sử dụng</a> của chúng tôi
+            </p>
           </div>
-        )}
-      </div>
+        </>
+      )}
+
+      {isSignIn && (
+        <div className="flex flex-col gap-4">
+          <Button variant="soft" size="sm" className="self-start" onClick={handleBackClick}>Quay lại</Button>
+          <h2 className="m-0 text-2xl font-extrabold text-ink">Đăng nhập</h2>
+          <form onSubmit={handleSubmit(handleSignInSubmit)} className="flex flex-col gap-4">
+            {field("signin-email", "Email:", "email", "email", "Nhập email")}
+            {field("signin-password", "Mật khẩu:", "password", "password", "Nhập mật khẩu")}
+            <Button type="submit" size="lg">Đăng nhập</Button>
+          </form>
+        </div>
+      )}
+      {isSignUp && (
+        <div className="flex flex-col gap-4">
+          <Button variant="soft" size="sm" className="self-start" onClick={handleBackClick}>Quay lại</Button>
+          <h2 className="m-0 text-2xl font-extrabold text-ink">Đăng ký</h2>
+          <form onSubmit={handleSubmit(handleSignUpSubmit)} className="flex flex-col gap-4">
+            {field("signup-email", "Email:", "newEmail", "email", "Nhập email")}
+            {field("signup-password", "Mật khẩu:", "newPassword", "password", "Nhập mật khẩu")}
+            {field("signup-confirm", "Xác nhận mật khẩu", "confirmPassword", "password", "Nhập lại mật khẩu")}
+            <Button size="lg" type="submit">Đăng ký</Button>
+          </form>
+        </div>
+      )}
     </Modal>
   );
 };

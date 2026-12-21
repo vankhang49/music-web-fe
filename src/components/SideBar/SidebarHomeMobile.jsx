@@ -1,47 +1,43 @@
-import { Button, Modal, Nav, Sidebar, Typography } from 'lvq';
-import Logo from '../../assets/images/logo-music.png';
-import { navigationHomeItems1, navigationHomeItems2, navigationHomeItems3 } from '../../data';
-import { Link, useNavigate } from 'react-router-dom';
-import shirt from "../../assets/icons/shirt.svg";
-import {useState} from "react";
+import {Link, useLocation} from 'react-router-dom';
+import {IoAdd, IoColorPaletteOutline} from "react-icons/io5";
+import {moreNavItems} from '../../data';
+import {Button, cn, Modal} from "../../ui";
+import {isNavActive} from "../../ui/shell/nav";
 
-export const SidebarHomeMobile = ({ isOpen, onClose, openPlaylistModal, openSelectThemeModal }) => {
-    const navigate = useNavigate();
-
-
-    const home = () => {
-        navigate('/');
-    }
-
-    const handleOpenPlaylistModal = () => {
-        openPlaylistModal();
-    }
-
-
-    const handleOpenSelectThemeModal = () => {
-        openSelectThemeModal();
-    }
+/** Menu "Mục khác": mọi trang người dùng, tạo playlist, chọn chủ đề. Mở từ Rail (desktop) hoặc thanh trên (mobile). */
+export const SidebarHomeMobile = ({isOpen, onClose, openPlaylistModal, openSelectThemeModal}) => {
+    const {pathname} = useLocation();
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} position='left' className='p-0'>
-            <Sidebar gd={{height: "100vh"}}>
-                <Button text="" className="logo-app" theme="logo" size={1} icon={<img src={Logo} height="60px" onClick={() => home()} />} />
-                <Nav listNav={navigationHomeItems1} LinkComponent={Link} className="" activeClass="active-class" overflow={false} />
-                <Typography className="hr-top"></Typography>
-                <Nav listNav={navigationHomeItems2} LinkComponent={Link} className="" activeClass="active-class" />
-                <Button theme={"reset"} text={"Thêm mới Playlist"}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenPlaylistModal();
-                        }}
-                ></Button>
-                <Button text="" className="setting-home"
-                        theme="setting"
-                        icon={<img src={shirt} alt={"shirt"} style={{width: "1.5rem", height: '1.5rem'}}/> }
-                        rounded="rounded-full"
-                        onClick={handleOpenSelectThemeModal}
-                />
-            </Sidebar>
+        <Modal open={isOpen} onClose={onClose} title="Mục khác" className="mr-auto h-full max-w-xs">
+            <nav aria-label="Mục khác">
+                <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                    {moreNavItems.map((item) => {
+                        const active = isNavActive(item, pathname);
+                        const Icon = item.icon;
+                        return (
+                            <li key={item.id}>
+                                <Link to={item.link} onClick={onClose} aria-current={active ? "page" : undefined}
+                                      className={cn("flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold no-underline [&>svg]:h-5 [&>svg]:w-5",
+                                          active ? "bg-soft text-acc" : "text-ink hover:bg-soft")}>
+                                    <Icon aria-hidden="true"/>
+                                    {item.label}
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </nav>
+            <div className="mt-6 flex flex-col gap-2">
+                <Button variant="soft" icon={<IoAdd size={18}/>} onClick={() => {
+                    onClose();
+                    openPlaylistModal();
+                }}>Thêm mới Playlist</Button>
+                <Button variant="soft" icon={<IoColorPaletteOutline size={18}/>} onClick={() => {
+                    onClose();
+                    openSelectThemeModal();
+                }}>Chủ đề</Button>
+            </div>
         </Modal>
     );
 };

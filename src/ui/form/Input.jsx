@@ -16,7 +16,7 @@ export const Input = forwardRef(({ icon, invalid, className, wrapperClassName, .
     <input
       ref={ref}
       aria-invalid={invalid ? "true" : undefined}
-      className={cn("h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted", className)}
+      className={cn("h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-[inherit] text-sm text-ink outline-none placeholder:text-muted", className)}
       {...inputProps}
     />
   </div>

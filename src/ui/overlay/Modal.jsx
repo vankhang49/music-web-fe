@@ -17,7 +17,7 @@ if (typeof document !== "undefined" && !listening) {
   listening = true;
 }
 
-export function Modal({ open, onClose, title, size = "md", children, className }) {
+export function Modal({ open, onClose, title, label, size = "md", children, className }) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -49,7 +49,7 @@ export function Modal({ open, onClose, title, size = "md", children, className }
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === "string" ? title : undefined}
+        aria-label={label || (typeof title === "string" ? title : undefined)}
         tabIndex={-1}
         className={cn("relative flex max-h-full w-full flex-col overflow-auto rounded-card bg-card p-6 text-ink outline-none", SIZE[size], className)}
       >

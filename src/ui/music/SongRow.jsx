@@ -23,7 +23,7 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "m
           {String(rank).padStart(2, "0")}
         </Num>
       )}
-      <button type="button" aria-label={`${song.title} - ${artists}`} onClick={() => onPlay && onPlay(song)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+      <button type="button" aria-label={`${song.title} - ${artists}`} onClick={() => onPlay && onPlay(song)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left">
         <span className="relative shrink-0 overflow-hidden rounded-xl" style={{ width: px, height: px }}>
           <CoverImage src={song.coverImageUrl} alt="" className="h-full w-full" />
           <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 hover:opacity-100">

@@ -17,21 +17,25 @@ const LOOP_LABEL = { 0: "Lặp: tắt", 2: "Lặp tất cả", 1: "Lặp một b
 
 const artistNames = (song) => (song?.artists || []).map((a) => a.artistName).join(", ");
 
-function SongInfo({ song, size = 56, className, coverClassName }) {
+function SongInfo({ song, size = 56, className, coverClassName, onOpen }) {
+  const Tag = onOpen ? "button" : "div";
+  const props = onOpen ? { type: "button", onClick: onOpen, "aria-label": "Mở trình phát", title: song?.title } : {};
   return (
-    <div className={cn("flex min-w-0 items-center gap-3", className)}>
+    <Tag {...props} className={cn("flex min-w-0 items-center gap-3", onOpen && "cursor-pointer border-0 bg-transparent p-0 text-left", className)}>
       <CoverImage src={song?.coverImageUrl} alt="" className={cn("shrink-0 rounded-2xl", coverClassName)} style={{ width: size, height: size }} />
       <div className="min-w-0">
         <p className="m-0 truncate text-sm font-bold text-ink">{song?.title}</p>
         <p className="m-0 truncate text-xs text-muted">{artistNames(song)}</p>
       </div>
-    </div>
+    </Tag>
   );
 }
 
+const accShadow = { boxShadow: "0 10px 24px color-mix(in srgb, var(--acc) 45%, transparent)" };
+
 function PlayButton({ isPlaying, onClick, size = 64 }) {
   return (
-    <IconButton variant="accent" size={size} label={isPlaying ? "Tạm dừng" : "Phát"} onClick={onClick}>
+    <IconButton variant="accent" size={size} label={isPlaying ? "Tạm dừng" : "Phát"} onClick={onClick} style={accShadow}>
       {isPlaying ? <IoPause size={size * 0.4} /> : <IoPlay size={size * 0.4} style={{ marginLeft: size * 0.05 }} />}
     </IconButton>
   );
@@ -75,7 +79,7 @@ function Transport({ isPlaying, onPlay, onPrev, onNext, settings, playSize = 64 
 function Progress({ time }) {
   const ratio = time.duration ? time.current / time.duration : 0;
   return (
-    <div className="flex w-full items-center gap-2">
+    <div className="flex w-full min-w-0 items-center gap-2">
       <span className="w-10 text-right text-xs tabular-nums text-muted">{formatDuration(time.current)}</span>
       <ProgressBar value={ratio} onSeek={time.seek} className="flex-1" />
       <span className="w-10 text-xs tabular-nums text-muted">{formatDuration(time.duration)}</span>
@@ -97,7 +101,7 @@ function Volume({ settings, className }) {
 
 /**
  * Trình phát thu gọn.
- * - bar: thanh dưới trên desktop (compact=true: chỉ ảnh, tên, phát, sau — dùng cho màn nhỏ).
+ * - bar: thanh dưới trên desktop, nút phát 64px, tiến độ nằm cạnh nút (compact=true: chỉ ảnh, tên, phát, sau).
  * - card: khối dọc ở cột phải trang chủ.
  * - floating: viên nổi trên mobile.
  */
@@ -129,13 +133,12 @@ export function MiniPlayer({
       <div
         data-variant={variant}
         className={cn(
-          "relative flex w-full items-center gap-2",
-          variant === "floating" && "overflow-hidden rounded-card bg-card p-2 shadow-lg",
+          "relative flex w-full items-center gap-2.5",
+          variant === "floating" && "h-16 overflow-hidden rounded-[24px] bg-card px-2 shadow-[0_10px_30px_rgba(0,0,0,.12)]",
           className
         )}
-        onClick={onOpenNowPlaying}
       >
-        <SongInfo song={song} size={48} className="flex-1" />
+        <SongInfo song={song} size={48} className="flex-1" coverClassName="rounded-2xl" onOpen={onOpenNowPlaying} />
         {actions}
         <PlayButton isPlaying={isPlayingSong} onClick={stop(togglePlay)} size={44} />
         <IconButton size={40} label="Bài sau" className="bg-transparent" onClick={stop(onNext)}>
@@ -173,11 +176,11 @@ export function MiniPlayer({
   return (
     <div data-variant="bar" className={cn("flex w-full items-center gap-4", className)}>
       <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
-        <SongInfo song={song} className="min-w-0" />
+        <SongInfo song={song} className="min-w-0" onOpen={onOpenNowPlaying} />
         {actions}
       </div>
-      <div className="flex w-full max-w-xl flex-[2] flex-col items-center gap-1">
-        <Transport isPlaying={isPlayingSong} onPlay={togglePlay} onPrev={onPrev} onNext={onNext} settings={settings} playSize={48} />
+      <div className="flex w-full min-w-0 max-w-2xl flex-[2] items-center gap-4">
+        <Transport isPlaying={isPlayingSong} onPlay={togglePlay} onPrev={onPrev} onNext={onNext} settings={settings} playSize={64} />
         <Progress time={time} />
       </div>
       <div className="flex flex-1 basis-0 items-center justify-end gap-1">

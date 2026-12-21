@@ -1,4 +1,5 @@
 import React from "react";
+import { IoMoonOutline, IoSunnyOutline } from "react-icons/io5";
 import { cn } from "../cn";
 import { IconButton } from "../primitives/Button";
 import { THEMES, useTheme } from "./ThemeProvider";
@@ -25,7 +26,7 @@ export const ThemePicker = ({ onPick, className }) => {
             if (onPick) onPick(name);
           }}
           className={cn(
-            "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
+            "flex cursor-pointer items-center gap-2 rounded-full border border-solid bg-transparent px-3 py-1.5 text-sm text-ink",
             theme === name ? "border-current font-semibold" : "border-transparent opacity-80"
           )}
         >
@@ -37,12 +38,12 @@ export const ThemePicker = ({ onPick, className }) => {
   );
 };
 
-export const ModeToggle = ({ className }) => {
+export const ModeToggle = ({ className, size = 40 }) => {
   const { mode, toggleMode } = useTheme();
   const label = mode === "dark" ? "Chế độ sáng" : "Chế độ tối";
   return (
-    <IconButton label={label} title={label} onClick={toggleMode} size={40} className={className}>
-      <span aria-hidden="true">{mode === "dark" ? "☀" : "☾"}</span>
+    <IconButton label={label} title={label} onClick={toggleMode} size={size} className={className}>
+      {mode === "dark" ? <IoSunnyOutline size={19} aria-hidden="true" /> : <IoMoonOutline size={19} aria-hidden="true" />}
     </IconButton>
   );
 };

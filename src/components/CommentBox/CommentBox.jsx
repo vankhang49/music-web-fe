@@ -1,33 +1,27 @@
-import {Avatar, Button, Container, Flex, Form, Group, Input, Label, Typography} from "lvq";
-import {IoIosArrowUp} from "react-icons/io";
 import {useEffect, useRef, useState} from "react";
 import "./commentBox.css";
 import * as commentService from "../../core/services/CommentService";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {useForm} from "react-hook-form";
 import {ReplyComponent} from "./ReplyComponent";
+import {CommentBody, CommentForm, moreLinkClass} from "./CommentParts";
 import {over} from 'stompjs';
 import {Stomp} from "@stomp/stompjs";
 import SockJS from 'sockjs-client';
-import haha from "../../assets/gif/haha.gif";
-import love from "../../assets/gif/love.gif";
-import wow from "../../assets/gif/wow.gif";
-import dislike from "../../assets/gif/dislike.gif";
-import like from "../../assets/gif/like.gif";
 import {usePopUp} from "../../core/contexts/PopUpContext";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
 const user = JSON.parse(localStorage.getItem("user"));
 
-export function CommentBox({openComment, callOpenComment}) {
+/** Bình luận của bài đang phát (tab "Bình luận" trong màn Đang phát). */
+export function CommentBox() {
     const {
         playSongList,
         songIndexList,
     } = usePlayMusic();
     const userId = user?.userId || 0;
     const showToast = usePopUp();
-    const [isOpenComment, setIsOpenComment] = useState(false);
     const [numberElement, setNumberElement] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
     const [size, setSize] = useState(10);
@@ -48,10 +42,6 @@ export function CommentBox({openComment, callOpenComment}) {
             fetchData();
         }
     }, [size, songId])
-
-    useEffect(() => {
-        setIsOpenComment(openComment);
-    }, [openComment]);
 
     useEffect(() => {
 
@@ -106,10 +96,6 @@ export function CommentBox({openComment, callOpenComment}) {
         setComments(temp.content)
         setNumberElement(temp.numberOfElements)
         setTotalElements(temp.totalElements)
-    }
-
-    const handleCloseComment = () => {
-        callOpenComment(false);
     }
 
     const handleOpenReplyBox = (commentId) => {
@@ -304,275 +290,83 @@ export function CommentBox({openComment, callOpenComment}) {
         return '';
     }
 
+    const handlers = {
+        handleLikeComment,
+        handleDislikeComment,
+        handleHahaComment,
+        handleWowComment,
+        handleHeartComment,
+        handleRemoveEmotionComment,
+        handleOpenReplyBox,
+    };
+
+    const remainingComments = totalElements - numberElement;
+
     return (
-        <Container withShadow={false} className={isOpenComment ? 'comment active-comment' : 'comment'}>
-            <Flex justifyContent={'between'} alignItems={'center'} className={'comment-header'}
-                  gd={{
-                      height: '10%'
-                  }}
-            >
-                <Button theme="reset" text="" icon={<IoIosArrowUp size={22}/>}
-                        gd={{
-                            borderRadius: '50%',
-                            backgroundColor: 'rgba(204,204,204,0.4)',
-                            width: '40px',
-                            height: '40px',
-                            position: "relative",
-                        }}
-                        onClick={handleCloseComment}
-                />
-                <Typography tag={'h3'}>{totalElements} BÌNH LUẬN</Typography>
-            </Flex>
-            <Group className={'comment-content'}
-                   gd={{
-                       background: "rgba(62,41,73,0.88)",
-                       borderRadius: 25,
-                       height: '80%',
-                       padding: 10
-                   }}
-            >
-                {
-                    comments && comments.map((comment, index) => {
-                        const userEmotion = userHasEmotion(comment);
-                        return (
-                            <Group className={'comment-element'} key={comment.commentId}>
-                                <Flex justifyContent={'start'} alignItems={"start"}>
-                                    <Avatar size={40} src={comment.user.avatar}></Avatar>
-                                    <Group gap={10} gd={{width: '80%', lineHeight: 0.6}}>
-                                        <Flex>
-                                            <Typography tag={'p'}
-                                                        gd={{fontSize: '0.9rem'}}>{comment.user.fullName}</Typography>
-                                            <Typography tag={'p'}
-                                                        gd={{fontSize: '0.7rem'}}>{timeAgo(comment.createdAt)}</Typography>
-                                        </Flex>
-                                        <Typography tag={'p'} gd={{fontSize: '.8rem'}}
-                                        >{comment.content}</Typography>
-                                        <Flex justifyContent={'start'} gd={{width: "100%", position: 'relative'}}
-                                              alignItems={"center"}>
-                                            <Flex className={'select-emotion'} gd={{width: "35%"}}>
-                                                <Button theme="reset" text={
-                                                    userEmotion === 'like' ?
-                                                        <Typography tag={'span'}
-                                                                    gd={{color: '#17b6d1', fontSize: '.7rem', padding: '0 3px'}}
-                                                        >Đã thích</Typography>
-                                                        :
-                                                        userEmotion === 'dislike' ?
-                                                            <Typography tag={'span'}
-                                                                        gd={{color: '#ccc', fontSize: '.7rem', padding: '0 3px'}}
-                                                            >Không thích</Typography>
-                                                            :
-                                                            userEmotion === 'heart' ?
-                                                                <Typography tag={'span'}
-                                                                            gd={{color: '#ec255a', fontSize: '.7rem', padding: '0 3px'}}
-                                                                >Yêu thích</Typography>
-                                                                :
-                                                                userEmotion === 'haha' ?
-                                                                    <Typography tag={'span'}
-                                                                                gd={{color: '#f6b619', fontSize: '.7rem', padding: '0 3px'}}
-                                                                    >Haha</Typography>
-                                                                    :
-                                                                    userEmotion === 'wow' ?
-                                                                        <Typography tag={'span'}
-                                                                                    gd={{color: '#f6b619', fontSize: '.7rem', padding: '0 3px'}}
-                                                                        >Wow</Typography>
-                                                                        :
-                                                            <Typography tag={'span'}
-                                                                        gd={{fontSize: '.7rem', padding: '0 3px'}}
-                                                                        onClick={()=>handleLikeComment(comment)}
-                                                            >Thích</Typography>
-
-                                                }
-                                                        onClick={() => handleRemoveEmotionComment(comment.commentId)}
-                                                />
-
-                                                <Flex className={'emotion-button'}>
-                                                    <Button theme="reset"
-                                                            onClick={() => handleLikeComment(comment)}
-                                                            icon={<img src={like} alt="haha" height={18}/>}/>
-                                                    <Button theme="reset" icon={<img src={love} alt="haha"
-                                                                                     height={18}/>}
-                                                            onClick={() => handleHeartComment(comment)}
-                                                    />
-                                                    <Button theme="reset"
-                                                            icon={<img src={haha} alt="haha" height={18}/>}
-                                                            onClick={() => handleHahaComment(comment)}
-                                                    />
-                                                    <Button theme="reset"
-                                                            icon={<img src={wow} alt="haha" height={18}/>}
-                                                            onClick={() => handleWowComment(comment)}
-                                                    />
-                                                    <Button theme="reset"
-                                                            onClick={() => handleDislikeComment(comment)}
-                                                            icon={<img src={dislike} alt="haha" height={18}/>}/>
-                                                </Flex>
-                                            </Flex>
-                                            <Button theme="reset"
-                                                    gd={{padding: '0 10px', width: '20%'}}
-                                                    text={
-                                                        <Typography tag={'span'} gd={{fontSize: '.7rem'}}>Phản
-                                                            hồi</Typography>
-                                                    }
-                                                    onClick={() => handleOpenReplyBox(comment.commentId)}
-                                            />
-                                            <Flex justifyContent={'start'} gap={1} alignItems={"center"} gd={{width: "45%"}}>
-                                                {
-                                                    comment.likes &&
-                                                    <Flex className={"emotion-number"}>
-                                                        <Button theme="reset"
-                                                                icon={<img src={like} height={18} alt="like"/>}/>
-                                                        <Typography tag={'span'} className={'total-emotion'} >
-                                                            {comment.likes.length}</Typography>
-                                                    </Flex>
-                                                }
-                                                {
-                                                    comment.hearts &&
-                                                    <Flex className={"emotion-number"}>
-                                                        <Button theme="reset"
-                                                                icon={<img src={love} height={18} alt="love"/>}/>
-                                                        <Typography tag={'span'} className={'total-emotion'} >
-                                                            {comment.hearts.length}</Typography>
-                                                    </Flex>
-                                                }
-                                                {
-                                                    comment.hahas &&
-                                                    <Flex className={"emotion-number"}>
-                                                        <Button theme="reset"
-                                                                icon={<img src={haha} height={18} alt="haha"/>}/>
-                                                        <Typography tag={'span'} className={'total-emotion'} >
-                                                            {comment.hahas.length}</Typography>
-                                                    </Flex>
-
-                                                }
-                                                {
-                                                    comment.wows &&
-                                                    <Flex className={"emotion-number"}>
-                                                        <Button theme="reset"
-                                                                icon={<img src={wow} height={18} alt="wow"/>}/>
-                                                        <Typography tag={'span'} className={'total-emotion'} >
-                                                            {comment.wows.length}</Typography>
-                                                    </Flex>
-                                                }
-                                                {
-                                                    comment.dislikes &&
-                                                    <Flex className={"emotion-number"}>
-                                                        <Button theme="reset"
-                                                                icon={<img src={dislike} height={18} alt="wow"/>}/>
-                                                        <Typography tag={'span'} className={'total-emotion'} >
-                                                            {comment.dislikes.length}</Typography>
-                                                    </Flex>
-                                                }
-                                            </Flex>
-                                        </Flex>
-
-                                    </Group>
-                                </Flex>
-                                {comment.replies?.content && comment.replies.content?.length > 0 && (
-                                    <div style={{marginLeft: 20}}>
-                                        {comment.replies?.content.map(reply => (
-                                            <ReplyComponent
-                                                key={reply.commentId}
-                                                comment={reply}
-                                                userId={userId}
-                                                handleOpenReplyBox={handleOpenReplyBox}
-                                                onSubmitReply={onSubmitReply}
-                                                registerReply={registerReply}
-                                                handleSubmitReply={handleSubmitReply}
-                                                isReply={isReply}
-                                                commentId={commentId}
-                                                handleLikeComment={handleLikeComment}
-                                                handleDislikeComment={handleDislikeComment}
-                                                handleHahaComment={handleHahaComment}
-                                                handleWowComment={handleWowComment}
-                                                handleHeartComment={handleHeartComment}
-                                                handleLoadMoreReplies={handleLoadMoreReplies}
-                                                repliesSize={comment.replies?.size || 0}
-                                                commentIndex={index}
-                                                timeAgo={timeAgo}
-                                                userHasEmotion={userHasEmotion}
-                                                handleRemoveEmotionComment={handleRemoveEmotionComment}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-                                {
-                                    comment.replies?.numberOfElements === 5 &&
-                                    comment.replies?.totalElements - comment.replies?.numberOfElements > 0 &&
-                                    <Typography tag={'span'} gd={{fontSize: '.8rem', marginLeft: 40}}
-                                                onClick={() => handleLoadMoreReplies(index, comment.commentId, comment.replies?.size)}
-                                    >
-                                        Xem thêm {
-                                        comment.replies?.totalElements - comment.replies?.numberOfElements < 5 ?
-                                            comment.replies?.totalElements - comment.replies?.numberOfElements : 5
-                                    } phản hồi nữa...
-                                    </Typography>
-                                }
-
-                                {isReply && comment.commentId === commentId &&
-                                    <Form onSubmit={handleSubmitReply(onSubmitReply)}
-                                          gd={{
-                                              display: 'flex',
-                                              justifyContent: 'start',
-                                              alignItems: 'center',
-                                              height: '50px',
-                                              background: "transparent",
-                                              margin: 0
-                                          }}>
-                                        <Label>
-                                            <Input placeholder={userId === 0 ? "Đăng nhập để bình luận" : "Nhập gì đó đi"}
-                                                   disabled={userId === 0}
-                                                   {...registerReply('replyContent', {
-                                                       required: "Không được để trống!"
-                                                   })}
-                                                   gd={{height: '30px', border: 'none'}}
-                                            />
-                                        </Label>
-                                        <Label>
-                                            <Input type={'hidden'}
-                                                   {...registerReply('parentComment')}
-                                                   value={JSON.stringify(comment)}
-                                                   gd={{height: '30px', border: 'none'}}
-                                            />
-                                        </Label>
-                                        <Button type={'submit'}
-                                                className={'submit-comment'}
-                                                gd={{
-                                                    height: '30px',
-                                                    fontSize: '.7rem',
-                                                    border: 'none',
-                                                    marginLeft: 10
-                                                }} text={"Đăng tải"}></Button>
-                                    </Form>
-                                }
-                            </Group>
-                        )
-                    })}
-                {numberElement === 10 && totalElements - numberElement > 0 &&
-                    <Typography tag={'span'} gd={{fontSize: '.9rem', marginLeft: 10}} onClick={loadMoreComment}>
-                        Xem thêm {totalElements - numberElement <= 10 ? (totalElements - numberElement) : 10} bình luận
-                        nữa...
-                    </Typography>
-                }
-            </Group>
-            <Form onSubmit={handleSubmitComment(onSubmitComment)}
-                  gd={{
-                      display: 'flex',
-                      justifyContent: 'start',
-                      alignItems: 'center',
-                      height: '10%',
-                      background: "transparent",
-                      margin: 0
-                  }}>
-                <Label>
-                    <Input placeholder={userId === 0 ? "Đăng nhập để bình luận" : "Nhập gì đó đi"}
-                           disabled={userId === 0}
-                           {...registerComment('content', {
-                               required: "Không được để trống!"
-                           })}
-                    />
-                </Label>
-                <Button className={'submit-comment'} type={'submit'} gd={{border: "none", marginLeft: 10}}
-                        text={"Đăng tải"}></Button>
-            </Form>
-        </Container>
+        <div className="flex flex-col">
+            <h3 className="m-0 mb-3 text-sm font-bold text-ink">{totalElements} bình luận</h3>
+            <div className="flex flex-col gap-4">
+                {comments && comments.map((comment, index) => {
+                    const remainingReplies = comment.replies?.totalElements - comment.replies?.numberOfElements;
+                    return (
+                        <div className="comment-element" key={comment.commentId}>
+                            <CommentBody comment={comment} userEmotion={userHasEmotion(comment)} timeAgo={timeAgo}
+                                         handlers={handlers}/>
+                            {comment.replies?.content && comment.replies.content?.length > 0 && (
+                                <div className="ml-5 mt-3 flex flex-col gap-3">
+                                    {comment.replies?.content.map(reply => (
+                                        <ReplyComponent
+                                            key={reply.commentId}
+                                            comment={reply}
+                                            userId={userId}
+                                            handleOpenReplyBox={handleOpenReplyBox}
+                                            onSubmitReply={onSubmitReply}
+                                            registerReply={registerReply}
+                                            handleSubmitReply={handleSubmitReply}
+                                            isReply={isReply}
+                                            commentId={commentId}
+                                            handleLikeComment={handleLikeComment}
+                                            handleDislikeComment={handleDislikeComment}
+                                            handleHahaComment={handleHahaComment}
+                                            handleWowComment={handleWowComment}
+                                            handleHeartComment={handleHeartComment}
+                                            handleLoadMoreReplies={handleLoadMoreReplies}
+                                            repliesSize={comment.replies?.size || 0}
+                                            commentIndex={index}
+                                            timeAgo={timeAgo}
+                                            userHasEmotion={userHasEmotion}
+                                            handleRemoveEmotionComment={handleRemoveEmotionComment}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                            {comment.replies?.numberOfElements === 5 && remainingReplies > 0 &&
+                                <button type="button" className={`${moreLinkClass} ml-10 mt-2`}
+                                        onClick={() => handleLoadMoreReplies(index, comment.commentId, comment.replies?.size)}>
+                                    Xem thêm {remainingReplies < 5 ? remainingReplies : 5} phản hồi nữa...
+                                </button>
+                            }
+                            {isReply && comment.commentId === commentId &&
+                                <CommentForm compact userId={userId}
+                                             onSubmit={handleSubmitReply(onSubmitReply)}
+                                             field={registerReply("replyContent", {required: "Không được để trống!"})}
+                                             hidden={<input type="hidden" {...registerReply("parentComment")}
+                                                            value={JSON.stringify(comment)}/>}
+                                />
+                            }
+                        </div>
+                    )
+                })}
+            </div>
+            {numberElement === 10 && remainingComments > 0 &&
+                <button type="button" className={`${moreLinkClass} mt-3 self-start`} onClick={loadMoreComment}>
+                    Xem thêm {remainingComments <= 10 ? remainingComments : 10} bình luận nữa...
+                </button>
+            }
+            <CommentForm userId={userId}
+                         onSubmit={handleSubmitComment(onSubmitComment)}
+                         field={registerComment("content", {required: "Không được để trống!"})}
+            />
+        </div>
     )
 }

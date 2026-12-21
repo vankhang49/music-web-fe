@@ -2,7 +2,7 @@ import React, { forwardRef } from "react";
 import { cn } from "../cn";
 
 const PILL = {
-  outline: "border border-line text-ink",
+  outline: "border border-solid border-line text-ink",
   solid: "bg-ink text-card",
   accent: "bg-acc text-on-acc",
   soft: "bg-soft text-ink",
