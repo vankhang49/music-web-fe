@@ -11,8 +11,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const emailRules = {
     required: "Email không được để trống!",
-    pattern: {value: EMAIL_PATTERN, message: "Email không đúng định dạng!"},
+    // Kiểm tra email đã cắt khoảng trắng hai đầu (khi gửi cũng dùng bản đã cắt).
+    validate: (v) => EMAIL_PATTERN.test((v || "").trim()) || "Email không đúng định dạng!",
 };
+/** Chỉ giữ lại chữ số (dán "123 456" → "123456"), tối đa 6 ký tự. */
+export const digitsOnly = (v) => String(v ?? "").replace(/\D/g, "").slice(0, 6);
 export const codeRules = {
     required: "Mã xác nhận không được để trống!",
     pattern: {value: /^\d{6}$/, message: "Mã xác nhận gồm 6 chữ số!"},

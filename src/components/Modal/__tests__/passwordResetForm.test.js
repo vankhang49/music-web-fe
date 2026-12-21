@@ -1,6 +1,6 @@
 import {act, renderHook} from "@testing-library/react";
 import {
-    PASSWORD_RULE_TEXT, codeRules, confirmPasswordRules, emailRules, newPasswordRules, resetErrorMessage, useCountdown,
+    PASSWORD_RULE_TEXT, codeRules, digitsOnly, confirmPasswordRules, emailRules, newPasswordRules, resetErrorMessage, useCountdown,
 } from "../passwordResetForm";
 
 const okPassword = (v) => newPasswordRules.validate(v) === true;
@@ -19,8 +19,20 @@ test("mã 6 chữ số", () => {
 });
 
 test("email", () => {
-    expect(emailRules.pattern.value.test("nguoi.dung@example.test")).toBe(true);
-    expect(emailRules.pattern.value.test("khong-hop-le")).toBe(false);
+    expect(emailRules.validate("nguoi.dung@example.test")).toBe(true);
+    expect(emailRules.validate("khong-hop-le")).toBe("Email không đúng định dạng!");
+});
+
+test("email có khoảng trắng hai đầu vẫn hợp lệ (kiểm tra bản đã cắt)", () => {
+    expect(emailRules.validate("  nguoi.dung@example.test ")).toBe(true);
+    expect(emailRules.validate("nguoi dung@example.test")).toBe("Email không đúng định dạng!");
+});
+
+test("digitsOnly bỏ ký tự không phải số và giới hạn 6", () => {
+    expect(digitsOnly("123 456")).toBe("123456");
+    expect(digitsOnly("12-34a5")).toBe("12345");
+    expect(digitsOnly("1234567")).toBe("123456");
+    expect(digitsOnly(undefined)).toBe("");
 });
 
 test("xác nhận mật khẩu phải trùng", () => {

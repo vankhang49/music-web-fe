@@ -1,10 +1,10 @@
-import {useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useForm} from "react-hook-form";
 import {Button, FieldError, Input} from "../../ui";
 import * as passwordResetService from "../../core/services/PasswordResetService";
 import {
     RESEND_COOLDOWN_SECONDS, codeRules, confirmPasswordRules, emailRules, newPasswordRules,
-    resetErrorMessage, useCountdown,
+    digitsOnly, resetErrorMessage, useCountdown,
 } from "./passwordResetForm";
 
 const linkBtn = "cursor-pointer border-0 bg-transparent p-0 font-bold text-ink underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-50";
@@ -21,8 +21,19 @@ export function ForgotPasswordView({initialEmail = "", onBack, onDone}) {
     const confirmForm = useForm({defaultValues: {code: "", newPassword: "", confirmPassword: ""}});
     const newPassword = useRef("");
     newPassword.current = confirmForm.watch("newPassword");
+    const inFlight = useRef(false); // chặn gửi trùng khi bấm Enter hai lần liên tiếp
+    const {setFocus: focusEmailField} = emailForm;
+    const {setFocus: focusConfirmField} = confirmForm;
+
+    // Đổi bước: nút bị gỡ khỏi DOM nên đưa focus vào ô nhập của bước mới.
+    useEffect(() => {
+        if (step === 1) focusEmailField("email");
+        else focusConfirmField("code");
+    }, [step, focusEmailField, focusConfirmField]);
 
     const send = async (address) => {
+        if (inFlight.current) return;
+        inFlight.current = true;
         setBusy(true);
         setServerError("");
         try {
@@ -31,14 +42,18 @@ export function ForgotPasswordView({initialEmail = "", onBack, onDone}) {
             setNotice(res?.message || "Nếu email tồn tại, mã đặt lại mật khẩu đã được gửi.");
             setLeft(RESEND_COOLDOWN_SECONDS);
             setStep(2);
+            if (step === 2) focusConfirmField("code"); // gửi lại mã: giữ focus ở ô mã
         } catch (e) {
             setServerError(resetErrorMessage(e));
         } finally {
+            inFlight.current = false;
             setBusy(false);
         }
     };
 
     const confirm = async (data) => {
+        if (inFlight.current) return;
+        inFlight.current = true;
         setBusy(true);
         setServerError("");
         try {
@@ -47,8 +62,14 @@ export function ForgotPasswordView({initialEmail = "", onBack, onDone}) {
         } catch (e) {
             setServerError(resetErrorMessage(e));
         } finally {
+            inFlight.current = false;
             setBusy(false);
         }
+    };
+
+    const onCodePaste = (e) => {
+        e.preventDefault();
+        confirmForm.setValue("code", digitsOnly(e.clipboardData.getData("text")), {shouldValidate: confirmForm.formState.isSubmitted});
     };
 
     const err = (form, name) => {
@@ -92,7 +113,8 @@ export function ForgotPasswordView({initialEmail = "", onBack, onDone}) {
                 <div>
                     <Input wrapperClassName="bg-soft" aria-label="Mã xác nhận" placeholder="Mã 6 số" inputMode="numeric"
                            maxLength={6} autoComplete="one-time-code" invalid={!!confirmForm.formState.errors.code}
-                           {...confirmForm.register("code", codeRules)}/>
+                           onPaste={onCodePaste}
+                           {...confirmForm.register("code", {...codeRules, onChange: (e) => {e.target.value = digitsOnly(e.target.value);}})}/>
                     {err(confirmForm, "code")}
                 </div>
                 <div>

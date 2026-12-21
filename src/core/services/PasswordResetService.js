@@ -9,9 +9,12 @@ const post = async (path, body) => {
         return response.data;
     } catch (error) {
         const data = error?.response?.data;
+        const status = error?.response?.status ?? 0;
+        // status 0 = không có phản hồi (lỗi mạng); có status mà không có message JSON = lỗi từ máy chủ/proxy.
+        const fallback = status > 0 ? `Có lỗi xảy ra (mã ${status}). Vui lòng thử lại.` : "Không kết nối được máy chủ. Vui lòng thử lại.";
         throw {
-            status: error?.response?.status ?? 0,
-            message: (data && data.message) || "Không kết nối được máy chủ. Vui lòng thử lại.",
+            status,
+            message: (data && typeof data === "object" && data.message) || fallback,
             errors: (data && data.errors) || {},
         };
     }

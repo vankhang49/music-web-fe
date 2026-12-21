@@ -895,6 +895,48 @@ test.describe("Quên mật khẩu (hai bước trong thẻ đăng nhập)", () =
     await expect(page.getByLabel("Mật khẩu")).toBeVisible();
   });
 
+  test("trong Modal (không phải /login): focus theo bước, quay lại đăng nhập vẫn trong dialog", async ({ page }) => {
+    await mockReset(page);
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Tài khoản" }).click();
+    await page.getByRole("dialog", { name: "Tài khoản" }).getByRole("button", { name: "Đăng nhập" }).click();
+    const dialog = page.getByRole("dialog", { name: "Đăng nhập" });
+    await dialog.getByRole("button", { name: /email/i }).click();
+    await dialog.getByRole("button", { name: "Quên mật khẩu?" }).click();
+    await expect(page.getByRole("dialog", { name: "Quên mật khẩu" })).toBeVisible();
+    const forgot = page.getByRole("dialog", { name: "Quên mật khẩu" });
+    await forgot.getByLabel("Email").fill(EMAIL);
+    await forgot.getByRole("button", { name: "Gửi mã" }).click();
+    await expect(forgot.getByLabel("Mã xác nhận")).toBeFocused();
+    await forgot.getByRole("button", { name: "Quay lại đăng nhập" }).click();
+    const signIn = page.getByRole("dialog", { name: "Đăng nhập" });
+    await expect(signIn.getByLabel("Email")).toBeFocused();
+    expect(await page.evaluate(() => !!document.activeElement.closest('[role="dialog"]'))).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement.closest('[role="dialog"]'))).toBe(true);
+  });
+
+  test("mã xác nhận chỉ giữ chữ số khi gõ/dán; gửi lại mã giữ focus ở ô mã", async ({ page }) => {
+    const calls = await mockReset(page);
+    await page.clock.install();
+    await toStep2(page);
+    const code = page.getByLabel("Mã xác nhận");
+    await code.pressSequentially("12a 3-4");
+    await expect(code).toHaveValue("1234");
+    await code.fill("");
+    await code.evaluate((el) => {
+      const dt = new DataTransfer();
+      dt.setData("text", "123 456");
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await expect(code).toHaveValue("123456");
+    await page.clock.runFor(61_000);
+    await page.getByRole("button", { name: /Gửi lại mã/ }).click();
+    await expect.poll(() => calls.request).toBe(2);
+    await expect(code).toBeFocused();
+  });
+
   test("điều khiển được bằng bàn phím và không tràn ở 390px", async ({ page }) => {
     await mockReset(page);
     await page.setViewportSize({ width: 390, height: 844 });

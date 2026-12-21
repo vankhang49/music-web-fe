@@ -29,3 +29,17 @@ test("lỗi mạng", async () => {
     axios.post.mockRejectedValue(new Error("Network Error"));
     await expect(service.requestPasswordReset("a@example.test")).rejects.toMatchObject({status: 0});
 });
+
+test("có status nhưng thân không phải JSON → báo mã lỗi, không báo mất kết nối", async () => {
+    axios.post.mockRejectedValue({response: {status: 502, data: "<html>Bad Gateway</html>"}});
+    await expect(service.requestPasswordReset("a@example.test")).rejects.toMatchObject({
+        status: 502, message: "Có lỗi xảy ra (mã 502). Vui lòng thử lại.",
+    });
+    axios.post.mockRejectedValue({response: {status: 500}});
+    await expect(service.requestPasswordReset("a@example.test")).rejects.toMatchObject({status: 500, message: expect.stringContaining("mã 500")});
+});
+
+test("lỗi mạng (status 0) vẫn báo không kết nối được máy chủ", async () => {
+    axios.post.mockRejectedValue(new Error("Network Error"));
+    await expect(service.requestPasswordReset("a@example.test")).rejects.toMatchObject({status: 0, message: expect.stringContaining("Không kết nối được máy chủ")});
+});

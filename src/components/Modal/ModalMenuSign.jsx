@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {Button, FieldError, IconButton, Input, Modal} from "../../ui";
 import {CiUser} from "react-icons/ci";
 import {ReactComponent as Google} from "../../assets/icons/icons8-google.svg";
@@ -26,10 +26,16 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
         handleSubmit,
         formState: {errors},
         reset,
+        setFocus,
     } = useForm({criteriaMode: "all"});
     const navigate = useNavigate();
 
     const [validateError, setValidateError] = useState([]);
+
+    // Vào màn đăng nhập (từ quên mật khẩu, đăng ký...): đưa focus vào ô email vì nút vừa bấm đã bị gỡ.
+    useEffect(() => {
+        if (isSignIn) setFocus("email");
+    }, [isSignIn, setFocus]);
 
     const showSignIn = () => {
         setIsSignIn(true);
@@ -168,6 +174,7 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
         }
     };
 
+    const dialogLabel = isForgot ? "Quên mật khẩu" : "Đăng nhập";
     const onLoginPage = window.location.pathname === "/login";
     const fieldError = (name) => {
         const message = errors?.[name]?.message || (typeof validateError?.[name] === "string" ? validateError[name] : null);
@@ -287,11 +294,11 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
     // Trang /login: form nằm ngay trong trang (không phủ nền); nơi khác: hộp thoại.
     if (onLoginPage) {
         return isOpen
-            ? <section aria-label="Đăng nhập" className="mx-auto my-10 w-full max-w-[496px] rounded-card bg-card p-6 text-ink">{body}</section>
+            ? <section aria-label={dialogLabel} className="mx-auto my-10 w-full max-w-[496px] rounded-card bg-card p-6 text-ink">{body}</section>
             : null;
     }
     return (
-        <Modal open={isOpen} onClose={onClose} label="Đăng nhập" className="max-w-[496px]">
+        <Modal open={isOpen} onClose={onClose} label={dialogLabel} className="max-w-[496px]">
             {body}
         </Modal>
     );
