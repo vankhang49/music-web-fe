@@ -1,23 +1,20 @@
 import ModalMenuSignUp from "../../components/Modal/ModalMenuSign";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import * as authenticationService from "../../core/services/AuthenticationService"
-import { Container } from "lvq";
-import './LoginPage.scss';
+import * as authenticationService from "../../core/services/AuthenticationService";
 
-function LoginPage(props) {
+function LoginPage() {
   const navigate = useNavigate();
   useEffect(() => {
-    const isAuthenticated = authenticationService.isAuthenticated();
-    if (isAuthenticated) {
+    if (authenticationService.isAuthenticated()) {
       navigate("/dashboard");
     }
   }, [navigate]);
 
   return (
-    <Container className="bg-login">
-      <ModalMenuSignUp isOpen={true} ></ModalMenuSignUp>
-    </Container>
+    <main className="min-h-screen bg-bg px-4 py-6">
+      <ModalMenuSignUp isOpen={true} />
+    </main>
   );
 }
 

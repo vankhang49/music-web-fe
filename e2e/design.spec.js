@@ -248,3 +248,74 @@ test.describe("Nhóm trang BXH", () => {
     await expect(page).toHaveURL(/m-chart-week\/(%C3%82u%20M%E1%BB%B9|Âu%20Mỹ|Âu Mỹ)/);
   });
 });
+
+// Trang người dùng còn lại: chỉ dữ liệu có thật, form đăng nhập vẫn gửi được.
+const ARTIST_SONG = (id, title) => ({
+  songId: id,
+  title,
+  artists: [{ artistId: 9, artistName: "A" }],
+  coverImageUrl: "",
+  songUrl: "",
+  duration: 200,
+  songListens: [{ listensId: id, dateCreate: day(0), total: 10 * id }],
+});
+const ARTIST_BODY = {
+  artistName: "A",
+  avatar: "",
+  biography: "Tiểu sử ngắn",
+  songs: [ARTIST_SONG(401, "Bài nghệ sĩ một"), ARTIST_SONG(402, "Bài nghệ sĩ hai")],
+  albums: [{ albumId: 501, title: "Album một", coverImageUrl: "", provide: "A", songs: [] }],
+};
+
+test.describe("Trang nghệ sĩ", () => {
+  // eslint-disable-next-line no-empty-pattern
+  test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/artists/name/") ? ARTIST_BODY : undefined)) });
+
+  test("/artists/:name chỉ hiện dữ liệu có thật", async ({ page, pageErrors }) => {
+    await page.goto("/artists/A");
+    const hero = page.getByTestId("artist-hero");
+    await expect(hero).toContainText("A");
+    await expect(page.getByTestId("artist-songs-count")).toHaveText("2");
+    await expect(page.getByTestId("artist-albums-count")).toHaveText("1");
+    await expect(hero.getByTestId("cover-fallback")).toBeVisible();
+    await expect(hero.getByRole("link", { name: "Trang chủ" })).toHaveAttribute("href", "/");
+    await expect(page.getByText("Bài nghệ sĩ một")).toBeVisible();
+    await expect(page.getByText("Tiểu sử ngắn")).toBeVisible();
+    for (const fake of ["Quê quán", "Năm hoạt động", "Quan tâm", "Theo dõi", "1.000.000"]) {
+      await expect(page.getByText(fake)).toHaveCount(0);
+    }
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+});
+
+test.describe("Đăng nhập", () => {
+  test.use({ loggedIn: false });
+  test("/login form vẫn gửi được", async ({ page }) => {
+    await page.route("**/api/auth/authenticate", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln", fullName: "Fake", userId: 1, avatar: null }),
+      })
+    );
+    await page.goto("/login");
+    await page.getByRole("button", { name: /email/i }).click();
+    await page.getByLabel("Email").fill("fake@example.invalid");
+    await page.getByLabel("Mật khẩu").fill("fake-password-not-real");
+    const [req] = await Promise.all([
+      page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/auth/authenticate")),
+      page.getByRole("button", { name: "Đăng nhập", exact: true }).click(),
+    ]);
+    expect(req.postDataJSON()).toEqual({ email: "fake@example.invalid", password: "fake-password-not-real" });
+  });
+});
+
+test.describe("Thư viện và yêu thích", () => {
+  for (const path of ["/library", "/favorites"]) {
+    test(`${path} hiển thị khi đã đăng nhập`, async ({ page, pageErrors }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(pageErrors.map((e) => e.message)).toEqual([]);
+    });
+  }
+});
