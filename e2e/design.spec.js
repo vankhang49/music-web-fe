@@ -211,6 +211,16 @@ test.describe("Nhóm trang BXH", () => {
     expect(pageErrors.map((e) => e.message)).toEqual([]);
   });
 
+  test("/m-chart: 7 ngày không có lượt nghe (204) thì báo trống, không treo 'Đang tải'", async ({ page, pageErrors }) => {
+    // BE trả 204 No Content khi không có bài nào được nghe trong 7 ngày qua.
+    await page.route("**/api/public/songs/top-3-songs-in-7-days", (route) => route.fulfill({ status: 204, body: "" }));
+    await page.goto("/m-chart");
+    await expect(page.getByText("Chưa có lượt nghe trong 7 ngày qua.")).toBeVisible();
+    await expect(page.getByText("Đang tải…")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+
   test("/m-chart đổi chế độ tối vẫn một canvas và không lỗi", async ({ page, pageErrors }) => {
     await page.goto("/m-chart");
     await expect(page.locator("canvas")).toHaveCount(1);
@@ -307,6 +317,14 @@ test.describe("Đăng nhập", () => {
       page.getByRole("button", { name: "Đăng nhập", exact: true }).click(),
     ]);
     expect(req.postDataJSON()).toEqual({ email: "fake@example.invalid", password: "fake-password-not-real" });
+  });
+
+  test("/register mở trang đăng nhập ở sẵn màn đăng ký, không trắng trang", async ({ page, pageErrors }) => {
+    await page.goto("/register");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Đăng ký" })).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
   });
 });
 

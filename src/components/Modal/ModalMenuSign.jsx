@@ -14,10 +14,10 @@ import {doSignInWithEmailAndPassword, doSignInWithFacebook, doSignInWithGoogle, 
 import {IoIosWarning} from "react-icons/io";
 import {ForgotPasswordView} from "./ForgotPasswordView";
 
-const ModalMenuSignUp = ({isOpen, onClose}) => {
+const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
 
     const [isSignIn, setIsSignIn] = useState(false);
-    const [isSignUp, setIsSignUp] = useState(false);
+    const [isSignUp, setIsSignUp] = useState(initialView === "signup");
     const [isForgot, setIsForgot] = useState(false);
     const [notice, setNotice] = useState("");
     const isAuthenticated = authenticationService.isAuthenticated();
@@ -174,7 +174,7 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
         }
     };
 
-    const dialogLabel = isForgot ? "Quên mật khẩu" : "Đăng nhập";
+    const dialogLabel = isForgot ? "Quên mật khẩu" : isSignUp ? "Đăng ký" : "Đăng nhập";
     const onLoginPage = window.location.pathname === "/login";
     const fieldError = (name) => {
         const message = errors?.[name]?.message || (typeof validateError?.[name] === "string" ? validateError[name] : null);

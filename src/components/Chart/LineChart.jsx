@@ -20,6 +20,8 @@ export function LineChart() {
     const {theme, mode} = useTheme();
     const chartRef = useRef(null);
     const [top3Songs, setTop3Songs] = useState([]);
+    // BE trả 204 (không nội dung) khi 7 ngày qua không có lượt nghe: phải phân biệt "đang tải" với "trống".
+    const [loaded, setLoaded] = useState(false);
     const [images, setImages] = useState({});
     const [colors, setColors] = useState(readColors);
 
@@ -38,7 +40,8 @@ export function LineChart() {
         let alive = true;
         songService.getTop3SongsIn7Days()
             .then((t) => { if (alive && Array.isArray(t)) setTop3Songs(t); })
-            .catch(console.error);
+            .catch(console.error)
+            .finally(() => { if (alive) setLoaded(true); });
         return () => { alive = false; };
     }, []);
 
@@ -124,7 +127,7 @@ export function LineChart() {
         }
     };
 
-    if (!chartData) return <Text muted>Đang tải…</Text>;
+    if (!chartData) return <Text muted>{loaded ? "Chưa có lượt nghe trong 7 ngày qua." : "Đang tải…"}</Text>;
 
     const lineColors = [colors.acc, colors.ink, colors.muted];
     return (
