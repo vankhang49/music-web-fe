@@ -5,8 +5,7 @@ import * as artistService from "../../../core/services/ArtistService";
 import * as albumService from "../../../core/services/AlbumService";
 import {toast} from "react-toastify";
 import {Button, Container, Field, Input, Select} from "../../../ui";
-import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, fileInputClass} from "../DashboardParts";
-import {UploadOneImage} from "../../../firebase/UploadImage";
+import {BackIcon, Chip, ChipList, FormGrid, ImageLinkField, PageHeader, Panel} from "../DashboardParts";
 import {IoMdAdd} from "react-icons/io";
 
 
@@ -16,7 +15,7 @@ export function AlbumCreate() {
     const [album, setAlbum] = useState({});
     const [addArtists, setAddArtists] = useState([]);
     const [artists, setArtists] = useState([]);
-    const [coverImageUrl, setCoverImageUrl] = useState(null);
+    const [coverImageUrl, setCoverImageUrl] = useState('');
     const [artistsError, setArtistsError] = useState(null);
     const [songsError, setSongsError] = useState(null);
     const [validateError, setValidateError] = useState([]);
@@ -66,10 +65,6 @@ export function AlbumCreate() {
             setValidateError({artists: "Nghệ sĩ không được để trống!"});
             return;
         }
-        if (coverImageUrl === null) {
-            setValidateError({coverImageUrl: "Ảnh bìa không được để trống!"});
-            return;
-        }
         try {
             data.coverImageUrl = coverImageUrl;
             data.artists = addArtists;
@@ -87,12 +82,12 @@ export function AlbumCreate() {
         }
     }
 
-    const handleOneImageUrlChange = async (uploadedImageUrl) => {
-        setCoverImageUrl(uploadedImageUrl);
-    }
-
-    const handleRemoveImg = () => {
-        setCoverImageUrl(null);
+    // Bài không có ảnh bìa thì giữ nguyên link đang nhập.
+    const handlePickSongCover = (event) => {
+        const song = album.songs.find(s => String(s.songId) === event.target.value);
+        if (song?.coverImageUrl) {
+            setCoverImageUrl(song.coverImageUrl);
+        }
     }
 
     const handleAddArtists = (event) => {
@@ -137,11 +132,17 @@ export function AlbumCreate() {
                                 ))}
                             </ChipList>
                         </Field>
-                        <Field label="Hình ảnh bìa" error={validateError?.coverImageUrl}>
-                            <UploadOneImage className={fileInputClass}
-                                            onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
-                            {coverImageUrl && <ImagePreview src={coverImageUrl} onRemove={handleRemoveImg} />}
-                        </Field>
+                        <ImageLinkField id="album-cover" value={coverImageUrl} onChange={setCoverImageUrl} error={validateError?.coverImageUrl} />
+                        {id !== undefined && album.songs?.length > 0 && (
+                            <Field label="Lấy ảnh bìa từ bài trong album" htmlFor="album-cover-song">
+                                <Select wrapperClassName="bg-soft" id="album-cover-song" value="" onChange={handlePickSongCover}>
+                                    <option value="">-- Chọn bài hát --</option>
+                                    {album.songs.map((song) => (
+                                        <option key={song.songId} value={song.songId}>{song.title}</option>
+                                    ))}
+                                </Select>
+                            </Field>
+                        )}
                         <Field label="Cung cấp bởi" htmlFor="album-provide" error={errors?.provide?.message || validateError?.provide}>
                             <Input wrapperClassName="bg-soft" id="album-provide" placeholder="Bản quyền"
                                    invalid={Boolean(errors?.provide || validateError?.provide)}

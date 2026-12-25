@@ -1,5 +1,5 @@
 import {Button, Container, Field, FieldError, Input, Pill, Select, Textarea, formatDuration} from "../../../ui";
-import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, fileInputClass} from "../DashboardParts";
+import {BackIcon, Chip, ChipList, FormGrid, ImageLinkField, PageHeader, Panel} from "../DashboardParts";
 import {useForm} from "react-hook-form"
 import {Link, useNavigate, useParams} from "react-router-dom";
 import {IoMdAdd} from "react-icons/io";
@@ -9,7 +9,6 @@ import * as artistService from "../../../core/services/ArtistService";
 import * as albumService from "../../../core/services/AlbumService";
 import {toast} from "react-toastify";
 import {htmlToText, textToHtml} from "../../../utils/richText";
-import {UploadOneImage} from "../../../firebase/UploadImage";
 import * as songService from "../../../core/services/SongService";
 import * as importService from "../../../core/services/ImportService";
 import {sourceLabel} from "../../../utils/sourceLabel";
@@ -110,14 +109,6 @@ function SongForm() {
     const getAllAlbums = async () => {
         const temp = await albumService.getAllAlbums();
         setAlbums(temp);
-    }
-
-    const handleOneImageUrlChange = async (uploadedImageUrl) => {
-        setCoverImageUrl(uploadedImageUrl);
-    }
-
-    const handleRemoveImg = () => {
-        setCoverImageUrl(null);
     }
 
     const handleLinkChange = (value) => {
@@ -301,11 +292,7 @@ function SongForm() {
                             </ChipList>
                         </Field>
                         {!isYouTube && (
-                            <Field label="Hình ảnh bìa" error={validateError?.coverImageUrl}>
-                                <UploadOneImage className={fileInputClass}
-                                                onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
-                                {coverImageUrl && <ImagePreview src={coverImageUrl} onRemove={handleRemoveImg} />}
-                            </Field>
+                            <ImageLinkField id="song-cover" value={coverImageUrl} onChange={setCoverImageUrl} error={validateError?.coverImageUrl} />
                         )}
                         <Field label="Thể loại" htmlFor="song-genre">
                             <Select wrapperClassName="bg-soft" id="song-genre" value="" onChange={(e) => handleAddGenre(e)}>

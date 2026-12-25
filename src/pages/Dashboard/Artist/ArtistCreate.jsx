@@ -1,7 +1,6 @@
 import {Button, Container, Field, Input, Select, Textarea} from "../../../ui";
-import {BackIcon, Chip, ChipList, FormGrid, ImagePreview, PageHeader, Panel, RemoveButton, fileInputClass} from "../DashboardParts";
+import {BackIcon, Chip, ChipList, FormGrid, ImageLinkField, PageHeader, Panel, RemoveButton} from "../DashboardParts";
 import {htmlToText, textToHtml} from "../../../utils/richText";
-import {UploadOneImage} from "../../../firebase/UploadImage";
 import {IoMdAdd} from "react-icons/io";
 import * as artistService from "../../../core/services/ArtistService";
 import {toast} from "react-toastify";
@@ -27,7 +26,7 @@ export function ArtistCreate(){
     const [addSongs, setAddSongs] = useState([]);
     const [genresError, setGenresError] = useState(null);
     const [validateError, setValidateError] = useState([]);
-    const [avatar, setAvatar] = useState(null);
+    const [avatar, setAvatar] = useState('');
     const {register, handleSubmit, formState: {errors}, setValue, control} = useForm();
 
     useEffect(() => {
@@ -82,14 +81,6 @@ export function ArtistCreate(){
         setSongs(temp)
     }
 
-    const handleOneImageUrlChange = async (uploadedImageUrl) => {
-        setAvatar(uploadedImageUrl);
-    }
-
-    const handleRemoveImg = () => {
-        setAvatar(null);
-    }
-
     const onSubmit = async (data) => {
         data.genres = addGenres;
         data.biography = textToHtml(biography);
@@ -101,10 +92,6 @@ export function ArtistCreate(){
         if (addGenres.length < 1) {
             flag = true;
             setValidateError({genres: "Thể loại không được để trống!"});
-        }
-        if (avatar === null) {
-            flag = true;
-            setValidateError({avatar: "Ảnh đại diện không được để trống!"})
         }
         if (flag === true) {
             return ;
@@ -199,11 +186,7 @@ export function ArtistCreate(){
                                 ))}
                             </ChipList>
                         </Field>
-                        <Field label="Hình ảnh đại diện" error={validateError?.avatar}>
-                            <UploadOneImage className={fileInputClass}
-                                            onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
-                            {avatar && <ImagePreview src={avatar} onRemove={handleRemoveImg} />}
-                        </Field>
+                        <ImageLinkField id="artist-avatar" round value={avatar} onChange={setAvatar} error={validateError?.avatar} />
                         <Field label="Danh sách bài hát" htmlFor="artist-song" error={validateError?.songs}>
                             <Select wrapperClassName="bg-soft" id="artist-song" value="" onChange={(e) => handleAddSongs(e)}>
                                 <option value="">-- Chọn bài hát --</option>

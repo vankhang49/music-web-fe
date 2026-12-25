@@ -1,6 +1,6 @@
 import React from "react";
 import { IoClose, IoArrowBackSharp } from "react-icons/io5";
-import { Button, Card, Heading, Row, cn } from "../../ui";
+import { Avatar, Button, Card, CoverImage, Field, Heading, Input, Row, cn } from "../../ui";
 
 /** Đầu trang quản trị: tiêu đề + một nút hành động (nếu có). */
 export function PageHeader({ title, actionLabel, actionIcon, onAction }) {
@@ -46,13 +46,17 @@ export function ChipList({ children }) {
     return <div className="flex flex-wrap gap-2">{children}</div>;
 }
 
-/** Ảnh đã tải lên + nút gỡ. */
-export function ImagePreview({ src, onRemove }) {
+/** Ô nhập link ảnh (không bắt buộc) kèm ảnh xem trước; `round` cho ảnh đại diện. */
+export function ImageLinkField({ id, value, onChange, error, round }) {
+    const alt = "Ảnh xem trước";
     return (
-        <div className="relative h-[150px] w-[150px]">
-            <img src={src} alt="" className="h-full w-full rounded-[20px] object-cover" />
-            <RemoveButton label="Gỡ ảnh" onClick={onRemove} className="absolute -right-2 -top-2" />
-        </div>
+        <Field label="Link ảnh" htmlFor={id} error={error}>
+            <Input wrapperClassName="bg-soft" id={id} type="url" placeholder="https://..." invalid={Boolean(error)}
+                   value={value || ""} onChange={(e) => onChange(e.target.value)} />
+            {value && (round
+                ? <Avatar src={value} alt={alt} size={150} />
+                : <CoverImage src={value} alt={alt} className="h-[150px] w-[150px] rounded-[20px]" />)}
+        </Field>
     );
 }
 
@@ -64,6 +68,3 @@ export function RowActions({ children }) {
 export function FormGrid({ children }) {
     return <div className="grid grid-cols-1 gap-6 md:grid-cols-2">{children}</div>;
 }
-
-export const fileInputClass =
-    "cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-soft file:px-4 file:py-1.5 file:font-semibold file:text-ink";
