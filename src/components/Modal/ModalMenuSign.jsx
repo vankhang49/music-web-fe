@@ -147,30 +147,28 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
             reset();
         }
     }
-    const onGoogleSignIn = async (e) => {
+    // Lỗi đăng nhập Google/Facebook. Người dùng tự đóng popup thì không coi là lỗi.
+    const handleSocialError = (error) => {
+        if (["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(error.code)) return;
+        setValidateError(error);
+        toast.error(error.duplicateEmail
+            ? `Email ${error.duplicateEmail} đã được sử dụng bởi tài khoản khác. Vui lòng thử lại với tài khoản khác.`
+            : error.response?.data?.message || error.message);
+    };
+
+    const onGoogleSignIn = async () => {
         try {
-            const userData = await doSignInWithGoogle();
-            logIn(userData);
+            logIn(await doSignInWithGoogle());
         } catch (error) {
-            const message = error.duplicateEmail
-                ? `Email ${error.duplicateEmail} đã được sử dụng bởi tài khoản khác. Vui lòng thử lại với tài khoản khác.`
-                : "Đăng nhập thất bại do lỗi từ hệ thống!";
-            toast.error(message);
-            setValidateError(error);
-            toast.error(error.response?.data.message);
+            handleSocialError(error);
         }
     };
 
-    const onFacebookSignIn = async (e) => {
+    const onFacebookSignIn = async () => {
         try {
-            const user = await doSignInWithFacebook();
-            logIn(user);
+            logIn(await doSignInWithFacebook());
         } catch (error) {
-            const message = error.duplicateEmail
-                ? `Email ${error.duplicateEmail} đã được sử dụng bởi tài khoản khác. Vui lòng thử lại với tài khoản khác.`
-                : "Đăng nhập facebook thất bại do lỗi từ hệ thống!";
-            toast.error(message);
-            setValidateError(error);
+            handleSocialError(error);
         }
     };
 

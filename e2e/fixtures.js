@@ -112,6 +112,8 @@ const test = base.test.extend({
       }
       // Không bao giờ ra mạng thật tới YouTube.
       if (/^https?:\/\/([^/]+\.)?(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com)\//.test(url)) return route.abort();
+      // Firebase Auth (mobile tự nạp iframe đăng nhập): cũng không ra mạng thật.
+      if (/^https?:\/\/(apis\.google\.com|[^/]+\.firebaseapp\.com|(identitytoolkit|securetoken)\.googleapis\.com)\//.test(url)) return route.abort();
       const sameOrigin = url.startsWith(appOrigin);
       const isApi = ["xhr", "fetch", "eventsource", "websocket"].includes(req.resourceType());
       if (sameOrigin || !isApi) return route.continue();
