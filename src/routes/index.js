@@ -20,6 +20,7 @@ import {Top100Songs} from "../pages/Top100/Top100Songs";
 import {NewRatings} from "../pages/NewRatings/NewRatings";
 import {FavoriteList} from "../pages/Favorite/FavoriteList";
 import NewRelease from "../pages/NewRelease/NewRelease";
+import JamendoImport from "../pages/Dashboard/Import/JamendoImport";
 
 export const userRoutes = [
   {
@@ -94,6 +95,11 @@ export const adminRoutes = [
   {
     path: '/dashboard/song-update/:id',
     component: <SongCreate />,
+    private: true,
+  },
+  {
+    path: '/dashboard/import-jamendo',
+    component: <JamendoImport />,
     private: true,
   },
   {

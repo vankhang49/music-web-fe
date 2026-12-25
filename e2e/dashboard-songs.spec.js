@@ -166,7 +166,7 @@ test.describe("bài hát (quản trị)", () => {
     await page.goto("/dashboard/song-create");
     await page.getByRole("tab", { name: "Jamendo" }).click();
     await expect(page.getByRole("tabpanel")).toHaveText("Bài Jamendo được thêm ở trang Nhập từ Jamendo");
-    await expect(page.getByRole("link", { name: "Nhập từ Jamendo" })).toHaveAttribute("href", "/dashboard/import-jamendo");
+    await expect(page.getByRole("tabpanel").getByRole("link", { name: "Nhập từ Jamendo" })).toHaveAttribute("href", "/dashboard/import-jamendo");
     await expect(page.getByLabel("Link YouTube")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Lưu" })).toHaveCount(0);
   });
