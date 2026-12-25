@@ -26,7 +26,7 @@ describe.each([
         expect(axios.post).toHaveBeenCalledWith(
             `${process.env.REACT_APP_API_URL}/api/auth/oauth2-login`,
             "id-token",
-            {headers: {"Content-Type": "text/plain"}},
+            {headers: {"Content-Type": "text/plain"}, withCredentials: true},
         );
     });
 });

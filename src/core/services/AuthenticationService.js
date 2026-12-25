@@ -13,8 +13,10 @@ export const login = async (data) => {
         console.log(response.data);
         return response.data;
     } catch (error) {
-        toast.error(error.response.data.message);
-        return error;
+        toast.error(error.response
+            ? error.response.data?.message || "Đăng nhập thất bại"
+            : "Lỗi mạng, vui lòng thử lại");
+        throw error;
     }
 }
 

@@ -13,6 +13,7 @@ const signInWithProvider = async (Provider) => {
     const idToken = await result.user.getIdToken();
     return axios.post(`${process.env.REACT_APP_API_URL}/api/auth/oauth2-login`, idToken, {
         headers: {"Content-Type": "text/plain"},
+        withCredentials: true,
     });
 };
 

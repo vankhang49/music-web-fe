@@ -11,8 +11,15 @@ import {useNavigate} from "react-router-dom";
 import {FaArrowLeftLong} from "react-icons/fa6";
 import {IoMdClose} from "react-icons/io";
 import {doSignInWithEmailAndPassword, doSignInWithFacebook, doSignInWithGoogle, useAuth} from '../../firebase'
-import {IoIosWarning} from "react-icons/io";
 import {ForgotPasswordView} from "./ForgotPasswordView";
+
+const NETWORK_MESSAGE = "Lỗi mạng, vui lòng thử lại";
+const SILENT_SOCIAL_CODES = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
+const SOCIAL_CODE_MESSAGES = {
+    "auth/popup-blocked": "Trình duyệt đã chặn cửa sổ đăng nhập, hãy cho phép popup rồi thử lại",
+    "auth/network-request-failed": NETWORK_MESSAGE,
+    "auth/account-exists-with-different-credential": "Email này đã đăng ký bằng phương thức khác",
+};
 
 const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
 
@@ -101,7 +108,8 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
             console.log('Error la :', error);
 
             setValidateError(error);
-            toast.error("Đăng nhập thất bại");
+            // Lỗi từ máy chủ/mạng đã được login() báo; chỉ báo thêm cho lỗi khác.
+            if (!error.isAxiosError) toast.error("Đăng nhập thất bại");
         }
     };
     const handleSignUpSubmit = async (data) => {
@@ -147,13 +155,13 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
             reset();
         }
     }
-    // Lỗi đăng nhập Google/Facebook. Người dùng tự đóng popup thì không coi là lỗi.
+    // Lỗi đăng nhập Google/Facebook. Người dùng tự đóng popup/từ chối thì không coi là lỗi.
     const handleSocialError = (error) => {
-        if (["auth/popup-closed-by-user", "auth/cancelled-popup-request"].includes(error.code)) return;
-        setValidateError(error);
-        toast.error(error.duplicateEmail
-            ? `Email ${error.duplicateEmail} đã được sử dụng bởi tài khoản khác. Vui lòng thử lại với tài khoản khác.`
-            : error.response?.data?.message || error.message);
+        if (SILENT_SOCIAL_CODES.includes(error.code)) return;
+        const known = error.response?.data?.message
+            || (error.isAxiosError && !error.response ? NETWORK_MESSAGE : SOCIAL_CODE_MESSAGES[error.code]);
+        if (!known) console.error(error);
+        toast.error(known || "Đăng nhập thất bại, thử lại sau");
     };
 
     const onGoogleSignIn = async () => {
@@ -210,12 +218,6 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
                                 onClick={(e) => onFacebookSignIn(e)}>
                             {isSignIn ? "Đang đăng nhập ..." : "Đăng nhập với Facebook"}
                         </Button>
-                        {validateError.duplicateEmail && (
-                            <p role="alert" className="m-0 mt-2 flex items-start gap-2 text-sm text-down">
-                                <IoIosWarning size={22} className="shrink-0"/>
-                                Email "{validateError.duplicateEmail}" đã được sử dụng bởi phương thức đăng nhập khác.
-                            </p>
-                        )}
                     </div>
                     {switchLink("Bạn chưa có tài khoản", "Đăng ký", showSignUp)}
                     <p className="m-0 mt-3 text-center text-xs text-muted">

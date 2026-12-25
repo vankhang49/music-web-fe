@@ -1,6 +1,7 @@
 import {render, screen, waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {toast} from "react-toastify";
+import {jwtDecode} from "jwt-decode";
 import {doSignInWithFacebook, doSignInWithGoogle} from "../../../firebase";
 import ModalMenuSign from "../ModalMenuSign";
 
@@ -17,6 +18,13 @@ describe.each([
     ["Google", doSignInWithGoogle],
     ["Facebook", doSignInWithFacebook],
 ])("lỗi đăng nhập %s", (name, signIn) => {
+    let consoleError;
+    beforeEach(() => {
+        localStorage.clear();
+        consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => consoleError.mockRestore());
+
     const clickWith = async (error) => {
         signIn.mockRejectedValue(error);
         render(<ModalMenuSign isOpen onClose={() => {}}/>);
@@ -34,13 +42,47 @@ describe.each([
         expect(toast.error.mock.calls).toEqual([[message]]);
     });
 
-    test("lỗi không có response → hiện error.message", async () => {
-        await clickWith(failure({}, "Network Error"));
-        expect(toast.error.mock.calls).toEqual([["Network Error"]]);
+    const BLOCKED = "Trình duyệt đã chặn cửa sổ đăng nhập, hãy cho phép popup rồi thử lại";
+    const NETWORK = "Lỗi mạng, vui lòng thử lại";
+
+    test.each([
+        ["popup bị chặn", {code: "auth/popup-blocked"}, BLOCKED],
+        ["Firebase mất mạng", {code: "auth/network-request-failed"}, NETWORK],
+        ["axios không có response", {isAxiosError: true, code: "ERR_NETWORK"}, NETWORK],
+        ["email đã dùng phương thức khác", {code: "auth/account-exists-with-different-credential"},
+            "Email này đã đăng ký bằng phương thức khác"],
+    ])("%s → thông báo tiếng Việt", async (_, extra, message) => {
+        await clickWith(failure(extra, "Network Error"));
+        expect(toast.error.mock.calls).toEqual([[message]]);
+        expect(consoleError).not.toHaveBeenCalledWith(expect.any(Error));
     });
 
-    test.each(["auth/popup-closed-by-user", "auth/cancelled-popup-request"])("%s → không báo lỗi", async (code) => {
-        await clickWith(failure({code}));
-        expect(toast.error).not.toHaveBeenCalled();
+    test.each([
+        ["domain chưa được cấp phép", {code: "auth/unauthorized-domain"}],
+        ["BE lỗi không kèm message", {isAxiosError: true, response: {status: 500, data: ""}}],
+    ])("%s → thông báo chung, ghi console để chẩn đoán", async (_, extra) => {
+        const error = failure(extra);
+        await clickWith(error);
+        expect(toast.error.mock.calls).toEqual([["Đăng nhập thất bại, thử lại sau"]]);
+        expect(consoleError).toHaveBeenCalledWith(error);
+    });
+
+    test.each(["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"])(
+        "%s → không báo lỗi", async (code) => {
+            await clickWith(failure({code}));
+            expect(toast.error).not.toHaveBeenCalled();
+        });
+
+    test("thành công → lưu user, đóng hộp thoại, báo thành công", async () => {
+        const data = {statusCode: 200, token: "jwt", fullName: "A", avatar: null, userId: 7, message: "Đăng nhập thành công"};
+        signIn.mockResolvedValue({data});
+        jwtDecode.mockReturnValue({sub: "a@b.c"});
+        const onClose = jest.fn();
+        render(<ModalMenuSign isOpen onClose={onClose}/>);
+        await userEvent.click(screen.getByRole("button", {name: new RegExp(`Đăng nhập với ${name}`)}));
+        await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công"));
+        expect(JSON.parse(localStorage.getItem("user")))
+            .toEqual({token: "jwt", fullName: "A", avatar: null, userId: 7});
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
