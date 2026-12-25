@@ -18,7 +18,7 @@ export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyric
         playSongList,
         songIndexList,
         isPlayingSong,
-        audioRef,
+        player,
     } = usePlayMusic();
 
     // Hàm cập nhật lượt nghe
@@ -58,9 +58,9 @@ export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyric
 
     // Khi tổng thời gian phát lớn hơn hoặc bằng nửa bài hát thì cập nhật lượt nghe
     useEffect(() => {
-        if (audioRef.current) {
-            const songDuration = audioRef.current.duration;
-            if (playTime >= songDuration / 2 && !hasReachedHalf) {
+        if (player) {
+            const songDuration = player.getDuration(); // 0 khi chưa biết
+            if (songDuration > 0 && playTime >= songDuration / 2 && !hasReachedHalf) {
                 setHasReachedHalf(true);
                 const fetchData = async ()=> {
                     await updatePlayCount(); 
@@ -68,7 +68,7 @@ export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyric
                 fetchData();
             }
         }
-    }, [playTime, audioRef, playSongList, songIndexList, hasReachedHalf]);
+    }, [playTime, player, playSongList, songIndexList, hasReachedHalf]);
 
     // Reset lại bộ đếm và trạng thái khi chuyển sang bài hát mới
     useEffect(() => {

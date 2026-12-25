@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import { usePlayerSettings } from "./usePlayerSettings";
+import { createAudioAdapter, sourceKindOf } from "../../core/player/adapters";
 
 // onBlocked được gọi khi play() bị từ chối thật (autoplay bị chặn, nguồn hỏng...).
 // AbortError (play bị ngắt vì đổi bài nhanh) thì bỏ qua: bài mới sẽ tự phát.
@@ -16,13 +17,20 @@ const safePlay = (audio, onBlocked) => {
 };
 
 /**
- * Thẻ <audio> duy nhất của ứng dụng. Luôn mount; audioRef của PlayMusicContext trỏ vào đây
+ * Thẻ <audio> duy nhất của ứng dụng. Luôn mount; đăng ký bộ phát "audio" cho PlayMusicContext
  * để toggleIsPlayingSong() gọi play()/pause() trên đúng phần tử.
  */
 export function AudioEngine({ onEnded, onTime }) {
-  const { audioRef, isPlayingSong, playSongList, songIndexList, toggleIsPlayingSong } = usePlayMusic();
+  const { registerAdapter, isPlayingSong, playSongList, songIndexList, toggleIsPlayingSong } = usePlayMusic();
   const { loop, volume } = usePlayerSettings();
-  const src = playSongList?.[songIndexList]?.songUrl;
+  const song = playSongList?.[songIndexList];
+  const src = (sourceKindOf(song) === "audio" && song?.songUrl) || undefined;
+  const audioRef = useRef(null);
+
+  useLayoutEffect(() => {
+    registerAdapter("audio", createAudioAdapter(audioRef.current));
+    return () => registerAdapter("audio", null);
+  }, [registerAdapter]);
 
   const playingRef = useRef(isPlayingSong);
   playingRef.current = isPlayingSong;
@@ -37,16 +45,24 @@ export function AudioEngine({ onEnded, onTime }) {
 
   useLayoutEffect(() => {
     if (audioRef.current) audioRef.current.loop = loop === 1;
-  }, [audioRef, loop, src]);
+  }, [loop, src]);
 
   useLayoutEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
-  }, [audioRef, volume]);
+  }, [volume]);
 
-  // Đổi bài khi đang phát thì phát luôn bài mới.
-  useEffect(() => {
-    if (src && playingRef.current) safePlay(audioRef.current, onBlocked);
-  }, [audioRef, src, onBlocked]);
+  // Đổi bài khi đang phát thì phát luôn bài mới. Layout effect để play() chạy trước các sự kiện
+  // media do việc đổi src xếp hàng.
+  useLayoutEffect(() => {
+    const audio = audioRef.current;
+    if (src) {
+      if (playingRef.current) safePlay(audio, onBlocked);
+    } else if (audio?.currentSrc) {
+      // Gỡ thuộc tính src không dừng nguồn đang nạp: phải dừng và nạp lại.
+      audio.pause();
+      audio.load();
+    }
+  }, [src, onBlocked]);
 
   const handleTime = (e) => {
     if (onTime) onTime(e.currentTarget.currentTime, e.currentTarget.duration);
@@ -74,32 +90,30 @@ export function AudioEngine({ onEnded, onTime }) {
   );
 }
 
-/** Thời gian phát hiện tại của thẻ <audio> trong PlayMusicContext. */
+/** Thời gian phát hiện tại của bộ phát đang hoạt động. */
 export function useAudioTime() {
-  const { audioRef, playSongList, songIndexList } = usePlayMusic();
+  const { player, playSongList, songIndexList } = usePlayMusic();
   const [time, setTime] = useState({ current: 0, duration: 0 });
-  const src = playSongList?.[songIndexList]?.songUrl;
+  const song = playSongList?.[songIndexList];
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return undefined;
-    const sync = () => {
-      const d = audio.duration;
-      setTime({ current: audio.currentTime || 0, duration: Number.isFinite(d) ? d : 0 });
-    };
+    if (!player) {
+      setTime({ current: 0, duration: 0 });
+      return undefined;
+    }
+    const sync = () => setTime({ current: player.getCurrentTime(), duration: player.getDuration() });
     sync();
-    const events = ["timeupdate", "loadedmetadata", "durationchange", "emptied"];
-    events.forEach((ev) => audio.addEventListener(ev, sync));
-    return () => events.forEach((ev) => audio.removeEventListener(ev, sync));
-  }, [audioRef, src]);
+    const offs = ["timeupdate", "loadedmetadata"].map((ev) => player.on(ev, sync));
+    return () => offs.forEach((off) => off());
+  }, [player, song]);
 
   const seek = useCallback(
     (ratio) => {
-      const audio = audioRef.current;
-      if (!audio || !Number.isFinite(audio.duration) || !audio.duration) return;
-      audio.currentTime = Math.min(1, Math.max(0, ratio)) * audio.duration;
+      const duration = player?.getDuration();
+      if (!duration) return;
+      player.seek(Math.min(1, Math.max(0, ratio)) * duration);
     },
-    [audioRef]
+    [player]
   );
 
   return { ...time, seek };

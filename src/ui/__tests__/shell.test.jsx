@@ -11,8 +11,8 @@ const mk = (id) => ({ songId: id, title: `Bài ${id}`, songUrl: "", duration: 12
 
 function fakeContext(overrides = {}) {
   const ctx = {
-    // thẻ audio giả: có addEventListener cho useAudioTime, currentTime ghi được
-    audioRef: { current: Object.assign(new EventTarget(), { currentTime: 50, duration: NaN }) },
+    // bộ phát giả: đủ cho useAudioTime và usePlayerControls
+    player: { kind: "audio", getCurrentTime: () => 50, getDuration: () => 0, seek: jest.fn(), on: () => () => {} },
     isPlayingSong: true,
     playSongList: [mk(1), mk(2), mk(3)],
     songIndexList: 0,
@@ -40,7 +40,7 @@ describe("usePlayerControls", () => {
     const ctx = fakeContext({ playSongList: [mk(1)] });
     const { result } = renderHook(() => usePlayerControls());
     act(() => result.current.next());
-    expect(ctx.audioRef.current.currentTime).toBe(0);
+    expect(ctx.player.seek).toHaveBeenCalledWith(0);
     expect(ctx.toggleIsPlayingSong).toHaveBeenCalledWith(true);
     expect(ctx.changeSongIndex).not.toHaveBeenCalled();
   });

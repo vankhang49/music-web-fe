@@ -7,7 +7,7 @@ import { nextIndex, prevIndex, randomIndex } from "./queue";
  * Logic giữ nguyên như PlayMusicFooter trước đây.
  */
 export function usePlayerControls() {
-  const { playSongList, songIndexList, audioRef, toggleIsPlayingSong, changeSongIndex } = usePlayMusic();
+  const { playSongList, songIndexList, player, toggleIsPlayingSong, changeSongIndex } = usePlayMusic();
   const { random: isRandom, loop: loopSong } = usePlayerSettings();
   const length = playSongList?.length || 0;
 
@@ -18,7 +18,7 @@ export function usePlayerControls() {
 
   // Phát lại bài hiện tại từ đầu (danh sách chỉ có 1 bài).
   const replayCurrentSong = () => {
-    if (audioRef.current) audioRef.current.currentTime = 0;
+    player?.seek(0);
     toggleIsPlayingSong(true);
   };
 
@@ -32,7 +32,7 @@ export function usePlayerControls() {
     changeSongIndex(newIndex);
   };
 
-  // Gọi khi thẻ <audio> phát hết bài.
+  // Gọi khi bộ phát chạy hết bài.
   const onEnded = () => {
     if (length === 0) return;
     // Ngẫu nhiên chỉ có nghĩa khi có >= 2 bài; 1 bài thì theo chế độ lặp như bình thường.

@@ -10,9 +10,9 @@ const KEY = "audioPlayerState";
 const song = { songId: 1, title: "Bài thử", songUrl: "http://localhost/a.mp3", coverImageUrl: null, artists: [{ artistId: 1, artistName: "Nghệ sĩ A" }] };
 
 function fakeContext(overrides = {}) {
-  const audioRef = { current: null };
   const ctx = {
-    audioRef,
+    player: null,
+    registerAdapter: jest.fn(),
     isPlayingSong: false,
     playSongList: [song],
     songIndexList: 0,
@@ -108,7 +108,11 @@ test("AudioEngine loop=1 → audio.loop true", () => {
   const { container } = render(<AudioEngine onEnded={() => {}} />);
   const audios = container.querySelectorAll("audio");
   expect(audios.length).toBe(1);
-  expect(ctx.audioRef.current).toBe(audios[0]);
+  // Bộ phát đăng ký phải điều khiển đúng thẻ <audio> duy nhất này.
+  expect(ctx.registerAdapter).toHaveBeenCalledWith("audio", expect.objectContaining({ kind: "audio" }));
+  const adapter = ctx.registerAdapter.mock.calls[0][1];
+  adapter.seek(12);
+  expect(audios[0].currentTime).toBe(12);
   expect(audios[0].loop).toBe(true);
   expect(audios[0].volume).toBe(0.5);
 });
