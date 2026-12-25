@@ -158,6 +158,13 @@ test("mobile: cuộn màn Đang phát xuống, khung vẫn trùng VideoSlot (ả
   await expect(dialog).toBeVisible();
   const slot = dialog.locator("[data-video-slot]");
   await expect.poll(() => maxDelta(frame, slot)).toBeLessThanOrEqual(2);
+  // Chưa cuộn: bố cục như khi không dính — ảnh bìa cách mép hộp thoại 14px (p-3.5), cách nhãn "Đang phát" 24px (gap-6).
+  const sticky = dialog.locator("[data-sticky-cover]");
+  await expect(sticky).toHaveCount(1);
+  const cover = sticky.locator(":scope > *").first();
+  const [dBox, cBox, pill] = [await dialog.boundingBox(), await cover.boundingBox(), await dialog.getByText("Đang phát", { exact: true }).boundingBox()];
+  expect(Math.abs(cBox.y - dBox.y - 14)).toBeLessThanOrEqual(1);
+  expect(Math.abs(pill.y - (cBox.y + cBox.height) - 24)).toBeLessThanOrEqual(1);
   const scrolled = await dialog.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
     return el.scrollTop;
@@ -170,5 +177,47 @@ test("mobile: cuộn màn Đang phát xuống, khung vẫn trùng VideoSlot (ả
   const inSlot = await frame.boundingBox();
   expect(inSlot.y).toBeGreaterThanOrEqual(0);
   expect(inSlot.height).toBeGreaterThanOrEqual(200);
+  // Đang dính: khối dính sát mép trên hộp thoại, không hở dải nào cho nội dung lộ qua.
+  expect(Math.abs((await sticky.boundingBox()).y - (await dialog.boundingBox()).y)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await cover.boundingBox()).y - dBox.y - 14)).toBeLessThanOrEqual(1);
+  expect(pageErrors.map((e) => e.message)).toEqual([]);
+});
+
+test("điện thoại xoay ngang 667×375: Đang phát cuộn được tới tiêu đề và nút phát, khung YouTube ≥200×200 không bị đè", async ({ page, pageErrors }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "giả lập điện thoại xoay ngang");
+  await page.setViewportSize({ width: 667, height: 375 });
+  const frame = await playFirstYouTube(page);
+  await player(page).getByRole("button", { name: "Mở trình phát" }).click();
+  const dialog = page.getByRole("dialog", { name: "Đang phát" });
+  await expect(dialog).toBeVisible();
+  // Màn thấp: ảnh bìa không dính (nếu dính sẽ che hết phần còn lại của hộp thoại).
+  await expect(dialog.locator("[data-sticky-cover]")).toHaveCount(0);
+
+  // Cuộn để phần tử nằm dưới khung nổi (khung ở góc trên phải), rồi kiểm tra nó thật sự nhận được thao tác.
+  const reachable = async (locator) => {
+    await locator.evaluate((el) => {
+      const scroller = el.closest('[role="dialog"]');
+      const r = el.getBoundingClientRect();
+      scroller.scrollTop += r.top + r.height / 2 - (window.innerHeight - 70);
+    });
+    await expect(locator).toBeInViewport();
+    expect(
+      await locator.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      })
+    ).toBe(true);
+  };
+  await reachable(dialog.getByRole("heading", { name: SONGS[0].title }));
+  const play = dialog.getByRole("button", { name: "Tạm dừng" });
+  await reachable(play);
+  await play.click({ trial: true });
+
+  const box = await frame.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(200);
+  expect(box.height).toBeGreaterThanOrEqual(200);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(375);
+  expect(await onTop(frame)).toBe(true);
   expect(pageErrors.map((e) => e.message)).toEqual([]);
 });

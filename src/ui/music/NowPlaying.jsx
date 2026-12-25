@@ -70,7 +70,9 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
   const song = playSongList?.[songIndexList];
   const [tab, setTab] = useState(defaultTab);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const isSmall = useMediaQuery("(max-width: 767px)");
+  // Ảnh bìa vuông rộng gần bằng màn hình: chỉ cho dính khi màn đủ cao (cao ≥ 5/3 rộng) để còn chỗ
+  // cho tiêu đề, điều khiển và các tab. Màn hẹp mà thấp (điện thoại xoay ngang) thì cuộn bình thường.
+  const stickyCover = useMediaQuery("(max-width: 767px) and (max-aspect-ratio: 3/5)");
   const time = useAudioTime();
   const settings = usePlayerSettings();
   const { prev, next } = usePlayerControls();
@@ -158,10 +160,11 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
       className={cn("bg-bg", isDesktop ? "rounded-[44px] p-[26px]" : "rounded-[32px] p-3.5")}
     >
       <div className={cn("flex gap-6", isDesktop ? "h-full min-h-0 flex-row gap-8" : "flex-col")}>
-        {isSmall ? (
-          // Màn hẹp: ảnh bìa (và ô video) dính ở đầu vùng cuộn để khung YouTube vẫn phủ đúng chỗ
-          // khi cuộn xuống lời bài hát / bình luận. -mt/pt giữ nguyên lề trên của hộp thoại.
-          <div data-sticky-cover="" className="sticky top-0 z-10 -mt-3.5 bg-bg pt-3.5">
+        {stickyCover ? (
+          // Màn hẹp và cao: ảnh bìa (và ô video) dính ở đầu vùng cuộn để khung YouTube vẫn phủ đúng chỗ
+          // khi cuộn xuống lời bài hát / bình luận. Khối lấn lên lề trên 14px của hộp thoại (-mt + pt)
+          // và dính ở mép trên của lề (-top-3.5) nên khi chưa cuộn bố cục y như không có khối này.
+          <div data-sticky-cover="" className="sticky -top-3.5 z-10 -mt-3.5 bg-bg pt-3.5">
             {cover}
           </div>
         ) : (
