@@ -25,6 +25,17 @@ const fitsSlot = (r) =>
   r.bottom <= window.innerHeight + 0.5 &&
   r.right <= window.innerWidth + 0.5;
 
+// Modal của src/ui render hộp thoại aria-modal trong portal gắn vào <body>; portal mở sau nằm sau trong DOM.
+const topmostModal = () => {
+  const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+  return dialogs[dialogs.length - 1] || null;
+};
+// Slot chỉ dùng được khi không có modal nào che nó: hoặc không có modal, hoặc slot nằm trong modal trên cùng.
+const slotUsable = (target) => {
+  const modal = topmostModal();
+  return !modal || modal.contains(target);
+};
+
 // Khung nổi đặt ngay trên trình phát (thanh dưới desktop / viên nổi mobile).
 function floatingBottom() {
   const bar = document.querySelector("[data-player-slot]");
@@ -43,7 +54,7 @@ function useFramePosition(active) {
     const update = () => {
       const r = target?.isConnected ? target.getBoundingClientRect() : null;
       const next =
-        r && fitsSlot(r)
+        r && fitsSlot(r) && slotUsable(target)
           ? { mode: "slot", top: r.top, left: r.left, width: r.width, height: r.height, radius: getComputedStyle(target).borderRadius }
           : { mode: "float", bottom: floatingBottom() };
       setPos((prev) => (Object.keys(next).every((k) => prev[k] === next[k]) && prev.mode === next.mode ? prev : next));
@@ -56,11 +67,15 @@ function useFramePosition(active) {
       const bar = document.querySelector("[data-player-slot]");
       if (bar) ro.observe(bar);
     }
+    // Mở/đóng modal (portal thêm/bớt con của <body>) thì xét lại slot.
+    const mo = typeof MutationObserver === "function" ? new MutationObserver(update) : null;
+    mo?.observe(document.body, { childList: true });
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     return () => {
       cancelAnimationFrame(frame);
       ro?.disconnect();
+      mo?.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
@@ -86,6 +101,9 @@ export function YouTubeFrame({ onEnded }) {
   const hostRef = useRef(null);
   const [wanted, setWanted] = useState(false);
   const [adapter, setAdapter] = useState(null);
+  // Lần nạp API thứ mấy: tăng lên để thử lại sau khi nạp lỗi.
+  const [attempt, setAttempt] = useState(0);
+  const loadFailed = useRef(false);
 
   const latest = useRef({});
   latest.current = { isPlayingSong, toggleIsPlayingSong, onEnded, loop, length: playSongList?.length || 0 };
@@ -101,6 +119,14 @@ export function YouTubeFrame({ onEnded }) {
   useEffect(() => {
     if (isYouTube) setWanted(true);
   }, [isYouTube]);
+
+  // Nạp API lỗi (mạng chập chờn): thử lại khi người dùng chọn bài YouTube khác hoặc bấm phát lại,
+  // không thử liên tục.
+  useEffect(() => {
+    if (!isYouTube || !loadFailed.current) return;
+    loadFailed.current = false;
+    setAttempt((n) => n + 1);
+  }, [isYouTube, videoId, songIndexList, isPlayingSong]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -136,8 +162,10 @@ export function YouTubeFrame({ onEnded }) {
           },
         });
       })
-      // Không nạp được API: PlayMusicContext hết hạn chờ bộ phát sẽ báo lỗi.
-      .catch(() => {});
+      // Không nạp được API: PlayMusicContext hết hạn chờ bộ phát sẽ báo lỗi; lần chọn bài sau thử lại.
+      .catch(() => {
+        if (alive && !created) loadFailed.current = true;
+      });
     return () => {
       alive = false;
       if (created) {
@@ -148,7 +176,7 @@ export function YouTubeFrame({ onEnded }) {
       if (typeof ytPlayer?.destroy === "function") ytPlayer.destroy();
       host.innerHTML = "";
     };
-  }, [wanted, registerAdapter]);
+  }, [wanted, attempt, registerAdapter]);
 
   useEffect(() => {
     if (adapter) adapter.setVolume(volume);

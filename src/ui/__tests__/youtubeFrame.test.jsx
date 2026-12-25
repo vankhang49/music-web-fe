@@ -4,6 +4,11 @@ import { render, screen, act } from "@testing-library/react";
 import { PlayMusicProvider, usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import { AudioEngine, useAudioTime } from "../music/AudioEngine";
 import { usePlayerSettings } from "../music/usePlayerSettings";
+import { VideoSlot } from "../music/VideoSlot";
+
+function VideoSlotHost() {
+  return <VideoSlot className="card-slot" />;
+}
 
 jest.mock("react-toastify", () => ({ toast: { error: jest.fn() } }));
 
@@ -145,6 +150,57 @@ test("chuyển từ YouTube sang audio → dừng YouTube, khung ẩn", async ()
   await act(async () => ctx.changeSongIndex(1));
   expect(yt.pauseVideo).toHaveBeenCalled();
   expect(screen.getByTestId("youtube-frame")).not.toBeVisible();
+});
+
+test("nạp IFrame API lỗi → chọn bài YouTube khác thì nạp lại và phát được", async () => {
+  const fakeYT = window.YT;
+  delete window.YT;
+  const scripts = () => document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]');
+  await setup([yt1, yt2]);
+  expect(scripts()).toHaveLength(1);
+  await act(async () => scripts()[0].onerror());
+  await flush();
+  expect(scripts()).toHaveLength(0);
+  expect(ctx.player).toBeNull();
+
+  await act(async () => ctx.changeSongIndex(1));
+  await flush();
+  expect(scripts()).toHaveLength(1); // thử nạp lại
+  window.YT = fakeYT;
+  await act(async () => window.onYouTubeIframeAPIReady());
+  await flush();
+  const yt = players[0];
+  expect(ctx.player.kind).toBe("youtube");
+  expect(yt.cueVideoById).toHaveBeenCalledWith("BBBBBBBBBBB");
+  expect(yt.playVideo).toHaveBeenCalled();
+  expect(ctx.isPlayingSong).toBe(true);
+  scripts().forEach((el) => el.remove());
+});
+
+test("có modal khác đang mở (slot không nằm trong modal trên cùng) → khung nổi ở góc, không phủ slot", async () => {
+  render(<VideoSlotHost />);
+  await setup([yt1]);
+  const frame = screen.getByTestId("youtube-frame");
+  // jsdom không có layout: giả kích thước slot để slot "vừa".
+  const el = document.querySelector("[data-video-slot]");
+  el.getBoundingClientRect = () => ({ top: 10, left: 10, width: 300, height: 300, right: 310, bottom: 310 });
+  act(() => window.dispatchEvent(new Event("resize")));
+  expect(frame.dataset.mode).toBe("slot");
+
+  const backdrop = document.createElement("div");
+  backdrop.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Tìm kiếm"></div>';
+  await act(async () => {
+    document.body.appendChild(backdrop);
+    await new Promise((r) => setTimeout(r, 0)); // MutationObserver
+  });
+  expect(frame.dataset.mode).toBe("float");
+  expect(frame.style.right).toBe("16px");
+
+  await act(async () => {
+    backdrop.remove();
+    await new Promise((r) => setTimeout(r, 0));
+  });
+  expect(frame.dataset.mode).toBe("slot");
 });
 
 describe("useAudioTime", () => {

@@ -118,3 +118,57 @@ test("YouTube báo onError(150) → toast 'Không phát được bài này', nú
   await expect(player(page).getByRole("button", { name: "Phát", exact: true })).toBeVisible();
   expect(pageErrors.map((e) => e.message)).toEqual([]);
 });
+
+const maxDelta = async (frame, slot) => {
+  const [a, b] = [await frame.boundingBox(), await slot.boundingBox()];
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+};
+
+test("modal khác (Tìm kiếm) mở khi khung đang phủ thẻ phát ở trang chủ → khung về góc nổi, không phủ thẻ", async ({ page, pageErrors }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "thẻ phát ở cột phải chỉ có từ 1280px");
+  const frame = await playFirstYouTube(page);
+  await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Trang chủ" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const cardSlot = page.locator('[data-variant="card"] [data-video-slot]');
+  await expect(cardSlot).toBeVisible();
+  await expect.poll(() => maxDelta(frame, cardSlot)).toBeLessThanOrEqual(2);
+
+  await page.getByRole("searchbox", { name: "Tìm kiếm" }).click();
+  const search = page.getByRole("dialog", { name: "Tìm kiếm" });
+  await expect(search).toBeVisible();
+  await expect.poll(async () => Math.round((await frame.boundingBox()).width)).toBe(224);
+  const box = await frame.boundingBox();
+  const vp = page.viewportSize();
+  expect(Math.round(vp.width - (box.x + box.width))).toBe(16);
+  expect(box.y + box.height / 2).toBeGreaterThanOrEqual(vp.height / 2);
+  expect(overlaps(box, await cardSlot.boundingBox())).toBe(false);
+  expect(await onTop(frame)).toBe(true);
+
+  await page.keyboard.press("Escape");
+  await expect(search).toBeHidden();
+  await expect.poll(() => maxDelta(frame, cardSlot)).toBeLessThanOrEqual(2);
+  expect(pageErrors.map((e) => e.message)).toEqual([]);
+});
+
+test("mobile: cuộn màn Đang phát xuống, khung vẫn trùng VideoSlot (ảnh bìa dính đầu)", async ({ page, pageErrors }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "chỉ màn hẹp < 768px");
+  const frame = await playFirstYouTube(page);
+  await player(page).getByRole("button", { name: "Mở trình phát" }).click();
+  const dialog = page.getByRole("dialog", { name: "Đang phát" });
+  await expect(dialog).toBeVisible();
+  const slot = dialog.locator("[data-video-slot]");
+  await expect.poll(() => maxDelta(frame, slot)).toBeLessThanOrEqual(2);
+  const scrolled = await dialog.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(0); // thật sự có cuộn
+  await expect(dialog.getByRole("tabpanel")).toBeInViewport();
+  await expect.poll(() => maxDelta(frame, slot)).toBeLessThanOrEqual(2);
+  expect(await frame.getAttribute("data-mode")).toBe("slot");
+  expect(await onTop(frame)).toBe(true);
+  const inSlot = await frame.boundingBox();
+  expect(inSlot.y).toBeGreaterThanOrEqual(0);
+  expect(inSlot.height).toBeGreaterThanOrEqual(200);
+  expect(pageErrors.map((e) => e.message)).toEqual([]);
+});

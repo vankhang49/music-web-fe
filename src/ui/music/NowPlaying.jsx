@@ -70,6 +70,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
   const song = playSongList?.[songIndexList];
   const [tab, setTab] = useState(defaultTab);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const isSmall = useMediaQuery("(max-width: 767px)");
   const time = useAudioTime();
   const settings = usePlayerSettings();
   const { prev, next } = usePlayerControls();
@@ -109,6 +110,42 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
     tabRefs.current[nextTab.id]?.focus();
   };
 
+  const cover = (
+    <CutFrame
+      src={song.coverImageUrl}
+      alt={song.title}
+      className={cn("flex-none", isDesktop ? "h-full w-[42%] max-w-[600px]" : "aspect-square w-full rounded-[32px]")}
+      corners={{
+        tl: {
+          ...tl,
+          children: (
+            <div className="pl-1 pt-1">
+              <Button variant="outline" size="sm" onClick={onClose} className="border-[1.5px] border-ink" icon={<IoChevronDown size={15} aria-hidden="true" />}>
+                Thu nhỏ
+              </Button>
+            </div>
+          ),
+        },
+        br: {
+          ...br,
+          children: (
+            <div style={{ padding: isDesktop ? "30px 0 0 30px" : "16px 0 0 16px" }}>
+              <IconButton variant="accent" size={playSize} label={isPlayingSong ? "Tạm dừng" : "Phát"} onClick={togglePlay} style={accShadow}>
+                {isPlayingSong ? (
+                  <IoPause size={playSize * 0.42} aria-hidden="true" />
+                ) : (
+                  <IoPlay size={playSize * 0.42} style={{ marginLeft: playSize * 0.05 }} aria-hidden="true" />
+                )}
+              </IconButton>
+            </div>
+          ),
+        },
+      }}
+    >
+      <VideoSlot style={{ position: "absolute", ...slotStyle }} />
+    </CutFrame>
+  );
+
   const content =
     tab === "artists" ? <ArtistList artists={artists} onNavigate={onClose} /> : panels[tab] || null;
 
@@ -121,39 +158,15 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
       className={cn("bg-bg", isDesktop ? "rounded-[44px] p-[26px]" : "rounded-[32px] p-3.5")}
     >
       <div className={cn("flex gap-6", isDesktop ? "h-full min-h-0 flex-row gap-8" : "flex-col")}>
-        <CutFrame
-          src={song.coverImageUrl}
-          alt={song.title}
-          className={cn("flex-none", isDesktop ? "h-full w-[42%] max-w-[600px]" : "aspect-square w-full rounded-[32px]")}
-          corners={{
-            tl: {
-              ...tl,
-              children: (
-                <div className="pl-1 pt-1">
-                  <Button variant="outline" size="sm" onClick={onClose} className="border-[1.5px] border-ink" icon={<IoChevronDown size={15} aria-hidden="true" />}>
-                    Thu nhỏ
-                  </Button>
-                </div>
-              ),
-            },
-            br: {
-              ...br,
-              children: (
-                <div style={{ padding: isDesktop ? "30px 0 0 30px" : "16px 0 0 16px" }}>
-                  <IconButton variant="accent" size={playSize} label={isPlayingSong ? "Tạm dừng" : "Phát"} onClick={togglePlay} style={accShadow}>
-                    {isPlayingSong ? (
-                      <IoPause size={playSize * 0.42} aria-hidden="true" />
-                    ) : (
-                      <IoPlay size={playSize * 0.42} style={{ marginLeft: playSize * 0.05 }} aria-hidden="true" />
-                    )}
-                  </IconButton>
-                </div>
-              ),
-            },
-          }}
-        >
-          <VideoSlot style={{ position: "absolute", ...slotStyle }} />
-        </CutFrame>
+        {isSmall ? (
+          // Màn hẹp: ảnh bìa (và ô video) dính ở đầu vùng cuộn để khung YouTube vẫn phủ đúng chỗ
+          // khi cuộn xuống lời bài hát / bình luận. -mt/pt giữ nguyên lề trên của hộp thoại.
+          <div data-sticky-cover="" className="sticky top-0 z-10 -mt-3.5 bg-bg pt-3.5">
+            {cover}
+          </div>
+        ) : (
+          cover
+        )}
 
         <div className={cn("flex min-w-0 flex-1 flex-col", isDesktop && "min-h-0 pr-2 pt-2")}>
           <div className="flex items-center gap-2">
