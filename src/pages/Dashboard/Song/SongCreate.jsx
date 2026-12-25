@@ -54,7 +54,7 @@ function SongForm() {
     const previewRequest = useRef(0);
     const isEdit = id !== undefined;
     const isYouTube = isEdit ? song.source === "YOUTUBE" : true;
-    const {register, handleSubmit, formState: {errors}, setValue, control} = useForm({
+    const {register, handleSubmit, formState: {errors, isSubmitting}, setValue, control} = useForm({
 
     });
 
@@ -343,7 +343,7 @@ function SongForm() {
                     </FormGrid>
                     {saveError && <FieldError className="mt-6 text-sm">{saveError}</FieldError>}
                     <div className="mt-8">
-                        <Button type="submit" size="lg" icon={<IoMdAdd aria-hidden="true" />}>Lưu</Button>
+                        <Button type="submit" size="lg" disabled={isSubmitting} icon={<IoMdAdd aria-hidden="true" />}>Lưu</Button>
                     </div>
                 </form>
                 )}

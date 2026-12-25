@@ -39,7 +39,8 @@ async function mockApi(page, baseURL, { preview = { status: 200, body: PREVIEW }
     }
     if (url.pathname.endsWith("/api/auth/songs") && req.method() === "POST") {
       calls.creates.push({ url, body: req.postDataJSON() });
-      return reply(create.status, create.body);
+      // `delay` giả lập BE chậm vì phải gọi YouTube.
+      return new Promise((done) => setTimeout(done, create.delay || 0)).then(() => reply(create.status, create.body));
     }
     if (url.pathname.endsWith("/api/auth/songs")) return reply(200, { content: SONGS, totalPages: 1 });
     if (req.method() === "PUT") {
@@ -119,6 +120,19 @@ test.describe("bài hát (quản trị)", () => {
     await previewLink(page);
     await save(page);
     await expect(page.getByRole("alert").filter({ hasText: "Bài này đã có trong hệ thống" })).toBeVisible();
+  });
+
+  test("bấm đúp Lưu khi máy chủ chậm chỉ gửi một lần", async ({ page, baseURL }) => {
+    const calls = await mockApi(page, baseURL, { create: { status: 200, body: {}, delay: 1500 } });
+    await page.goto("/dashboard/song-create");
+    await previewLink(page);
+    await expect(page.getByTestId("youtube-preview")).toBeVisible();
+    const button = page.getByRole("button", { name: "Lưu" });
+    await button.dblclick();
+    await expect(page.getByText("Thêm mới bài hát thành công!").first()).toBeVisible();
+    expect(calls.creates.length).toBe(1);
+    // Xong request thì lưu lại được.
+    await expect(button).toBeEnabled();
   });
 
   test("video đã nhập: báo 'Bài này đã có' kèm link sửa", async ({ page, baseURL }) => {
