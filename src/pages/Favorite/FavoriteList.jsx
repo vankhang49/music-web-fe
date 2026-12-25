@@ -50,7 +50,7 @@ export function FavoriteList() {
                         {favoriteArtists.map((artist, index) => (
                             <Link key={artist.artistId ?? index} to={`/artists/${encodeURIComponent(artist.artistName)}`}
                                   className="flex w-28 shrink-0 flex-col items-center gap-2 text-ink no-underline">
-                                <Avatar src={artist.avatar} alt={artist.artistName} size={96}/>
+                                <Avatar src={artist.avatar} name={artist.artistName} alt={artist.artistName} size={96}/>
                                 <span className="max-w-full truncate text-sm font-bold">{artist.artistName}</span>
                             </Link>
                         ))}

@@ -4,6 +4,7 @@ import {IoPlay} from "react-icons/io5";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import * as albumService from "../../core/services/AlbumService";
 import SongCard from "../../components/SongCard/SongCard";
+import {albumCoverOf} from "../../utils/albumCover";
 import {Avatar, Button, Card, CutFrame, Heading, Pill, Text} from "../../ui";
 
 // API trả {} (lỗi) hoặc [] (không có) khi không tìm thấy; chỉ coi là album khi có id hoặc tên.
@@ -58,7 +59,7 @@ export function Album() {
         <div className="flex flex-col gap-10 px-4 pb-6 md:px-0">
             <div className="grid grid-cols-1 gap-6 md:grid-cols-[320px_minmax(0,1fr)]">
                 <div className="flex flex-col gap-4">
-                    <CutFrame src={album.coverImageUrl} alt={album.title || ""} className="aspect-square w-full rounded-[36px]"/>
+                    <CutFrame src={albumCoverOf(album)} alt={album.title || ""} className="aspect-square w-full rounded-[36px]"/>
                     <Card className="rounded-[30px]">
                         <Pill variant="soft" size="sm">ALBUM</Pill>
                         <h1 className="m-0 mt-2 text-2xl font-black text-ink">{album.title}</h1>
@@ -90,7 +91,7 @@ export function Album() {
                         {album.artists.map((artist, index) => (
                             <Link key={artist.artistId ?? index} to={`/artists/${encodeURIComponent(artist.artistName)}`}
                                   className="flex flex-col items-center gap-3 rounded-card bg-card p-4 text-ink no-underline">
-                                <Avatar src={artist.avatar} alt={artist.artistName} size={96}/>
+                                <Avatar src={artist.avatar} name={artist.artistName} alt={artist.artistName} size={96}/>
                                 <span className="max-w-full truncate font-bold">{artist.artistName}</span>
                             </Link>
                         ))}

@@ -119,6 +119,17 @@ describe("Rail", () => {
   });
 });
 
+test("Rail: đã đăng nhập mà không có ảnh → chữ cái đầu trong nút Tài khoản", () => {
+  render(
+    <MemoryRouter>
+      <ThemeProvider>
+        <Rail userName="Nguyễn Văn An" onOpenAccount={() => {}} onOpenTheme={() => {}} />
+      </ThemeProvider>
+    </MemoryRouter>
+  );
+  expect(screen.getByRole("button", { name: "Tài khoản" }).textContent).toBe("NA");
+});
+
 test("MobileTabBar: 3 liên kết + nút Tài khoản, mục hiện tại aria-current", () => {
   const onOpenAccount = jest.fn();
   render(

@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { Button, IconButton, Show, CoverImage, Glass, Num, Card } from "../index";
+import { Button, IconButton, Show, Avatar, CoverImage, Glass, Num, Card } from "../index";
 
 test("Button accent dùng bg-acc và text-on-acc", () => {
   render(<Button>Phát</Button>);
@@ -41,4 +41,22 @@ test("Num xl dùng cỡ 118px", () => {
 test("Card dùng bg-card rounded-card", () => {
   render(<Card data-testid="c" />);
   expect(screen.getByTestId("c").className).toMatch(/bg-card.*rounded-card|rounded-card.*bg-card/);
+});
+test("Avatar không có src → chữ cái đầu trên nền acc, aria-label là tên", () => {
+  render(<Avatar name="Nguyễn Văn An" />);
+  const a = screen.getByRole("img", { name: "Nguyễn Văn An" });
+  expect(a.textContent).toBe("NA");
+  expect(a.className).toMatch(/bg-acc/);
+  expect(a.className).toMatch(/text-on-acc/);
+});
+test("Avatar ảnh lỗi → chữ cái đầu; đổi src thì thử tải lại", () => {
+  const { rerender } = render(<Avatar src="x.jpg" alt="" name="admin" />);
+  fireEvent.error(document.querySelector("img"));
+  expect(screen.getByRole("img", { name: "admin" }).textContent).toBe("A");
+  rerender(<Avatar src="y.jpg" alt="" name="admin" />);
+  expect(document.querySelector("img").getAttribute("src")).toBe("y.jpg");
+});
+test("Avatar không có name → dấu ?, aria-label lấy từ alt", () => {
+  render(<Avatar alt="Ảnh xem trước" />);
+  expect(screen.getByRole("img", { name: "Ảnh xem trước" }).textContent).toBe("?");
 });

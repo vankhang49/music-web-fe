@@ -16,14 +16,13 @@ const MATCH = {
     albums: {match: ['/dashboard/albums', '/dashboard/album-create', '/dashboard/album-update/:id']},
 };
 
-const DEFAULT_AVATAR = 'https://img.icons8.com/nolan/64/1A6DFF/C822FF/user-default.png';
-
 function LayoutDashboard() {
     const [openMenu, setOpenMenu] = useState(false);
     const [openAccount, setOpenAccount] = useState(false);
     const [openTheme, setOpenTheme] = useState(false);
     const user = readUser();
-    const avatar = (user && user.avatar) || DEFAULT_AVATAR;
+    const avatar = user?.avatar;
+    const userName = user?.fullName || '';
 
     const {pathname} = useLocation();
     const {access, retry} = useAdminAccessState();
@@ -54,13 +53,14 @@ function LayoutDashboard() {
         <DashboardShell
             items={items}
             avatar={avatar}
+            userName={userName}
             onOpenAccount={() => setOpenAccount(true)}
             onOpenTheme={() => setOpenTheme(true)}
             onOpenMenu={() => setOpenMenu(true)}
         >
             <Outlet/>
             <ModalMenuHeader isOpen={openAccount} onClose={() => setOpenAccount(false)} avatar={avatar}
-                             fullName={(user && user.fullName) || ''}/>
+                             fullName={userName}/>
             <ModalSelectTheme isOpen={openTheme} onClose={() => setOpenTheme(false)}/>
             <SidebarDashboardMobile isOpen={openMenu} onClose={() => setOpenMenu(false)} items={items}/>
         </DashboardShell>

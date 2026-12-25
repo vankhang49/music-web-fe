@@ -133,6 +133,7 @@ function LayoutHome() {
                 aside={isHome && currentSong ? <HomeAside onOpenNowPlaying={() => openNowPlaying("lyrics")}/> : null}
                 backdropSrc={currentSong?.coverImageUrl || defaultBackdrop}
                 avatar={user?.avatar}
+                userName={user?.fullName}
                 isAdmin={isAdmin}
                 accountActive={openModalAvatar}
                 notificationCount={numberNotification}

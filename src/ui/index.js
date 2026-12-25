@@ -16,6 +16,7 @@ export { BREAKPOINTS, useBreakpoint, useMediaQuery } from "./hooks/useBreakpoint
 export { useElementRect } from "./hooks/useElementRect";
 export { SongRow, formatDuration } from "./music/SongRow";
 export { MediaCard } from "./music/MediaCard";
+export { PlaylistCover } from "./music/PlaylistCover";
 export { ProgressBar } from "./music/ProgressBar";
 export { Slider } from "./music/Slider";
 export { usePlayerSettings } from "./music/usePlayerSettings";

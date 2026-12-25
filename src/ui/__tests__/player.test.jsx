@@ -1,7 +1,9 @@
 import React from "react";
+import "@testing-library/jest-dom";
 import { render, screen, fireEvent, act, renderHook } from "@testing-library/react";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
-import { usePlayerSettings, AudioEngine, MiniPlayer } from "../index";
+import { MemoryRouter } from "react-router-dom";
+import { usePlayerSettings, AudioEngine, MiniPlayer, NowPlaying } from "../index";
 
 // PlayMusicContext giả: chỉ thay usePlayMusic, không đụng code thật của context.
 jest.mock("../../core/contexts/PlayMusicContext", () => ({ usePlayMusic: jest.fn() }));
@@ -140,4 +142,41 @@ test("AudioEngine: AbortError (đổi bài nhanh) → không dừng context", as
   render(<AudioEngine onEnded={() => {}} />);
   await flush();
   expect(ctx.toggleIsPlayingSong).not.toHaveBeenCalled();
+});
+
+const renderNowPlaying = (extra) => {
+  fakeContext({ playSongList: [{ ...song, ...extra }] });
+  render(
+    <MemoryRouter>
+      <NowPlaying open onClose={() => {}} />
+    </MemoryRouter>
+  );
+};
+
+test("NowPlaying bài Jamendo: dòng nguồn với link Giấy phép", () => {
+  renderNowPlaying({ source: "JAMENDO", externalId: "123", licenseUrl: "https://creativecommons.org/licenses/by/3.0/" });
+  const link = screen.getByRole("link", { name: "Giấy phép" });
+  expect(link).toHaveAttribute("href", "https://creativecommons.org/licenses/by/3.0/");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  expect(link.parentElement.textContent).toBe("Nguồn: Jamendo · Giấy phép");
+});
+
+test.each([[null], [""], ["javascript:alert(1)"], ["//x.test/l"]])("NowPlaying bài Jamendo, licenseUrl %j → chỉ có Nguồn: Jamendo", (licenseUrl) => {
+  renderNowPlaying({ source: "JAMENDO", externalId: "123", licenseUrl });
+  expect(screen.getByText("Nguồn: Jamendo")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Giấy phép" })).toBeNull();
+});
+
+test("NowPlaying bài YouTube: link Xem trên YouTube", () => {
+  renderNowPlaying({ source: "YOUTUBE", externalId: "dQw4w9WgXcQ", songUrl: null });
+  const link = screen.getByRole("link", { name: "Xem trên YouTube" });
+  expect(link).toHaveAttribute("href", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+test.each([[{ source: "YOUTUBE", externalId: null }], [{ source: null }]])("NowPlaying %j → không có dòng nguồn", (extra) => {
+  renderNowPlaying(extra);
+  expect(screen.queryByText(/Nguồn:|YouTube/)).toBeNull();
 });

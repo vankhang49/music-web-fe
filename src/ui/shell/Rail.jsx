@@ -15,7 +15,7 @@ const railItem = "flex h-11 w-11 items-center justify-center rounded-full text-m
  * Rail dọc bên trái (desktop, từ 1024px).
  * Trên: logo + 5 mục điều hướng. Dưới: sáng/tối, chủ đề, mục khác, quản trị (admin), avatar.
  */
-export function Rail({ items = railNavItems, onOpenAccount, onOpenTheme, onOpenMenu, avatar, isAdmin = false, className }) {
+export function Rail({ items = railNavItems, onOpenAccount, onOpenTheme, onOpenMenu, avatar, userName, isAdmin = false, className }) {
   const { pathname } = useLocation();
   return (
     <div className={cn("flex w-[76px] flex-none flex-col items-center gap-4", className)}>
@@ -55,16 +55,16 @@ export function Rail({ items = railNavItems, onOpenAccount, onOpenTheme, onOpenM
           </IconButton>
         )}
       </div>
-      <AccountButton avatar={avatar} onClick={onOpenAccount} size={52} />
+      <AccountButton avatar={avatar} userName={userName} onClick={onOpenAccount} size={52} />
     </div>
   );
 }
 
-/** Nút tài khoản: ảnh đại diện nếu có, không thì biểu tượng người. */
-export function AccountButton({ avatar, onClick, size = 52, className }) {
+/** Nút tài khoản: ảnh đại diện hoặc chữ cái đầu khi biết người dùng; chưa đăng nhập thì biểu tượng người. */
+export function AccountButton({ avatar, userName, onClick, size = 52, className }) {
   return (
     <IconButton label="Tài khoản" title="Tài khoản" size={size} onClick={onClick} className={cn("overflow-hidden text-muted", className)}>
-      {avatar ? <Avatar src={avatar} size={size} /> : <IoPerson size={size * 0.42} aria-hidden="true" />}
+      {avatar || userName ? <Avatar src={avatar} name={userName} size={size} /> : <IoPerson size={size * 0.42} aria-hidden="true" />}
     </IconButton>
   );
 }

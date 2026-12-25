@@ -5,6 +5,7 @@ import * as songService from "../../core/services/SongService";
 import * as albumService from "../../core/services/AlbumService";
 import SongCard from "../../components/SongCard/SongCard";
 import {Heading, MediaCard, Pill} from "../../ui";
+import {albumCoverOf} from "../../utils/albumCover";
 
 const NATIONALS = [["", "Tất cả"], ["Việt Nam", "Việt Nam"], ["Âu Mỹ", "Âu Mỹ"], ["Hàn Quốc", "Hàn Quốc"]];
 
@@ -79,7 +80,7 @@ export default function NewRelease() {
             ) : (
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
                     {releaseAlbums.map((album, index) => (
-                        <MediaCard key={album.albumId ?? index} image={album.coverImageUrl} title={album.title}
+                        <MediaCard key={album.albumId ?? index} image={albumCoverOf(album)} title={album.title}
                                    subtitle={[album.artists?.map((a) => a.artistName).join(", "), timeCalculate(album.dateCreate)].filter(Boolean).join(" · ")}
                                    to={`/albums/${album.albumId}`} onPlay={album.songs?.length ? () => playAlbum(album) : undefined}/>
                     ))}

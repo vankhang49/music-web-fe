@@ -24,7 +24,7 @@ const railItem = "flex h-11 w-11 items-center justify-center rounded-full text-m
  * mục điều hướng và người dùng được truyền qua props.
  * `items`: [{ id, label, link, icon, match?, exact? }].
  */
-export function DashboardShell({ children, items = [], avatar, onOpenAccount, onOpenTheme, onOpenMenu, className }) {
+export function DashboardShell({ children, items = [], avatar, userName, onOpenAccount, onOpenTheme, onOpenMenu, className }) {
   const { pathname } = useLocation();
   const isDesktop = useMediaQuery(DASHBOARD_DESKTOP_QUERY);
 
@@ -60,7 +60,7 @@ export function DashboardShell({ children, items = [], avatar, onOpenAccount, on
             )}
           </div>
           <IconButton label="Tài khoản" title="Tài khoản" size={52} onClick={onOpenAccount} className="overflow-hidden">
-            <Avatar src={avatar} size={52} />
+            <Avatar src={avatar} name={userName} size={52} />
           </IconButton>
         </aside>
       ) : (
@@ -72,7 +72,7 @@ export function DashboardShell({ children, items = [], avatar, onOpenAccount, on
           <div className="flex-1" />
           <ModeToggle size={44} />
           <IconButton label="Tài khoản" size={44} onClick={onOpenAccount} className="overflow-hidden">
-            <Avatar src={avatar} size={44} />
+            <Avatar src={avatar} name={userName} size={44} />
           </IconButton>
         </header>
       )}

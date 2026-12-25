@@ -13,7 +13,7 @@ export const ModalMenuHeader = ({isOpen, onClose, avatar, fullName}) => {
     return (
         <Modal open={isOpen} onClose={onClose} title="Tài khoản" className="max-w-sm">
             <div className="flex items-center gap-3">
-                <Avatar src={avatar} size={50} alt=""/>
+                <Avatar src={avatar} name={fullName} size={50} alt=""/>
                 <h4 className="m-0 text-base font-bold text-ink">{fullName}</h4>
             </div>
             <Button variant="soft" className="mt-6 w-full" icon={<CiLogout size={22}/>} onClick={handleLogout}>

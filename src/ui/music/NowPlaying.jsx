@@ -12,6 +12,7 @@ import {
 } from "react-icons/io5";
 import { MdRepeat, MdRepeatOne, MdShuffle } from "react-icons/md";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
+import { sourceKindOf } from "../../core/player/adapters";
 import { cn } from "../cn";
 import { CutFrame } from "../CutFrame";
 import { useMediaQuery } from "../hooks/useBreakpoint";
@@ -58,6 +59,32 @@ function ArtistList({ artists, onNavigate }) {
       ))}
     </ul>
   );
+}
+
+const sourceLink = "font-bold text-ink underline";
+
+/** Ghi nguồn và giấy phép của bài hát; chỉ dựng liên kết khi có địa chỉ dùng được. */
+function Attribution({ song }) {
+  let content = null;
+  if (song.source === "JAMENDO") {
+    content = /^https?:\/\//i.test(song.licenseUrl || "") ? (
+      <>
+        Nguồn: Jamendo ·{" "}
+        <a href={song.licenseUrl} target="_blank" rel="noopener noreferrer" className={sourceLink}>
+          Giấy phép
+        </a>
+      </>
+    ) : (
+      "Nguồn: Jamendo"
+    );
+  } else if (sourceKindOf(song) === "youtube" && song.externalId) {
+    content = (
+      <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(song.externalId)}`} target="_blank" rel="noopener noreferrer" className={sourceLink}>
+        Xem trên YouTube
+      </a>
+    );
+  }
+  return content && <p className="m-0 mt-2 text-xs text-muted">{content}</p>;
 }
 
 /**
@@ -184,6 +211,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
           {artists.length > 0 && (
             <p className="m-0 mt-3 truncate text-base font-bold text-muted">{artists.map((a) => a.artistName).join(", ")}</p>
           )}
+          <Attribution song={song} />
 
           <div className={cn("flex items-end gap-4", isDesktop ? "mt-8" : "mt-5")}>
             <Num size="lg" style={isDesktop ? undefined : { fontSize: 44 }} className="text-ink">

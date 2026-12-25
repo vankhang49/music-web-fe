@@ -27,7 +27,7 @@ export function CommentBody({comment, userEmotion, timeAgo, handlers, reply = fa
     return (
         <div className="flex items-start gap-3">
             {reply && <BsArrowReturnRight className="mt-2 shrink-0 text-muted" aria-hidden="true"/>}
-            <Avatar size={reply ? 30 : 40} src={comment.user?.avatar} alt="" className="shrink-0"/>
+            <Avatar size={reply ? 30 : 40} src={comment.user?.avatar} name={comment.user?.fullName} alt="" className="shrink-0"/>
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-2">
                     <span className={cn("font-bold text-ink", reply ? "text-xs" : "text-sm")}>{comment.user?.fullName}</span>

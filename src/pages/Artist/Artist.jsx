@@ -2,6 +2,7 @@ import React, {useEffect, useState} from "react";
 import {Link, useParams} from "react-router-dom";
 import * as artistService from "../../core/services/ArtistService";
 import SongCard from "../../components/SongCard/SongCard";
+import {albumCoverOf} from "../../utils/albumCover";
 import {totalListens} from "../../utils/listens";
 import {htmlToText} from "../../utils/richText";
 import {Card, CutFrame, Glass, Grid, Heading, MediaCard, Num, Pill, Text} from "../../ui";
@@ -95,7 +96,7 @@ export function Artist() {
                     <Heading level={2} className="m-0 mb-4">Album</Heading>
                     <Grid className="grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
                         {albums.map((album, index) => (
-                            <MediaCard key={album.albumId ?? index} image={album.coverImageUrl} title={album.title}
+                            <MediaCard key={album.albumId ?? index} image={albumCoverOf(album)} title={album.title}
                                        subtitle={album.provide} to={`/albums/${album.albumId}`}/>
                         ))}
                     </Grid>
