@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CiEdit } from "react-icons/ci";
-import { Card, Container, IconButton, Pagination, SearchInput, Table } from "../../../ui";
+import { Card, Container, IconButton, Pagination, SearchInput, Select, Table } from "../../../ui";
 import { PageHeader, RowActions } from "../DashboardParts";
 import * as songService from "../../../core/services/SongService";
+import {sourceLabel} from "../../../utils/sourceLabel";
 import {useForm} from "react-hook-form";
 
 function SongList() {
@@ -13,6 +14,7 @@ function SongList() {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(null);
     const [contentSearch, setContentSearch] = useState("");
+    const [sourceFilter, setSourceFilter] = useState("");
     const {register, handleSubmit, formState: {errors}, setValue, control} = useForm({
 
     });
@@ -57,9 +59,14 @@ function SongList() {
             render: (row) => row.artists.map(artist => artist.artistName).join(", "),
         },
         {
+            key: 'source',
+            title: 'Nguồn',
+            render: (row) => sourceLabel(row.source),
+        },
+        {
             key: 'audio',
             title: 'Audio',
-            render: (row) => <audio src={row.songUrl} autoPlay={false} controls={true} />,
+            render: (row) => row.songUrl ? <audio src={row.songUrl} autoPlay={false} controls={true} /> : "—",
         },
         {
             key: 'action',
@@ -75,14 +82,26 @@ function SongList() {
         },
     ];
 
+    // Lọc ngay trên FE, trong trang đang xem.
+    const visibleSongs = sourceFilter ? songs?.filter((song) => song.source === sourceFilter) : songs;
+
     return (
         <Container>
             <PageHeader title="Danh sách bài hát" actionLabel="Thêm mới" onAction={() => navigate("/dashboard/song-create")} />
             <Card className="flex flex-col gap-5">
-                <form onSubmit={handleSubmit(onSubmit)} role="search" className="max-w-[400px]">
-                    <SearchInput wrapperClassName="bg-soft" aria-label="Tìm kiếm bài hát" placeholder="Tìm kiếm bài hát ..." {...register("contentSearch")} />
-                </form>
-                <Table columns={columns} data={songs} rowKey="songId" />
+                <div className="flex flex-wrap items-center gap-3">
+                    <form onSubmit={handleSubmit(onSubmit)} role="search" className="w-full max-w-[400px]">
+                        <SearchInput wrapperClassName="bg-soft" aria-label="Tìm kiếm bài hát" placeholder="Tìm kiếm bài hát ..." {...register("contentSearch")} />
+                    </form>
+                    <div className="w-[200px]">
+                        <Select wrapperClassName="bg-soft" aria-label="Lọc theo nguồn" value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+                            <option value="">Tất cả nguồn</option>
+                            <option value="YOUTUBE">YouTube</option>
+                            <option value="JAMENDO">Jamendo</option>
+                        </Select>
+                    </div>
+                </div>
+                <Table columns={columns} data={visibleSongs} rowKey="songId" />
                 <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
             </Card>
         </Container>

@@ -349,7 +349,7 @@ test.describe("trang quản trị", () => {
       "access-control-allow-headers": "*",
       "access-control-allow-methods": "*",
     };
-    await page.route("**/api/auth/songs", (route) =>
+    await page.route(/\/api\/auth\/songs(\?|$)/, (route) =>
       route.request().method() === "OPTIONS"
         ? route.fulfill({ status: 204, headers: cors })
         : route.fulfill({
@@ -781,14 +781,14 @@ test("tạo bài hát gửi kèm header Bearer", async ({ page, baseURL }, testI
     "access-control-allow-headers": "*",
     "access-control-allow-methods": "*",
   };
-  await page.route("**/api/auth/songs", (route) =>
+  await page.route(/\/api\/auth\/songs(\?|$)/, (route) =>
     route.request().method() === "OPTIONS"
       ? route.fulfill({ status: 204, headers: cors })
       : route.fulfill({ status: 400, contentType: "application/json", headers: cors, body: JSON.stringify({ errorMessage: { title: "x" } }) })
   );
   await page.goto("/dashboard/song-create");
   const [req] = await Promise.all([
-    page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/auth/songs")),
+    page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname.endsWith("/api/auth/songs")),
     page.getByRole("button", { name: /thêm mới|lưu/i }).click(),
   ]);
   expect(req.headers()["authorization"]).toBe("Bearer");

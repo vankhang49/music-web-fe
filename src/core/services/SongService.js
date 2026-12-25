@@ -125,9 +125,9 @@ export const getSongById = async (songId) => {
     }
 }
 
-export const saveSong= async (song) => {
+export const createSong = async (song, {channelAsArtist = false} = {}) => {
     try {
-        const temp = await axiosClient.post(`songs`, song);
+        const temp = await axiosClient.post(`songs`, song, {params: {channelAsArtist}});
         console.log(temp.data)
         return temp.data;
     } catch (e) {
