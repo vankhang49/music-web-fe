@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import { usePlayerSettings } from "./usePlayerSettings";
 import { createAudioAdapter, sourceKindOf } from "../../core/player/adapters";
+import { YouTubeFrame } from "./YouTubeFrame";
 
 // onBlocked được gọi khi play() bị từ chối thật (autoplay bị chặn, nguồn hỏng...).
 // AbortError (play bị ngắt vì đổi bài nhanh) thì bỏ qua: bài mới sẽ tự phát.
@@ -19,6 +20,7 @@ const safePlay = (audio, onBlocked) => {
 /**
  * Thẻ <audio> duy nhất của ứng dụng. Luôn mount; đăng ký bộ phát "audio" cho PlayMusicContext
  * để toggleIsPlayingSong() gọi play()/pause() trên đúng phần tử.
+ * Kèm khung YouTube duy nhất (YouTubeFrame) cho các bài nguồn YouTube.
  */
 export function AudioEngine({ onEnded, onTime }) {
   const { registerAdapter, isPlayingSong, playSongList, songIndexList, toggleIsPlayingSong } = usePlayMusic();
@@ -78,15 +80,18 @@ export function AudioEngine({ onEnded, onTime }) {
   };
 
   return (
-    <audio
-      ref={audioRef}
-      src={src}
-      preload="metadata"
-      onEnded={handleEnded}
-      onTimeUpdate={handleTime}
-      onLoadedMetadata={handleTime}
-      style={{ display: "none" }}
-    />
+    <>
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onEnded={handleEnded}
+        onTimeUpdate={handleTime}
+        onLoadedMetadata={handleTime}
+        style={{ display: "none" }}
+      />
+      <YouTubeFrame onEnded={onEnded} />
+    </>
   );
 }
 

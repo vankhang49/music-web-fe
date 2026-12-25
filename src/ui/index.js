@@ -20,6 +20,8 @@ export { ProgressBar } from "./music/ProgressBar";
 export { Slider } from "./music/Slider";
 export { usePlayerSettings } from "./music/usePlayerSettings";
 export { AudioEngine, useAudioTime } from "./music/AudioEngine";
+export { YouTubeFrame } from "./music/YouTubeFrame";
+export { VideoSlot, useVideoSlotTarget } from "./music/VideoSlot";
 export { MiniPlayer } from "./music/MiniPlayer";
 export { nextIndex, prevIndex, randomIndex } from "./music/queue";
 export { usePlayerControls } from "./music/usePlayerControls";

@@ -1,7 +1,7 @@
 import React from "react";
 import { render, act } from "@testing-library/react";
 import { toast } from "react-toastify";
-import { PlayMusicProvider, usePlayMusic } from "../PlayMusicContext";
+import { ADAPTER_READY_TIMEOUT_MS, PlayMusicProvider, usePlayMusic } from "../PlayMusicContext";
 
 jest.mock("react-toastify", () => ({ toast: { error: jest.fn() } }));
 jest.mock("../../../data", () => ({ songsData: [] }));
@@ -94,13 +94,79 @@ test("chuyển sang bài không phát được (changeSongIndex): dừng bài c�
   expect(toast.error).toHaveBeenCalledTimes(1);
 });
 
-test("chưa có bộ phát cho nguồn của bài: xử lý như lỗi phát, không ném lỗi", async () => {
-  const fake = setup(undefined, [{ songId: 3, source: "YOUTUBE", externalId: "abcdefghijk" }]);
+describe("bộ phát của nguồn chưa sẵn sàng", () => {
+  const ytSong = { songId: 3, source: "YOUTUBE", externalId: "abcdefghijk" };
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test("chờ có giới hạn: quá hạn vẫn chưa có bộ phát → dừng và toast, không ném lỗi", async () => {
+    const fake = setup(undefined, [ytSong]);
+    await toggle(true);
+    expect(ctx.player).toBeNull();
+    // Đang chờ bộ phát YouTube nạp: chưa báo lỗi.
+    expect(ctx.isPlayingSong).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(ADAPTER_READY_TIMEOUT_MS - 1));
+    expect(ctx.isPlayingSong).toBe(true);
+    act(() => jest.advanceTimersByTime(1));
+    expect(ctx.isPlayingSong).toBe(false);
+    expect(fake.play).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  test("chọn bài YouTube bằng changeSongIndex khi chưa có bộ phát: cũng chờ rồi báo lỗi", async () => {
+    setup(undefined, [song, ytSong]);
+    await act(async () => { ctx.changeSongIndex(1); });
+    expect(ctx.isPlayingSong).toBe(true);
+    act(() => jest.advanceTimersByTime(ADAPTER_READY_TIMEOUT_MS));
+    expect(ctx.isPlayingSong).toBe(false);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  test("bộ phát sẵn sàng trước hạn → không báo lỗi", async () => {
+    setup(undefined, [ytSong]);
+    await toggle(true);
+    act(() => jest.advanceTimersByTime(ADAPTER_READY_TIMEOUT_MS / 2));
+    act(() => ctx.registerAdapter("youtube", fakeAdapter(undefined, "youtube")));
+    act(() => jest.advanceTimersByTime(ADAPTER_READY_TIMEOUT_MS * 2));
+    expect(ctx.isPlayingSong).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test("đang chờ mà người dùng bấm dừng → hủy chờ, không báo lỗi", async () => {
+    setup(undefined, [ytSong]);
+    await toggle(true);
+    await toggle(false);
+    act(() => jest.advanceTimersByTime(ADAPTER_READY_TIMEOUT_MS * 2));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+test("chỉ một nguồn phát: bài audio thì dừng YouTube, bài YouTube thì dừng audio", () => {
+  const audio = setup(undefined, [song, { songId: 3, source: "YOUTUBE", externalId: "abcdefghijk" }]);
+  const yt = fakeAdapter(undefined, "youtube");
+  act(() => ctx.registerAdapter("youtube", yt));
+  expect(yt.pause).toHaveBeenCalled();
+  audio.pause.mockClear();
+  yt.pause.mockClear();
+  act(() => ctx.changeSongIndex(1));
+  expect(audio.pause).toHaveBeenCalled();
+  expect(yt.pause).not.toHaveBeenCalled();
+  audio.pause.mockClear();
+  act(() => ctx.changeSongIndex(0));
+  expect(yt.pause).toHaveBeenCalled();
+  expect(audio.pause).not.toHaveBeenCalled();
+});
+
+test("play() của bài đã bị bỏ qua mới bị từ chối → không báo lỗi, không dừng bài mới", async () => {
+  let rejectOld;
+  const fake = setup(() => new Promise((_, reject) => { rejectOld = reject; }), [song, { songId: 2, songUrl: "/fake2.mp3" }]);
   await toggle(true);
-  expect(ctx.player).toBeNull();
-  expect(ctx.isPlayingSong).toBe(false);
-  expect(fake.play).not.toHaveBeenCalled();
-  expect(toast.error).toHaveBeenCalledTimes(1);
+  await act(async () => { ctx.changeSongIndex(1); });
+  fake.play.mockImplementation(() => Promise.resolve());
+  await act(async () => { rejectOld(domError("NotSupportedError")); });
+  expect(ctx.isPlayingSong).toBe(true);
+  expect(toast.error).not.toHaveBeenCalled();
 });
 
 test("player là bộ phát theo nguồn của bài hiện tại", () => {

@@ -24,6 +24,7 @@ import { ProgressBar } from "./ProgressBar";
 import { formatDuration } from "./SongRow";
 import { usePlayerControls } from "./usePlayerControls";
 import { usePlayerSettings } from "./usePlayerSettings";
+import { VideoSlot } from "./VideoSlot";
 
 export const NOW_PLAYING_TABS = [
   { id: "lyrics", label: "Lời bài hát" },
@@ -90,6 +91,14 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
   // Cỡ nút điều khiển theo mockup: desktop 52/60, mobile 44/54.
   const toggleSize = isDesktop ? 52 : 44;
   const skipSize = isDesktop ? 60 : 54;
+  // Góc khoét của CutFrame: khối "Thu nhỏ" (trên trái) và khối nút phát (dưới phải), kể cả đường cong bán kính r.
+  const tl = { w: isDesktop ? 190 : 150, h: isDesktop ? 64 : 56, r: 28 };
+  const br = { w: playSize + (isDesktop ? 94 : 20), h: playSize + (isDesktop ? 54 : 20), r: isDesktop ? 34 : 26 };
+  // Ô video (bài YouTube) là hình chữ nhật trong CutFrame, tránh cả hai góc:
+  // desktop là dải ngang giữa hai góc; mobile là vùng dưới trái (khung vuông không đủ cao cho dải ngang ≥200px).
+  const slotStyle = isDesktop
+    ? { top: tl.h + tl.r, bottom: br.h + br.r, left: 0, right: 0 }
+    : { top: tl.h + tl.r, bottom: 0, left: 0, right: br.w + br.r, borderBottomLeftRadius: 32 };
 
   const onTabKey = (e, index) => {
     const delta = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -118,9 +127,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
           className={cn("flex-none", isDesktop ? "h-full w-[42%] max-w-[600px]" : "aspect-square w-full rounded-[32px]")}
           corners={{
             tl: {
-              w: isDesktop ? 190 : 150,
-              h: isDesktop ? 64 : 56,
-              r: 28,
+              ...tl,
               children: (
                 <div className="pl-1 pt-1">
                   <Button variant="outline" size="sm" onClick={onClose} className="border-[1.5px] border-ink" icon={<IoChevronDown size={15} aria-hidden="true" />}>
@@ -130,9 +137,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
               ),
             },
             br: {
-              w: playSize + (isDesktop ? 94 : 20),
-              h: playSize + (isDesktop ? 54 : 20),
-              r: isDesktop ? 34 : 26,
+              ...br,
               children: (
                 <div style={{ padding: isDesktop ? "30px 0 0 30px" : "16px 0 0 16px" }}>
                   <IconButton variant="accent" size={playSize} label={isPlayingSong ? "Tạm dừng" : "Phát"} onClick={togglePlay} style={accShadow}>
@@ -146,7 +151,9 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
               ),
             },
           }}
-        />
+        >
+          <VideoSlot style={{ position: "absolute", ...slotStyle }} />
+        </CutFrame>
 
         <div className={cn("flex min-w-0 flex-1 flex-col", isDesktop && "min-h-0 pr-2 pt-2")}>
           <div className="flex items-center gap-2">

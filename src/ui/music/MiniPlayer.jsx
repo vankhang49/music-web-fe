@@ -10,6 +10,7 @@ import { Slider } from "./Slider";
 import { formatDuration } from "./SongRow";
 import { usePlayerSettings } from "./usePlayerSettings";
 import { useAudioTime } from "./AudioEngine";
+import { VideoSlot } from "./VideoSlot";
 
 // Thứ tự chuyển chế độ lặp giống lvq: tắt (0) → lặp tất cả (2) → lặp một bài (1) → tắt.
 const NEXT_LOOP = { 0: 2, 2: 1, 1: 0 };
@@ -157,7 +158,10 @@ export function MiniPlayer({
     return (
       <div data-variant="card" className={cn("flex flex-col gap-4 rounded-card bg-card p-5", className)}>
         <button type="button" className="border-none bg-transparent p-0 text-left" onClick={onOpenNowPlaying} aria-label="Mở trình phát">
-          <CoverImage src={song?.coverImageUrl} alt="" className="aspect-square w-full rounded-card" />
+          {/* Bài YouTube: khung video phủ đúng lên ô ảnh bìa này. */}
+          <VideoSlot className="rounded-card">
+            <CoverImage src={song?.coverImageUrl} alt="" className="aspect-square w-full rounded-card" />
+          </VideoSlot>
         </button>
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
