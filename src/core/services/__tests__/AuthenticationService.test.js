@@ -1,5 +1,5 @@
 jest.mock("axios", () => ({ post: jest.fn(() => Promise.resolve({ data: {} })), get: jest.fn(), defaults: {} }));
-jest.mock("../../../utils/axiosClient", () => ({ __esModule: true, default: { post: jest.fn(() => Promise.resolve({ data: {} })), get: jest.fn() } }));
+jest.mock("../../../utils/axiosClient", () => ({ __esModule: true, default: { post: jest.fn(() => Promise.resolve({ data: {} })), get: jest.fn(), put: jest.fn() } }));
 jest.mock("react-toastify", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
 describe("logout", () => {
@@ -34,7 +34,32 @@ describe("logout", () => {
     localStorage.setItem("user", "null");
     expect(service.isAuthenticated()).toBe(false);
     localStorage.setItem("user", JSON.stringify({ token: "t" }));
-    expect(service.isAuthenticated()).toBe(true);
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  test("isAuthenticated dựa vào userId (kể cả 0, kể cả user cũ còn token)", () => {
+    for (const user of [{ userId: 7 }, { userId: 0 }, { userId: 7, token: "cũ" }]) {
+      localStorage.setItem("user", JSON.stringify(user));
+      expect(service.isAuthenticated()).toBe(true);
+    }
+    localStorage.setItem("user", JSON.stringify({ userId: null }));
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  test("đổi mật khẩu gọi update-password/{userId} của user đang đăng nhập", async () => {
+    localStorage.setItem("user", JSON.stringify({ userId: 7 }));
+    localStorage.setItem("id", "999");
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    axiosClient.put.mockResolvedValue({ data: "ok" });
+    await expect(service.updatePasswordUser({ newPassword: "x" })).resolves.toBe("ok");
+    expect(axiosClient.put).toHaveBeenCalledWith("update-password/7", { newPassword: "x" });
+  });
+
+  test("đổi mật khẩu khi chưa đăng nhập: ném lỗi rõ ràng, không gọi API", async () => {
+    localStorage.clear();
+    axiosClient.put.mockClear();
+    await expect(service.updatePasswordUser({})).rejects.toThrow("Bạn chưa đăng nhập, không thể đổi mật khẩu");
+    expect(axiosClient.put).not.toHaveBeenCalled();
   });
 
   test("getRoles: lỗi request được ném ra (khác với danh sách rỗng)", async () => {

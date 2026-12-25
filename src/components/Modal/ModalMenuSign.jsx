@@ -4,7 +4,6 @@ import {CiUser} from "react-icons/ci";
 import {ReactComponent as Google} from "../../assets/icons/icons8-google.svg";
 import {ReactComponent as Facebook} from "../../assets/icons/icons8-facebook.svg";
 import {useForm} from "react-hook-form";
-import {jwtDecode} from "jwt-decode";
 import {toast} from "react-toastify";
 import * as authenticationService from "../../core/services/AuthenticationService";
 import {useNavigate} from "react-router-dom";
@@ -82,27 +81,21 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
         reset();
         setValidateError([]);
     };
+    // JWT nằm trong cookie httpOnly do máy chủ đặt: không lưu token ở localStorage.
+    const completeLogin = (data, successMessage) => {
+        if (!data.token && data.statusCode !== 200) throw new Error("Phản hồi đăng nhập không hợp lệ");
+        const {fullName, avatar, userId} = data;
+        localStorage.setItem("user", JSON.stringify({fullName, avatar, userId}));
+        const onLogin = window.location.pathname === "/login";
+        if (!onLogin) onClose();
+        toast.success(successMessage);
+        if (onLogin) navigate("/dashboard");
+    };
+
     const handleSignInSubmit = async (data) => {
         try {
             const userData = await authenticationService.login(data);
-            const user = {
-                token: userData.token,
-                fullName: userData.fullName,
-                avatar: userData.avatar,
-                userId: userData.userId,
-            };
-            if (user) {
-                localStorage.setItem("user", JSON.stringify(user));
-                const decodedToken = jwtDecode(userData.token);
-                if (decodedToken && window.location.pathname !== "/login") {
-                    onClose()
-                    toast.success("Đăng nhập thành công!");
-                }
-                if (window.location.pathname == "/login") {
-                    toast.success("Đăng nhập thành công!");
-                    navigate("/dashboard");
-                }
-            }
+            completeLogin(userData, "Đăng nhập thành công!");
             reset();
         } catch (error) {
             console.log('Error la :', error);
@@ -134,27 +127,11 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
 
     const logIn = (userData) => {
         if (userData.data.statusCode === 200) {
-            const user = {
-                token: userData.data.token,
-                fullName: userData.data.fullName,
-                avatar: userData.data.avatar,
-                userId: userData.data.userId
-            };
-            if (user) {
-                localStorage.setItem("user", JSON.stringify(user));
-                const decodedToken = jwtDecode(userData.data.token);
-                if (decodedToken && window.location.pathname !== "/login") {
-                    onClose()
-                    toast.success(userData.data.message);
-                }
-                if (window.location.pathname == "/login") {
-                    toast.success(userData.data.message);
-                    navigate("/dashboard");
-                }
-            }
+            completeLogin(userData.data, userData.data.message);
             reset();
         }
     }
+
     // Lỗi đăng nhập Google/Facebook. Người dùng tự đóng popup/từ chối thì không coi là lỗi.
     const handleSocialError = (error) => {
         if (SILENT_SOCIAL_CODES.includes(error.code)) return;

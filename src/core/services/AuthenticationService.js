@@ -40,8 +40,11 @@ export const getYourProfile = async (token) => {
 }
 
 export const updatePasswordUser = async (userData, token) => {
+    const userId = readUser()?.userId;
+    if (userId === undefined || userId === null) {
+        throw new Error("Bạn chưa đăng nhập, không thể đổi mật khẩu");
+    }
     try{
-        const userId = localStorage.getItem("id");
         const response = await axiosClient.put(`update-password/${userId}`, userData);
         console.log(response)
         return response.data;
@@ -66,8 +69,8 @@ export const logout = async() => {
 }
 
 export const isAuthenticated = () =>{
-    const token = readUser()?.token;
-    return !!token
+    const userId = readUser()?.userId;
+    return userId !== undefined && userId !== null;
 }
 export const getRoles = async () => {
     try {

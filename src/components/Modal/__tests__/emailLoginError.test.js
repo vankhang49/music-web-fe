@@ -10,7 +10,6 @@ jest.mock("../../../firebase", () => ({}));
 jest.mock("../ForgotPasswordView", () => ({ForgotPasswordView: () => null}));
 jest.mock("react-router-dom", () => ({useNavigate: () => jest.fn()}), {virtual: true});
 jest.mock("react-toastify", () => ({toast: {success: jest.fn(), error: jest.fn()}}));
-jest.mock("jwt-decode", () => ({jwtDecode: jest.fn()}));
 
 beforeEach(() => localStorage.clear());
 
@@ -34,4 +33,20 @@ test.each([
     expect(localStorage.getItem("user")).toBeNull();
     expect(toast.success).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+});
+
+test("đăng nhập email thành công → không lưu token, vẫn đóng hộp thoại và báo thành công", async () => {
+    axios.post.mockResolvedValue({data: {statusCode: 200, token: "jwt", fullName: "A", avatar: null, userId: 7}});
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    const onClose = jest.fn();
+    render(<ModalMenuSign isOpen onClose={onClose}/>);
+    await userEvent.click(screen.getByRole("button", {name: /Sử dụng email/}));
+    await userEvent.type(screen.getByLabelText("Email"), "a@b.com");
+    await userEvent.type(screen.getByLabelText("Mật khẩu"), "secret");
+    await userEvent.click(screen.getByRole("button", {name: "Đăng nhập"}));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!"));
+    expect(JSON.parse(localStorage.getItem("user"))).toStrictEqual({fullName: "A", avatar: null, userId: 7});
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
 });

@@ -1,7 +1,6 @@
 import {render, screen, waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {toast} from "react-toastify";
-import {jwtDecode} from "jwt-decode";
 import {doSignInWithFacebook, doSignInWithGoogle} from "../../../firebase";
 import ModalMenuSign from "../ModalMenuSign";
 
@@ -10,7 +9,6 @@ jest.mock("../../../core/services/AuthenticationService", () => ({isAuthenticate
 jest.mock("../ForgotPasswordView", () => ({ForgotPasswordView: () => null}));
 jest.mock("react-router-dom", () => ({useNavigate: () => jest.fn()}), {virtual: true});
 jest.mock("react-toastify", () => ({toast: {success: jest.fn(), error: jest.fn()}}));
-jest.mock("jwt-decode", () => ({jwtDecode: jest.fn()}));
 
 const failure = (extra, message = "Firebase: Error") => Object.assign(new Error(message), extra);
 
@@ -76,13 +74,12 @@ describe.each([
     test("thành công → lưu user, đóng hộp thoại, báo thành công", async () => {
         const data = {statusCode: 200, token: "jwt", fullName: "A", avatar: null, userId: 7, message: "Đăng nhập thành công"};
         signIn.mockResolvedValue({data});
-        jwtDecode.mockReturnValue({sub: "a@b.c"});
         const onClose = jest.fn();
         render(<ModalMenuSign isOpen onClose={onClose}/>);
         await userEvent.click(screen.getByRole("button", {name: new RegExp(`Đăng nhập với ${name}`)}));
         await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công"));
         expect(JSON.parse(localStorage.getItem("user")))
-            .toEqual({token: "jwt", fullName: "A", avatar: null, userId: 7});
+            .toStrictEqual({fullName: "A", avatar: null, userId: 7});
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
