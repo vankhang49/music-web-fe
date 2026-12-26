@@ -21,6 +21,7 @@ import {NewRatings} from "../pages/NewRatings/NewRatings";
 import {FavoriteList} from "../pages/Favorite/FavoriteList";
 import NewRelease from "../pages/NewRelease/NewRelease";
 import JamendoImport from "../pages/Dashboard/Import/JamendoImport";
+import FeedSources from "../pages/Dashboard/FeedSources/FeedSources";
 
 export const userRoutes = [
   {
@@ -100,6 +101,11 @@ export const adminRoutes = [
   {
     path: '/dashboard/import-jamendo',
     component: <JamendoImport />,
+    private: true,
+  },
+  {
+    path: '/dashboard/feed-sources',
+    component: <FeedSources />,
     private: true,
   },
   {

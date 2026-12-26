@@ -2,12 +2,13 @@ import React from "react";
 import { IoClose, IoArrowBackSharp } from "react-icons/io5";
 import { Avatar, Button, Card, CoverImage, Field, Heading, Input, Row, cn } from "../../ui";
 
-/** Đầu trang quản trị: tiêu đề + một nút hành động (nếu có). */
-export function PageHeader({ title, actionLabel, actionIcon, onAction }) {
+/** Đầu trang quản trị: tiêu đề + một nút hành động (nếu có); nhiều nút thì truyền qua children. */
+export function PageHeader({ title, actionLabel, actionIcon, onAction, children }) {
     return (
         <Row align="center" justify="between" gap={12} className="mb-6 min-h-[44px] flex-wrap">
             <Heading level={1} className="text-[28px]">{title}</Heading>
             {onAction ? <Button icon={actionIcon} onClick={onAction}>{actionLabel}</Button> : null}
+            {children}
         </Row>
     );
 }
