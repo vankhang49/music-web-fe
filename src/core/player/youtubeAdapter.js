@@ -17,6 +17,9 @@ export function createYouTubeAdapter(yt, { pollMs = 250 } = {}) {
   let pending = []; // các play() đang chờ trạng thái PLAYING
   let timer = null;
   let lastDuration = 0;
+  // Đã cueVideoById nhưng video chưa nạp xong (chưa tới CUED). Gọi playVideo lúc này thì YouTube báo lỗi 2,
+  // nên play() phải chờ CUED rồi mới gọi.
+  let cueing = false;
 
   const emit = (event, payload) => listeners[event]?.forEach((fn) => fn(payload));
   const call = (name, ...args) => (typeof yt?.[name] === "function" ? yt[name](...args) : undefined);
@@ -71,6 +74,7 @@ export function createYouTubeAdapter(yt, { pollMs = 250 } = {}) {
         const p = { resolve, reject, timer: null };
         pending.push(p);
         armTimeout(p);
+        if (cueing) return; // handleStateChange(CUED) sẽ gọi playVideo.
         // Player giả/thật có thể báo PLAYING đồng bộ ngay trong playVideo().
         call("playVideo");
       });
@@ -95,14 +99,25 @@ export function createYouTubeAdapter(yt, { pollMs = 250 } = {}) {
 
     /** Riêng YouTube: nạp video; đang phát thì phát luôn, không thì chỉ chuẩn bị. */
     load: (videoId) => {
-      if (state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING) call("loadVideoById", videoId);
-      else call("cueVideoById", videoId);
+      if (state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING) {
+        cueing = false;
+        call("loadVideoById", videoId);
+      } else {
+        cueing = true;
+        call("cueVideoById", videoId);
+      }
       lastDuration = getDuration();
       emit("loadedmetadata");
     },
     handleStateChange: (next) => {
       state = next;
-      if (next === YT_STATE.PLAYING) {
+      if (next === YT_STATE.CUED) {
+        const wasCueing = cueing;
+        cueing = false;
+        // Có play() đang chờ video nạp xong: giờ mới phát.
+        if (wasCueing && pending.length) call("playVideo");
+      } else if (next === YT_STATE.PLAYING) {
+        cueing = false;
         settle(null);
         emit("play");
       } else if (next === YT_STATE.BUFFERING) {
@@ -113,6 +128,7 @@ export function createYouTubeAdapter(yt, { pollMs = 250 } = {}) {
     },
     handleError: (code) => {
       state = -1;
+      cueing = false;
       // Lỗi đã được báo qua sự kiện "error"; play() đang chờ thì kết thúc êm để không báo hai lần.
       emit("error", { code });
       settle(namedError("AbortError", `YouTube lỗi ${code}`));

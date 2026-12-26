@@ -112,3 +112,38 @@ test("'timeupdate' được bắn theo chu kỳ pollMs khi đang phát, dừng k
   expect(fn).toHaveBeenCalledTimes(3);
   expect(jest.getTimerCount()).toBe(0);
 });
+
+// YouTube thật báo lỗi 2 nếu gọi playVideo ngay sau cueVideoById, trước khi video nạp xong (CUED).
+test("play() ngay sau load() (cue) chờ trạng thái CUED rồi mới gọi playVideo", async () => {
+  const yt = fakeYT();
+  const a = createYouTubeAdapter(yt);
+  a.load("abc");
+  expect(yt.cueVideoById).toHaveBeenCalledWith("abc");
+  const p = a.play();
+  expect(yt.playVideo).not.toHaveBeenCalled();
+  a.handleStateChange(-1);
+  expect(yt.playVideo).not.toHaveBeenCalled();
+  a.handleStateChange(5);
+  expect(yt.playVideo).toHaveBeenCalledTimes(1);
+  a.handleStateChange(1);
+  await expect(p).resolves.toBeUndefined();
+});
+
+test("play() khi video đã CUED thì gọi playVideo ngay", () => {
+  const yt = fakeYT();
+  const a = createYouTubeAdapter(yt);
+  a.load("abc");
+  a.handleStateChange(5);
+  a.play();
+  expect(yt.playVideo).toHaveBeenCalledTimes(1);
+});
+
+test("pause() trong lúc chờ CUED thì không tự phát khi CUED tới", () => {
+  const yt = fakeYT();
+  const a = createYouTubeAdapter(yt);
+  a.load("abc");
+  a.play().catch(() => {});
+  a.pause();
+  a.handleStateChange(5);
+  expect(yt.playVideo).not.toHaveBeenCalled();
+});
