@@ -24,9 +24,9 @@ async function mockApi(page, baseURL, { preview = { status: 200, body: PREVIEW }
     "access-control-allow-origin": new URL(baseURL).origin,
     "access-control-allow-credentials": "true",
     "access-control-allow-headers": "authorization, content-type, userid",
-    "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
+    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
   };
-  const calls = { previews: [], creates: [], updates: [] };
+  const calls = { previews: [], creates: [], updates: [], deletes: [] };
   await page.route(/\/api\/(auth|public)\//, (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -43,6 +43,10 @@ async function mockApi(page, baseURL, { preview = { status: 200, body: PREVIEW }
       return new Promise((done) => setTimeout(done, create.delay || 0)).then(() => reply(create.status, create.body));
     }
     if (url.pathname.endsWith("/api/auth/songs")) return reply(200, { content: SONGS, totalPages: 1 });
+    if (req.method() === "DELETE") {
+      calls.deletes.push(url.pathname);
+      return route.fulfill({ status: 204, headers: cors });
+    }
     if (req.method() === "PUT") {
       calls.updates.push(req.postDataJSON());
       return reply(200, {});
@@ -192,5 +196,18 @@ test.describe("bài hát (quản trị)", () => {
     await expect(row("Video thử")).toHaveCount(0);
     await filter.selectOption({ label: "Tất cả nguồn" });
     await expect(page.locator("tbody tr")).toHaveCount(3);
+  });
+  test("xoá bài: hỏi xác nhận rồi mới gọi DELETE", async ({ page, baseURL, pageErrors }) => {
+    const calls = await mockApi(page, baseURL);
+    await page.goto("/dashboard/songs");
+    await page.getByRole("button", { name: "Xoá Video thử" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Xoá bài này? Lượt nghe, yêu thích và bình luận của bài cũng bị xoá.");
+    expect(calls.deletes).toEqual([]);
+    await dialog.getByRole("button", { name: "Xoá", exact: true }).click();
+    await expect(page.getByText("Đã xoá bài")).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    expect(calls.deletes).toEqual(["/api/auth/songs/901"]);
+    expect(pageErrors).toEqual([]);
   });
 });

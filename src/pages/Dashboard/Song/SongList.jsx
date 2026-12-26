@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CiEdit } from "react-icons/ci";
-import { Card, Container, IconButton, Pagination, SearchInput, Select, Table } from "../../../ui";
+import { IoTrashOutline } from "react-icons/io5";
+import { toast } from "react-toastify";
+import { Button, Card, Container, IconButton, Modal, Pagination, SearchInput, Select, Table } from "../../../ui";
 import { PageHeader, RowActions } from "../DashboardParts";
 import * as songService from "../../../core/services/SongService";
 import {sourceLabel} from "../../../utils/sourceLabel";
@@ -15,6 +17,8 @@ function SongList() {
     const [totalPages, setTotalPages] = useState(null);
     const [contentSearch, setContentSearch] = useState("");
     const [sourceFilter, setSourceFilter] = useState("");
+    const [pendingDelete, setPendingDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
     const {register, handleSubmit, formState: {errors}, setValue, control} = useForm({
 
     });
@@ -29,8 +33,28 @@ function SongList() {
 
     const getSongsList = async (contentSearch, currentPage) => {
         const temp = await songService.getAllSongsWithPage(contentSearch, currentPage);
-        setSongs(temp.content);
+        // Danh sách rỗng (BE trả 404) thì service trả [].
+        setSongs(temp.content || []);
         setTotalPages(temp.totalPages);
+    }
+
+    const confirmDelete = async () => {
+        setDeleting(true);
+        try {
+            await songService.deleteSong(pendingDelete.songId);
+            toast.success("Đã xoá bài");
+            // Xoá bài cuối của trang sau: lùi một trang (useEffect tự tải lại).
+            if (songs.length === 1 && currentPage > 1) {
+                setCurrentPage(currentPage - 1);
+            } else {
+                await getSongsList(contentSearch, currentPage);
+            }
+        } catch (error) {
+            toast.error(error?.message || "Xoá bài thất bại!");
+        } finally {
+            setDeleting(false);
+            setPendingDelete(null);
+        }
     }
 
     const handlePageChange = (page) => {
@@ -77,6 +101,9 @@ function SongList() {
                     <IconButton label={`Sửa ${row.title}`} title="Sửa" size={36} onClick={() => navigate(`/dashboard/song-update/${row.songId}`)}>
                         <CiEdit size={20} aria-hidden="true" />
                     </IconButton>
+                    <IconButton label={`Xoá ${row.title}`} title="Xoá" size={36} onClick={() => setPendingDelete(row)}>
+                        <IoTrashOutline size={18} aria-hidden="true" />
+                    </IconButton>
                 </RowActions>
             ),
         },
@@ -104,6 +131,14 @@ function SongList() {
                 <Table columns={columns} data={visibleSongs} rowKey="songId" />
                 <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
             </Card>
+            <Modal open={Boolean(pendingDelete)} onClose={() => setPendingDelete(null)} title="Xoá bài hát">
+                <p>Xoá bài này? Lượt nghe, yêu thích và bình luận của bài cũng bị xoá.</p>
+                <p className="mt-2 font-semibold">{pendingDelete?.title}</p>
+                <div className="mt-6 flex justify-end gap-3">
+                    <Button variant="soft" onClick={() => setPendingDelete(null)}>Huỷ</Button>
+                    <Button onClick={confirmDelete} disabled={deleting}>Xoá</Button>
+                </div>
+            </Modal>
         </Container>
     );
 }

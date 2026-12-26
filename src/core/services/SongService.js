@@ -148,6 +148,15 @@ export const updateSong= async (song) => {
     }
 }
 
+export const deleteSong = async (id) => {
+    try {
+        await axiosClient.delete(`songs/${id}`);
+    } catch (e) {
+        console.log(e)
+        throw e.response?.data;
+    }
+}
+
 export const updateListens = async (songId) => {
     try {
         await axios.put(`${BASE_URL}/api/public/song-listens?songId=${songId}`);
