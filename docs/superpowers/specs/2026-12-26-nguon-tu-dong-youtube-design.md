@@ -114,7 +114,7 @@ Một video được nhận khi thoả **tất cả** điều kiện sau:
 - `embeddable = true`, `privacyStatus = public`, không bị chặn ở VN, không phải livestream/premiere (`liveBroadcastContent` khác `none`).
 - `90 ≤ duration ≤ 480` giây.
 - Tiêu đề, không phân biệt hoa thường và có so khớp cả khi đã bỏ dấu tiếng Việt, **không** chứa:
-  `mashup`, `remix`, `liên khúc`, `lk ` (từ đứng riêng), `nonstop`, `teaser`, `trailer`, `behind the scenes`, `making of`, `the making`, `reaction`, `#shorts`, `full album`, `1 hour`, `1 giờ`, `karaoke`, `beat`, `instrumental`.
+  `mashup`, `remix`, `liên khúc`, `lk ` (từ đứng riêng), `nonstop`, `teaser`, `trailer`, `behind the scenes`, `making of`, `the making`, `reaction`, `#shorts`, `full album`, `1 hour`, `1 giờ`, `karaoke`, `beat`, `instrumental`, `mv making`, `m/v making`, `mv behind`, `dance practice`, `recap`, `vlog` (bổ sung khi tra nguồn thật).
   - Mọi từ khoá đều so theo **từ hoặc cụm từ nguyên vẹn**, không so chuỗi con. Ví dụ bài "Making My Way" của Sơn Tùng M-TP vẫn được nhận. *(Tôi quyết định)*
   - Không loại theo chữ `playlist` hay `making` đứng riêng, vì dễ loại nhầm bài thật. *(Tôi quyết định)*
   - "BTS" là tên nhóm nhạc nên **không** được nằm trong danh sách loại.
@@ -123,7 +123,7 @@ Một video được nhận khi thoả **tất cả** điều kiện sau:
 ### 5.5 Tạo bài tự động
 
 - **Nghệ sĩ:**
-  1. Nguồn CHANNEL: nghệ sĩ chính là kênh đó, tìm hoặc tạo theo `(YOUTUBE, channelId)`. Tên kênh được làm sạch: bỏ đuôi ` Official`, `VEVO`, ` - Topic`, `Official Channel`. Avatar lấy từ kênh.
+  1. Nguồn CHANNEL: nghệ sĩ chính là kênh đó, tìm hoặc tạo theo `(YOUTUBE, channelId)`. Tên kênh được làm sạch: bỏ đuôi ` Official`, `VEVO`, ` - Topic`, `Official Channel`. Avatar lấy từ kênh. Ngoại lệ: nếu kênh thuộc danh sách kênh của hãng (bước 2) thì xử lý như video trong playlist, không lấy kênh làm ca sĩ.
   2. Nguồn PLAYLIST:
      - nếu kênh sở hữu video đã là một nghệ sĩ trong DB thì dùng nghệ sĩ đó;
      - **chỉ tách tên ca sĩ từ tiêu đề** khi một trong hai điều kiện sau đúng *(tôi quyết định, vì tiêu đề V-pop hay có dạng `TÊN BÀI - CA SĨ`, tách bừa sẽ lưu tên bài thành nghệ sĩ)*:
@@ -131,7 +131,7 @@ Một video được nhận khi thoả **tất cả** điều kiện sau:
        - một vế tách được khớp với tên một nghệ sĩ đã có trong DB.
 
        Tách theo **luật khớp nghệ sĩ đã biết** trước: vế nào khớp nghệ sĩ có sẵn thì vế đó là ca sĩ, vế còn lại là tên bài. Chỉ với kênh của hãng mới dùng mẫu `ARTIST - TITLE` khi không vế nào khớp;
-     - nếu kênh thuộc **danh sách kênh của hãng** (cấu hình `app.feed.label-channels`, mặc định gồm HYBE LABELS, SMTOWN, JYP Entertainment, YG ENTERTAINMENT, 1theK (원더케이), Stone Music Entertainment, Vie Channel - MUSIC, Warner Music, Universal Music, Sony Music…; người xây dựng hoàn thiện danh sách khi tra nguồn) **hoặc** tiêu đề có dạng tách được tên ca sĩ, thì tách tên ca sĩ từ tiêu đề rồi tìm hoặc tạo nghệ sĩ theo **tên**, không phân biệt hoa thường. Nghệ sĩ này có `source = YOUTUBE`, `externalId = null`, ảnh để trống;
+     - nếu kênh thuộc **danh sách kênh của hãng** (cấu hình `app.feed.label-channels`, mặc định gồm HYBE LABELS, SMTOWN, JYP Entertainment, YG ENTERTAINMENT, 1theK (원더케이), Stone Music Entertainment, Warner Music, Universal Music, Sony Music…; người xây dựng hoàn thiện danh sách khi tra nguồn; Vie Channel - MUSIC bị loại vì tiêu đề dạng "TÊN BÀI - CA SĨ" làm đảo tên) **hoặc** tiêu đề có dạng tách được tên ca sĩ, thì tách tên ca sĩ từ tiêu đề rồi tìm hoặc tạo nghệ sĩ theo **tên**, không phân biệt hoa thường. Nghệ sĩ này có `source = YOUTUBE`, `externalId = null`, ảnh để trống;
      - các trường hợp còn lại: dùng kênh làm nghệ sĩ như ở bước 1.
   4. **Gộp nghệ sĩ trùng người** *(tôi quyết định)*: trước khi tạo nghệ sĩ mới theo kênh, tìm theo **tên đã làm sạch**, không phân biệt hoa thường và có bỏ dấu.
      - Nếu tìm thấy một nghệ sĩ chưa gắn kênh (`externalId = null`), gắn `source = YOUTUBE`, `externalId = channelId` và avatar vào bản ghi đó thay vì tạo mới.
