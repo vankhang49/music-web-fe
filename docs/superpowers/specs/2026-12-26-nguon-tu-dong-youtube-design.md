@@ -119,6 +119,7 @@ Một video được nhận khi thoả **tất cả** điều kiện sau:
   - Không loại theo chữ `playlist` hay `making` đứng riêng, vì dễ loại nhầm bài thật. *(Tôi quyết định)*
   - "BTS" là tên nhóm nhạc nên **không** được nằm trong danh sách loại.
 - Danh sách từ khoá để trong cấu hình (`app.feed.exclude-keywords`), có giá trị mặc định như trên.
+- Loại tiêu đề câu view, xét trên tên bài đã làm sạch (mục 5.5): dài hơn `app.feed.max-title-length` ký tự (mặc định 80), hoặc có từ 4 vế mô tả (mỗi vế từ 2 từ) nối bằng dấu gạch mà không vế nào là ca sĩ đã biết.
 
 ### 5.5 Tạo bài tự động
 
