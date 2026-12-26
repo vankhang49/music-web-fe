@@ -1,6 +1,6 @@
 import {act, renderHook} from "@testing-library/react";
 import {accessFromRoles, canAccessDashboard, isAdminOnlyPath, useAdminAccess} from "../useAdminAccess";
-import {__resetAuthForTests, clearAuth, setAuthenticated} from "../../core/auth/authStore";
+import {__resetAuthForTests, clearAuth, setAuthenticated, setAuthError} from "../../core/auth/authStore";
 
 // Không gọi mạng: trạng thái đăng nhập được đặt thẳng vào bộ nhớ trong từng test.
 jest.mock("../../core/services/AuthenticationService", () => ({getProfile: jest.fn(() => new Promise(() => {}))}));
@@ -37,6 +37,12 @@ test("isAdminOnlyPath: cộng tác viên và danh sách phát", () => {
 test("đang tải thông tin đăng nhập → checking (chưa quyết định)", () => {
   const {result} = renderHook(() => useAdminAccess());
   expect(result.current).toBe("checking");
+});
+
+test("không kiểm tra được đăng nhập (5xx/mạng) → error, không phải login", () => {
+  setAuthError();
+  const {result} = renderHook(() => useAdminAccess());
+  expect(result.current).toBe("error");
 });
 
 test("khách → login", () => {

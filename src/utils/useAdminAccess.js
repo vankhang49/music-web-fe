@@ -21,11 +21,13 @@ export const canAccessDashboard = (roles) => accessFromRoles(roles) !== "denied"
 
 /**
  * Quyền vào trang quản trị, theo vai trò trong get-profile (giữ trong bộ nhớ):
- * "checking" (đang tải thông tin đăng nhập), "login" (khách), "admin", "assistant", "denied".
+ * "checking" (đang tải thông tin đăng nhập), "error" (get-profile lỗi mạng/5xx — hiện Thử lại),
+ * "login" (khách), "admin", "assistant", "denied".
  */
 export function useAdminAccess() {
     const {status, user} = useAuth();
     if (status === "loading") return "checking";
+    if (status === "error") return "error";
     if (status !== "authenticated") return "login";
     return accessFromRoles(user?.roles);
 }

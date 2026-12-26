@@ -6,7 +6,8 @@ import {Avatar, Button, Modal} from "../../ui";
 
 export const ModalMenuHeader = ({isOpen, onClose, avatar, fullName}) => {
     const handleLogout = async () => {
-        authenticationService.logout();
+        // logout luôn xoá phiên trong bộ nhớ và về trang chủ, kể cả khi BE lỗi.
+        authenticationService.logout().catch((e) => console.error(e));
         toast.success("Đăng xuất thành công");
     }
 

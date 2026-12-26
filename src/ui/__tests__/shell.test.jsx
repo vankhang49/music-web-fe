@@ -221,6 +221,7 @@ test("Rail: đang tải thông tin đăng nhập → khung chờ nhỏ ở nút 
   const button = screen.getByRole("button", { name: "Tài khoản" });
   expect(button).toHaveAttribute("aria-busy", "true");
   expect(button.querySelector("[data-account-skeleton]")).not.toBeNull();
+  expect(button.disabled).toBe(true);
   rerender(
     <MemoryRouter>
       <ThemeProvider>
@@ -229,5 +230,6 @@ test("Rail: đang tải thông tin đăng nhập → khung chờ nhỏ ở nút 
     </MemoryRouter>
   );
   expect(screen.getByRole("button", { name: "Tài khoản" })).not.toHaveAttribute("aria-busy");
+  expect(screen.getByRole("button", { name: "Tài khoản" }).disabled).toBe(false);
   expect(document.querySelector("[data-account-skeleton]")).toBeNull();
 });

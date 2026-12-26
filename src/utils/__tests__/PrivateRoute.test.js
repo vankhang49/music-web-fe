@@ -1,7 +1,8 @@
-import {act, render, screen} from "@testing-library/react";
+import {act, fireEvent, render, screen} from "@testing-library/react";
+import {getProfile} from "../../core/services/AuthenticationService";
 import {MemoryRouter, Route, Routes} from "react-router-dom";
 import PrivateRoute from "../PrivateRoute";
-import {__resetAuthForTests, clearAuth, setAuthenticated} from "../../core/auth/authStore";
+import {__resetAuthForTests, clearAuth, getAuthState, setAuthenticated, setAuthError} from "../../core/auth/authStore";
 
 // Không gọi mạng: trạng thái đăng nhập được đặt thẳng vào bộ nhớ trong từng test.
 jest.mock("../../core/services/AuthenticationService", () => ({getProfile: jest.fn(() => new Promise(() => {}))}));
@@ -37,4 +38,19 @@ test("không dựa vào localStorage.user cũ", () => {
     renderAt();
     expect(screen.getByText("Trang đăng nhập")).toBeTruthy();
     localStorage.clear();
+});
+
+test("không kiểm tra được đăng nhập → báo lỗi + Thử lại, không chuyển /login; Thử lại thành công → hiện trang", async () => {
+    setAuthError();
+    let resolve;
+    getProfile.mockReturnValue(new Promise((r) => { resolve = r; }));
+    renderAt();
+    expect(screen.getByRole("alert").textContent).toContain("Không kiểm tra được đăng nhập");
+    expect(screen.queryByText("Trang đăng nhập")).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name: "Thử lại"}));
+    expect(getProfile).toHaveBeenCalledTimes(1);
+    expect(getAuthState().status).toBe("loading");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => resolve({userId: 1, fullName: "A", roles: []}));
+    expect(screen.getByText("Thư viện riêng")).toBeTruthy();
 });

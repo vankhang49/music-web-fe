@@ -74,7 +74,7 @@ export function AccountButton({ avatar, userName, loading = false, onClick, size
     content = <IoPerson size={size * 0.42} aria-hidden="true" />;
   }
   return (
-    <IconButton label="Tài khoản" title="Tài khoản" size={size} onClick={onClick} aria-busy={loading || undefined}
+    <IconButton label="Tài khoản" title="Tài khoản" size={size} onClick={onClick} aria-busy={loading || undefined} disabled={loading}
                 className={cn("overflow-hidden text-muted", className)}>
       {content}
     </IconButton>

@@ -644,7 +644,8 @@ test("Đăng xuất gửi tới đúng máy chủ API (không có localhost cứ
   expect(url.origin).toBe(apiOrigin);
   expect(url.origin).not.toBe(new URL(baseURL).origin);
   expect(url.pathname).toBe("/api/auth/logout");
-  expect(url.searchParams.get("userId")).toBe("1");
+  // BE xoá phiên theo cookie, không cần ?userId.
+  expect(url.searchParams.has("userId")).toBe(false);
 });
 
 test.describe("Tên nghệ sĩ có ký tự đặc biệt", () => {
@@ -762,10 +763,31 @@ test.describe("Quyền trang quản trị", () => {
     await expect(page).toHaveURL(/\/dashboard\/songs$/);
   });
 
-  test("get-profile lỗi 500 → coi như khách, sang /login, không trắng trang", async ({ page, pageErrors }) => {
-    await page.route(/\/api\/auth\/get-profile/, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
+  test("F5 khi get-profile lỗi 500 → ở lại trang, hiện Thử lại; Thử lại khi BE trả 200 → hiện trang", async ({ page, pageErrors }) => {
+    let fail = true;
+    await page.route(/\/api\/auth\/get-profile/, (route) =>
+      fail
+        ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" })
+        : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FAKE_USER) })
+    );
     await page.goto("/dashboard/songs");
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("alert")).toContainText("Không kiểm tra được đăng nhập");
+    await page.reload();
+    await expect(page.getByRole("alert")).toContainText("Không kiểm tra được đăng nhập");
+    await expect(page).toHaveURL(/\/dashboard\/songs$/);
+    fail = false;
+    await page.getByRole("button", { name: "Thử lại" }).click();
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/songs$/);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("get-profile lỗi mạng ở trang công khai → hiển thị như khách, không chuyển trang", async ({ page, pageErrors }) => {
+    await page.route(/\/api\/auth\/get-profile/, (route) => route.abort("failed"));
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Tài khoản" }).first()).toBeEnabled();
+    await expect(page.getByRole("link", { name: "Quản trị" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
     expect(pageErrors).toEqual([]);
   });
 
@@ -790,6 +812,7 @@ test.describe("Quyền trang quản trị", () => {
       return route.fulfill({ status: 401, body: "" });
     });
     await page.goto("/dashboard/songs");
+    await expect(page.getByText("Phiên đăng nhập đã hết, vui lòng đăng nhập lại")).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("region", { name: "Đăng nhập" })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("user"))).toBeNull();

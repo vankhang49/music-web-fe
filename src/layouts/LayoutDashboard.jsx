@@ -7,6 +7,7 @@ import {ModalMenuHeader} from "../components/Modal/ModalMenuHeader";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
 import {isAdminOnlyPath, useAdminAccess} from "../utils/useAdminAccess";
 import {useAuth} from "../core/contexts/AuthContext";
+import {AuthCheckError} from "../components/AuthCheckError/AuthCheckError";
 
 // Các trang tạo/sửa thuộc cùng mục với trang danh sách.
 const MATCH = {
@@ -40,6 +41,7 @@ function LayoutDashboard() {
     if (access === "denied") return <Navigate to="/" replace/>;
     // Đang hỏi get-profile (F5): chờ, chưa đẩy đi đâu.
     if (access === "checking") return null;
+    if (access === "error") return <AuthCheckError/>;
     if (access === "assistant" && isAdminOnlyPath(pathname)) return <Navigate to="/dashboard" replace/>;
 
     return (

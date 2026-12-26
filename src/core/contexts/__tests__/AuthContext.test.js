@@ -47,11 +47,44 @@ test.each([401, 403])("loading → guest khi get-profile trả %i, không ghi l�
 test.each([
     ["lỗi mạng", Object.assign(new Error("Network Error"), {isAxiosError: true, code: "ERR_NETWORK"})],
     ["5xx", httpError(500)],
-])("loading → guest khi %s, có console.error", async (_, error) => {
+    ["503", httpError(503)],
+])("loading → error khi %s (không coi là khách), có console.error", async (_, error) => {
     getProfile.mockRejectedValue(error);
     const {result} = mount();
-    await waitFor(() => expect(result.current.status).toBe("guest"));
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.user).toBeNull();
     expect(appErrors().length).toBeGreaterThan(0);
+});
+
+test("error → refresh() (Thử lại): đang chạy thì loading, BE trả 200 thì authenticated", async () => {
+    getProfile.mockRejectedValueOnce(httpError(500));
+    const {result} = mount();
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    let resolve;
+    getProfile.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    let pending;
+    act(() => { pending = result.current.refresh(); });
+    expect(result.current.status).toBe("loading");
+    await act(async () => { resolve(PROFILE); await pending; });
+    expect(result.current.status).toBe("authenticated");
+    expect(result.current.user).toStrictEqual(USER);
+});
+
+test("error → refresh() mà BE trả 401 → guest", async () => {
+    getProfile.mockRejectedValueOnce(httpError(502)).mockRejectedValueOnce(httpError(401));
+    const {result} = mount();
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    await act(async () => { await result.current.refresh(); });
+    expect(result.current.status).toBe("guest");
+});
+
+test("refresh() khi đang là khách không chuyển sang loading (giao diện không nháy)", async () => {
+    getProfile.mockRejectedValueOnce(httpError(401));
+    const {result} = mount();
+    await waitFor(() => expect(result.current.status).toBe("guest"));
+    getProfile.mockReturnValueOnce(new Promise(() => {}));
+    act(() => { result.current.refresh(); });
+    expect(result.current.status).toBe("guest");
 });
 
 test("200 nhưng không có userId → guest", async () => {

@@ -6,7 +6,6 @@ import {ReactComponent as Facebook} from "../../assets/icons/icons8-facebook.svg
 import {useForm} from "react-hook-form";
 import {toast} from "react-toastify";
 import * as authenticationService from "../../core/services/AuthenticationService";
-import {useNavigate} from "react-router-dom";
 import {FaArrowLeftLong} from "react-icons/fa6";
 import {IoMdClose} from "react-icons/io";
 import {doSignInWithFacebook, doSignInWithGoogle} from '../../firebase'
@@ -14,6 +13,14 @@ import {useAuth} from "../../core/contexts/AuthContext";
 import {ForgotPasswordView} from "./ForgotPasswordView";
 
 const NETWORK_MESSAGE = "Lỗi mạng, vui lòng thử lại";
+// Đăng nhập 200 nhưng get-profile ngay sau đó không xác nhận phiên.
+const SESSION_NOT_STORED = "SESSION_NOT_STORED";
+const PROFILE_UNAVAILABLE = "PROFILE_UNAVAILABLE";
+const AFTER_LOGIN_MESSAGES = {
+    [SESSION_NOT_STORED]: "Đăng nhập thành công nhưng trình duyệt không lưu được phiên, hãy kiểm tra chặn cookie",
+    [PROFILE_UNAVAILABLE]: "Không tải được thông tin tài khoản, vui lòng thử lại",
+};
+const afterLoginError = (code) => Object.assign(new Error(AFTER_LOGIN_MESSAGES[code]), {code});
 const SILENT_SOCIAL_CODES = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
 const SOCIAL_CODE_MESSAGES = {
     "auth/popup-blocked": "Trình duyệt đã chặn cửa sổ đăng nhập, hãy cho phép popup rồi thử lại",
@@ -35,7 +42,6 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
         reset,
         setFocus,
     } = useForm({criteriaMode: "all"});
-    const navigate = useNavigate();
 
     const [validateError, setValidateError] = useState([]);
 
@@ -89,13 +95,15 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
         if (!okStatus || data.userId === undefined || data.userId === null) {
             throw new Error("Phản hồi đăng nhập không hợp lệ");
         }
-        // Xác định trước khi refresh(): trang /login tự chuyển đi ngay khi trạng thái thành authenticated.
+        // Xác định trước khi refresh(): trang /login (LoginPage) tự chuyển đi khi trạng thái thành authenticated,
+        // nên ở đó hộp thoại không tự đóng hay navigate.
         const onLogin = window.location.pathname === "/login";
         const {status} = await refresh();
-        if (status !== "authenticated") throw new Error("Không lấy được thông tin tài khoản sau khi đăng nhập");
+        // get-profile 401 sau khi BE đã đặt cookie → trình duyệt không lưu/gửi cookie; 5xx/mạng → error.
+        if (status === "guest") throw afterLoginError(SESSION_NOT_STORED);
+        if (status !== "authenticated") throw afterLoginError(PROFILE_UNAVAILABLE);
         if (!onLogin) onClose?.();
         toast.success(successMessage);
-        if (onLogin) navigate("/dashboard");
     };
 
     const handleSignInSubmit = async (data) => {
@@ -104,11 +112,10 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
             await completeLogin(userData, "Đăng nhập thành công!");
             reset();
         } catch (error) {
-            console.log('Error la :', error);
-
             setValidateError(error);
             // Lỗi từ máy chủ/mạng đã được login() báo; chỉ báo thêm cho lỗi khác.
-            if (!error.isAxiosError) toast.error("Đăng nhập thất bại");
+            if (AFTER_LOGIN_MESSAGES[error.code]) toast.error(error.message);
+            else if (!error.isAxiosError) toast.error("Đăng nhập thất bại");
         }
     };
     const handleSignUpSubmit = async (data) => {
@@ -141,6 +148,10 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
     // Lỗi đăng nhập Google/Facebook. Người dùng tự đóng popup/từ chối thì không coi là lỗi.
     const handleSocialError = (error) => {
         if (SILENT_SOCIAL_CODES.includes(error.code)) return;
+        if (AFTER_LOGIN_MESSAGES[error.code]) {
+            toast.error(error.message);
+            return;
+        }
         const known = error.response?.data?.message
             || (error.isAxiosError && !error.response ? NETWORK_MESSAGE : SOCIAL_CODE_MESSAGES[error.code]);
         if (!known) console.error(error);

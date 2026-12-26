@@ -27,11 +27,8 @@ export const getAllPlaylistUser = async () => {
 }
 export const savePlaylistAuth = async (data) => {
     try {
-        const response = await axiosClient.post(`playlists`, data, {
-            params: {
-                userId: data.userId
-            }
-        });
+        // Chủ playlist là người đang đăng nhập (BE lấy theo phiên).
+        const response = await axiosClient.post(`playlists`, data);
         return response.data;
     }
     catch (e){
@@ -42,11 +39,8 @@ export const savePlaylistAuth = async (data) => {
 export const savePlaylistUser = async (data) => {
     try {
         // Đường dẫn public nhưng máy chủ cần đăng nhập: gửi qua axiosClient để có header Bearer + cookie.
-        const response = await axiosClient.post(`${BASE_URL}/api/public/playlists`, data, {
-            params: {
-                userId: data.userId
-            }
-        });
+        // Chủ playlist là người đang đăng nhập (BE lấy theo phiên, bỏ qua ?userId).
+        const response = await axiosClient.post(`${BASE_URL}/api/public/playlists`, data);
         return response.data;
     }
     catch (e){

@@ -24,24 +24,32 @@ describe("AuthenticationService (thông tin đăng nhập trong bộ nhớ)", ()
   beforeEach(() => {
     store.__resetAuthForTests();
     localStorage.clear();
-    axiosClient.post.mockClear();
+    axiosClient.post.mockReset();
+    axiosClient.post.mockResolvedValue({ data: {} });
     axiosClient.put.mockClear();
     axiosClient.get.mockReset();
   });
 
-  test("logout gửi qua axiosClient với userId trong bộ nhớ rồi clear()", async () => {
+  test("logout luôn gọi POST logout (không kèm userId) rồi clear() và về trang chủ", async () => {
     login(7);
     jest.spyOn(console, "error").mockImplementation(() => {}); // jsdom không hỗ trợ điều hướng location.href
     await service.logout();
-    expect(axiosClient.post).toHaveBeenCalledWith("logout?userId=7");
+    expect(axiosClient.post).toHaveBeenCalledWith("logout");
     expect(store.getAuthState()).toStrictEqual({ status: "guest", user: null });
   });
 
-  test("logout khi là khách: không gọi API, không ném lỗi", async () => {
+  test("logout khi FE đang coi là khách vẫn gọi BE để xoá cookie", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
-    localStorage.setItem("user", JSON.stringify({ userId: 7 }));
     await expect(service.logout()).resolves.toBeUndefined();
-    expect(axiosClient.post).not.toHaveBeenCalled();
+    expect(axiosClient.post).toHaveBeenCalledWith("logout");
+  });
+
+  test("logout lỗi mạng: vẫn clear() trong bộ nhớ (finally), lỗi được ném ra để báo", async () => {
+    login(7);
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    axiosClient.post.mockRejectedValueOnce(new Error("Network Error"));
+    await expect(service.logout()).rejects.toThrow("Network Error");
+    expect(store.getAuthState().status).toBe("guest");
   });
 
   test("isAuthenticated theo trạng thái trong bộ nhớ, bỏ qua localStorage.user cũ", () => {

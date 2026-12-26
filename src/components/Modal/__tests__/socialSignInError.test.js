@@ -75,6 +75,22 @@ describe.each([
             expect(toast.error).not.toHaveBeenCalled();
         });
 
+    test.each([
+        ["guest", "Đăng nhập thành công nhưng trình duyệt không lưu được phiên, hãy kiểm tra chặn cookie"],
+        ["error", "Không tải được thông tin tài khoản, vui lòng thử lại"],
+    ])("BE trả 200 nhưng refresh() ra %s → thông báo riêng, không console.error", async (status, message) => {
+        mockRefresh.mockResolvedValue({status, user: null});
+        signIn.mockResolvedValue({data: {statusCode: 200, userId: 7, message: "ok"}});
+        const onClose = jest.fn();
+        render(<ModalMenuSign isOpen onClose={onClose}/>);
+        await userEvent.click(screen.getByRole("button", {name: new RegExp(`Đăng nhập với ${name}`)}));
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        expect(toast.error.mock.calls).toEqual([[message]]);
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(consoleError).not.toHaveBeenCalledWith(expect.any(Error));
+    });
+
     test("thành công → refresh() lấy hồ sơ, không lưu gì vào localStorage, đóng hộp thoại, báo thành công", async () => {
         const data = {statusCode: 200, fullName: "A", avatar: null, userId: 7, message: "Đăng nhập thành công"};
         signIn.mockResolvedValue({data});

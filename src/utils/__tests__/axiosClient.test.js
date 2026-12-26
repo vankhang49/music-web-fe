@@ -1,5 +1,5 @@
 import {onResponseError} from "../axiosClient";
-import {__resetAuthForTests, clearAuth, getAuthState, setAuthenticated} from "../../core/auth/authStore";
+import {__resetAuthForTests, clearAuth, getAuthState, setAuthenticated, setAuthError} from "../../core/auth/authStore";
 import {toast} from "react-toastify";
 
 jest.mock("react-toastify", () => ({toast: {warning: jest.fn(), error: jest.fn()}}));
@@ -33,11 +33,12 @@ describe("onResponseError", () => {
     await expect(onResponseError(err(401, "songs"), redirect)).rejects.toBeTruthy();
     expect(getAuthState()).toStrictEqual({status: "guest", user: null});
     expect(toast.warning).toHaveBeenCalledWith("Phiên đăng nhập đã hết, vui lòng đăng nhập lại");
-    expect(redirect).toHaveBeenCalledWith("/login");
+    expect(redirect).toHaveBeenCalledWith("/login?reason=expired");
   });
 
-  test.each(["guest", "loading"])("401 khi trạng thái %s → không làm gì", async (status) => {
+  test.each(["guest", "loading", "error"])("401 khi trạng thái %s → không làm gì", async (status) => {
     if (status === "guest") clearAuth();
+    if (status === "error") setAuthError();
     const redirect = jest.fn();
     await expect(onResponseError(err(401, "songs"), redirect)).rejects.toBeTruthy();
     expect(getAuthState().status).toBe(status);
@@ -76,7 +77,7 @@ test("interceptor phản hồi của axiosClient dùng onResponseError", async (
   delete window.location;
   window.location = {pathname: "/library", assign};
   await expect(axiosInstance().handlers.response[0].rejected(err(401, "favorites"))).rejects.toBeTruthy();
-  expect(assign).toHaveBeenCalledWith("/login");
+  expect(assign).toHaveBeenCalledWith("/login?reason=expired");
 });
 
 describe("request interceptor", () => {

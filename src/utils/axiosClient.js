@@ -23,6 +23,9 @@ axiosClient.interceptors.request.use(
 
 // Các request đăng nhập/đăng ký: 401 ở đây là sai mật khẩu, không phải hết phiên.
 // get-profile: AuthContext tự xử lý 401 (→ khách), không coi là hết phiên.
+export const SESSION_EXPIRED_REASON = "expired";
+export const SESSION_EXPIRED_MESSAGE = "Phiên đăng nhập đã hết, vui lòng đăng nhập lại";
+
 const AUTH_ENTRY = /(^|\/)(authenticate|register|oauth2-login|get-profile)(\?|$)/;
 
 /**
@@ -34,8 +37,9 @@ export function onResponseError(error, redirect = (path) => window.location.assi
     const url = (error.config && error.config.url) || "";
     if (!AUTH_ENTRY.test(url) && getAuthState().status === "authenticated") {
       clearAuth();
-      toast.warning("Phiên đăng nhập đã hết, vui lòng đăng nhập lại");
-      if (window.location.pathname !== "/login") redirect("/login");
+      toast.warning(SESSION_EXPIRED_MESSAGE);
+      // Chuyển trang là tải lại toàn bộ nên toast trên mất: /login đọc ?reason=expired để báo lại.
+      if (window.location.pathname !== "/login") redirect(`/login?reason=${SESSION_EXPIRED_REASON}`);
     }
   } else if (error && error.code === "ERR_NETWORK") {
     toast.error("Máy chủ đang gặp sự cố !");

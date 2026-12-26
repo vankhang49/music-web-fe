@@ -68,7 +68,7 @@ const FAKE_YT_API = `(function () {
 })();`;
 
 // Dạng body của GET /api/auth/get-profile (vai trò là chuỗi).
-const FAKE_USER = { statusCode: 200, userId: 1, fullName: "E2E Tester", email: "e2e@example.com", avatar: null, roles: ["ROLE_ADMIN"] };
+const FAKE_USER = { userId: 1, fullName: "E2E Tester", email: "e2e@example.com", avatar: null, roles: ["ROLE_ADMIN"] };
 
 const GET_PROFILE = /\/api\/auth\/get-profile(\?|$)/;
 

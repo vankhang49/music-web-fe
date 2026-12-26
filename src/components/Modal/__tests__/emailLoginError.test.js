@@ -8,7 +8,8 @@ jest.mock("axios", () => ({__esModule: true, default: {post: jest.fn(), defaults
 jest.mock("../../../utils/axiosClient", () => ({__esModule: true, default: {}}));
 jest.mock("../../../firebase", () => ({}));
 jest.mock("../ForgotPasswordView", () => ({ForgotPasswordView: () => null}));
-jest.mock("react-router-dom", () => ({useNavigate: () => jest.fn()}), {virtual: true});
+const mockNavigate = jest.fn();
+jest.mock("react-router-dom", () => ({useNavigate: () => mockNavigate}), {virtual: true});
 jest.mock("react-toastify", () => ({toast: {success: jest.fn(), error: jest.fn()}}));
 const mockRefresh = jest.fn();
 jest.mock("../../../core/contexts/AuthContext", () => ({useAuth: () => ({status: "guest", user: null, refresh: mockRefresh})}));
@@ -93,14 +94,45 @@ test.each([
     expect(onClose).not.toHaveBeenCalled();
 });
 
-test("đăng nhập được nhưng get-profile không xác nhận phiên → báo thất bại, không đóng hộp thoại", async () => {
-    mockRefresh.mockResolvedValue({status: "guest", user: null});
+const COOKIE_MESSAGE = "Đăng nhập thành công nhưng trình duyệt không lưu được phiên, hãy kiểm tra chặn cookie";
+const PROFILE_MESSAGE = "Không tải được thông tin tài khoản, vui lòng thử lại";
+
+test.each([
+    ["get-profile 401 (cookie bị chặn)", "guest", COOKIE_MESSAGE],
+    ["get-profile 5xx/mạng", "error", PROFILE_MESSAGE],
+])("đăng nhập 200 nhưng %s → thông báo riêng, không đóng hộp thoại", async (_, status, message) => {
+    mockRefresh.mockResolvedValue({status, user: null});
     axios.post.mockResolvedValue({data: {statusCode: 200, userId: 7}});
-    jest.spyOn(console, "log").mockImplementation(() => {});
     const onClose = jest.fn();
     render(<ModalMenuSign isOpen onClose={onClose}/>);
     await submitEmailLogin();
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Đăng nhập thất bại"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toast.error.mock.calls).toEqual([[message]]);
     expect(toast.success).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+});
+
+test("không ghi phản hồi đăng nhập ra console", async () => {
+    const log = jest.spyOn(console, "log").mockImplementation(() => {});
+    axios.post.mockResolvedValue({data: {statusCode: 200, userId: 7, fullName: "A"}});
+    render(<ModalMenuSign isOpen onClose={jest.fn()}/>);
+    await submitEmailLogin();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(log).not.toHaveBeenCalled();
+});
+
+describe("ở trang /login", () => {
+    beforeEach(() => window.history.pushState({}, "", "/login"));
+    afterEach(() => window.history.pushState({}, "", "/"));
+
+    test("đăng nhập thành công: hộp thoại không tự navigate (LoginPage đã chuyển trang theo trạng thái)", async () => {
+        mockNavigate.mockClear();
+        axios.post.mockResolvedValue({data: {statusCode: 200, userId: 7}});
+        render(<ModalMenuSign isOpen/>);
+        await submitEmailLogin();
+        await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công!"));
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
+    });
 });

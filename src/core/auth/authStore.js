@@ -3,10 +3,13 @@
  * Lấy từ BE (get-profile, dùng cookie httpOnly) mỗi lần tải trang — xem core/contexts/AuthContext.
  * Module này dùng chung cho React (useAuth) và code ngoài React (axiosClient, services).
  *
- * status: "loading" (chưa biết) | "guest" | "authenticated".
+ * status: "loading" (chưa biết) | "guest" | "authenticated"
+ *       | "error" (get-profile lỗi mạng/5xx: chưa biết có đăng nhập không — trang cần đăng nhập hiện "Thử lại",
+ *         phần còn lại hiển thị như khách).
  */
 const INITIAL = Object.freeze({status: "loading", user: null});
 const GUEST = Object.freeze({status: "guest", user: null});
+const ERROR = Object.freeze({status: "error", user: null});
 
 let state = INITIAL;
 // Mỗi lần gọi get-profile hoặc clear() tăng số này; phản hồi cũ đến muộn sẽ bị bỏ qua.
@@ -35,6 +38,11 @@ export const toAuthUser = (data) => {
 export const setAuthenticated = (user) => emit({status: "authenticated", user});
 
 export const setGuest = () => emit(GUEST);
+
+export const setAuthError = () => emit(ERROR);
+
+/** Thử lại sau lỗi: hiện trạng thái đang tải trong lúc chờ. */
+export const setAuthLoading = () => emit(INITIAL);
 
 /** Đăng xuất hoặc hết phiên. Huỷ kết quả get-profile đang chờ. */
 export const clearAuth = () => {

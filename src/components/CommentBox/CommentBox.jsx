@@ -13,6 +13,9 @@ import {useAuth} from "../../core/contexts/AuthContext";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
+// Khách hoặc đang tải thông tin đăng nhập: báo cần đăng nhập thay vì "thất bại".
+const failMessage = (error, fallback) => (error?.code === commentService.LOGIN_REQUIRED ? error.message : fallback);
+
 /** Bình luận của bài đang phát (tab "Bình luận" trong màn Đang phát). */
 export function CommentBox() {
     const {
@@ -121,7 +124,7 @@ export function CommentBox() {
             await getAllCommentBySong(songId, size);
             resetComment();
         } catch (error) {
-            showToast("Đăng tải thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Đăng tải thất bại!"), 'error' , '5000');
         }
         newComment.content = '';
         newComment.song = null;
@@ -149,7 +152,7 @@ export function CommentBox() {
             setIsReply(false); // Reset trạng thái reply
             setCommentId(null); // Xóa commentId
         } catch (error) {
-            showToast("Đăng tải thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Đăng tải thất bại!"), 'error' , '5000');
         }
         newReply.content = '';
         newReply.parentComment = null;
@@ -163,7 +166,7 @@ export function CommentBox() {
                 await getAllCommentBySong(songId, size);
             }
         } catch (error) {
-            showToast("Thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Thất bại!"), 'error' , '5000');
         }
     }
 
@@ -175,7 +178,7 @@ export function CommentBox() {
                 await getAllCommentBySong(songId, size);
             }
         } catch (error) {
-            showToast("Thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Thất bại!"), 'error' , '5000');
         }
     }
 
@@ -187,7 +190,7 @@ export function CommentBox() {
                 await getAllCommentBySong(songId, size);
             }
         } catch (error) {
-            showToast("Thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Thất bại!"), 'error' , '5000');
         }
     }
 
@@ -199,7 +202,7 @@ export function CommentBox() {
                 await getAllCommentBySong(songId, size);
             }
         } catch (error) {
-            showToast("Thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Thất bại!"), 'error' , '5000');
         }
     }
 
@@ -211,7 +214,7 @@ export function CommentBox() {
                 await getAllCommentBySong(songId, size);
             }
         } catch (error) {
-            showToast("Thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Thất bại!"), 'error' , '5000');
         }
     }
 
@@ -220,7 +223,7 @@ export function CommentBox() {
             await commentService.removeEmotionComment(commentId);
             await getAllCommentBySong(songId, size);
         } catch (error) {
-            showToast("Thất bại!", 'error' , '5000');
+            showToast(failMessage(error, "Thất bại!"), 'error' , '5000');
         }
     }
 

@@ -11,7 +11,6 @@ axios.defaults.withCredentials = true;
 export const login = async (data) => {
     try {
         const response = await axios.post(`${baseURL}/api/auth/authenticate`, data)
-        console.log(response.data);
         return response.data;
     } catch (error) {
         toast.error(error.response
@@ -53,11 +52,14 @@ export const updatePasswordUser = async (userData, token) => {
 }
 
 /**AUTHENTICATION CHECKER */
+/** Luôn gọi BE để xoá cookie (kể cả khi FE đang coi là khách); dù BE lỗi vẫn xoá phiên trong bộ nhớ và về trang chủ. */
 export const logout = async() => {
-    const userId = readUser()?.userId;
-    if (userId !== undefined && userId !== null) await axiosClient.post(`logout?userId=${userId}`);
-    clearAuth();
-    window.location.href = "/";
+    try {
+        await axiosClient.post(`logout`);
+    } finally {
+        clearAuth();
+        window.location.href = "/";
+    }
 }
 
 /** Theo trạng thái trong bộ nhớ (lấy từ get-profile). Trong component nên dùng useAuth() để tự cập nhật. */
