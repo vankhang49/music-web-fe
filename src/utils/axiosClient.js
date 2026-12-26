@@ -8,9 +8,8 @@ const axiosClient = axios.create({
     withCredentials: true,
 });
 
-// Máy chủ chỉ đọc JWT trong cookie `token` khi request có header bắt đầu bằng "Bearer".
-// Không gửi header userId: BE (JwtAuthenticationFilter) chỉ dùng nó để xoá refresh token mới nhất
-// của user đó khi thiếu cookie rft, không cần cho việc xác thực.
+// Bắt buộc gửi header `Authorization: Bearer` (rỗng): filter của BE chỉ đọc cookie httpOnly khi có header này.
+// Header này cũng chống CSRF: form từ site khác không tự đặt được nó. Không được bỏ.
 axiosClient.interceptors.request.use(
   (config) => {
       config.headers.Authorization = `Bearer`;
@@ -22,11 +21,12 @@ axiosClient.interceptors.request.use(
 );
 
 // Các request đăng nhập/đăng ký: 401 ở đây là sai mật khẩu, không phải hết phiên.
+// logout: tự xoá phiên và về trang chủ, không chuyển thêm sang /login.
 // get-profile: AuthContext tự xử lý 401 (→ khách), không coi là hết phiên.
 export const SESSION_EXPIRED_REASON = "expired";
 export const SESSION_EXPIRED_MESSAGE = "Phiên đăng nhập đã hết, vui lòng đăng nhập lại";
 
-const AUTH_ENTRY = /(^|\/)(authenticate|register|oauth2-login|get-profile)(\?|$)/;
+const AUTH_ENTRY = /(^|\/)(authenticate|register|oauth2-login|get-profile|logout)(\?|$)/;
 
 /**
  * 401 khi FE đang ở trạng thái đã đăng nhập → phiên đã hết: clear() trong bộ nhớ, chuyển tới /login.

@@ -1,4 +1,4 @@
-import {signInWithPopup, GoogleAuthProvider, FacebookAuthProvider} from "firebase/auth";
+import {signInWithPopup, signOut, GoogleAuthProvider, FacebookAuthProvider} from "firebase/auth";
 import axios from "axios";
 import {auth} from "./firebaseConfig";
 
@@ -10,11 +10,16 @@ const signInWithProvider = async (Provider) => {
     });
 
     const result = await signInWithPopup(auth, provider);
-    const idToken = await result.user.getIdToken();
-    return axios.post(`${process.env.REACT_APP_API_URL}/api/auth/oauth2-login`, idToken, {
-        headers: {"Content-Type": "text/plain"},
-        withCredentials: true,
-    });
+    try {
+        const idToken = await result.user.getIdToken();
+        return await axios.post(`${process.env.REACT_APP_API_URL}/api/auth/oauth2-login`, idToken, {
+            headers: {"Content-Type": "text/plain"},
+            withCredentials: true,
+        });
+    } finally {
+        // Firebase chỉ dùng để lấy ID token, không giữ phiên; lỗi signOut không được che kết quả đăng nhập.
+        await signOut(auth).catch(() => {});
+    }
 };
 
 // Google Sign-In

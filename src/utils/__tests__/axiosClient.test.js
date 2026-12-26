@@ -53,8 +53,8 @@ describe("onResponseError", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  test.each(["authenticate", "http://api.test/api/auth/authenticate", "register", "oauth2-login", "get-profile"])(
-    "401 từ request đăng nhập/hồ sơ (%s) → giữ nguyên", async (url) => {
+  test.each(["authenticate", "http://api.test/api/auth/authenticate", "register", "oauth2-login", "get-profile", "logout"])(
+    "401 từ request đăng nhập/hồ sơ/đăng xuất (%s) → giữ nguyên", async (url) => {
       login();
       const redirect = jest.fn();
       await expect(onResponseError(err(401, url), redirect)).rejects.toBeTruthy();

@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { browserPopupRedirectResolver, inMemoryPersistence, initializeAuth } from "firebase/auth";
 
 // Cấu hình web của Firebase là giá trị công khai (nằm sẵn trong bundle), chỉ dùng cho đăng nhập Google/Facebook.
 const firebaseConfig = {
@@ -11,6 +11,10 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// Phiên đăng nhập do BE quản lý (cookie httpOnly): không để Firebase lưu refresh token trong trình duyệt.
+const auth = initializeAuth(app, {
+  persistence: inMemoryPersistence,
+  popupRedirectResolver: browserPopupRedirectResolver,
+});
 
 export { app, auth };
