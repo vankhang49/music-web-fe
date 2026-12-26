@@ -1,4 +1,6 @@
 import {onResponseError} from "../axiosClient";
+import {__resetAuthForTests, clearAuth, getAuthState, setAuthenticated} from "../../core/auth/authStore";
+import {toast} from "react-toastify";
 
 jest.mock("react-toastify", () => ({toast: {warning: jest.fn(), error: jest.fn()}}));
 // axios là ESM, jest của CRA không dịch được: giả axios.create và giữ lại các interceptor.
@@ -16,44 +18,60 @@ jest.mock("axios", () => {
 const axiosInstance = () => require("axios").default.create();
 
 const err = (status, url) => ({response: {status}, config: {url}});
+const login = (userId = 1) => setAuthenticated({userId, fullName: "A", avatar: null, email: null, roles: []});
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  __resetAuthForTests();
+  localStorage.clear();
+  toast.warning.mockClear();
+});
 
 describe("onResponseError", () => {
-  test("401 khi đang đăng nhập → xoá user, chuyển /login", async () => {
-    localStorage.setItem("user", JSON.stringify({userId: 1}));
+  test("401 khi đang đăng nhập → clear() trong bộ nhớ, báo hết phiên, chuyển /login", async () => {
+    login();
     const redirect = jest.fn();
     await expect(onResponseError(err(401, "songs"), redirect)).rejects.toBeTruthy();
-    expect(localStorage.getItem("user")).toBeNull();
+    expect(getAuthState()).toStrictEqual({status: "guest", user: null});
+    expect(toast.warning).toHaveBeenCalledWith("Phiên đăng nhập đã hết, vui lòng đăng nhập lại");
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 
-  test("401 khi chưa đăng nhập → không chuyển trang", async () => {
+  test.each(["guest", "loading"])("401 khi trạng thái %s → không làm gì", async (status) => {
+    if (status === "guest") clearAuth();
+    const redirect = jest.fn();
+    await expect(onResponseError(err(401, "songs"), redirect)).rejects.toBeTruthy();
+    expect(getAuthState().status).toBe(status);
+    expect(redirect).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+
+  test("không dựa vào localStorage.user (bản cũ) để quyết định hết phiên", async () => {
+    localStorage.setItem("user", JSON.stringify({userId: 1}));
     const redirect = jest.fn();
     await expect(onResponseError(err(401, "songs"), redirect)).rejects.toBeTruthy();
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  test.each(["authenticate", "http://api.test/api/auth/authenticate", "register", "oauth2-login"])(
-    "401 từ request đăng nhập (%s) → giữ nguyên", async (url) => {
-      localStorage.setItem("user", JSON.stringify({userId: 1}));
+  test.each(["authenticate", "http://api.test/api/auth/authenticate", "register", "oauth2-login", "get-profile"])(
+    "401 từ request đăng nhập/hồ sơ (%s) → giữ nguyên", async (url) => {
+      login();
       const redirect = jest.fn();
       await expect(onResponseError(err(401, url), redirect)).rejects.toBeTruthy();
-      expect(localStorage.getItem("user")).not.toBeNull();
+      expect(getAuthState().status).toBe("authenticated");
       expect(redirect).not.toHaveBeenCalled();
     });
 
   test("403 → không xoá user, không chuyển trang", async () => {
-    localStorage.setItem("user", JSON.stringify({userId: 1}));
+    login();
     const redirect = jest.fn();
     await expect(onResponseError(err(403, "songs"), redirect)).rejects.toBeTruthy();
-    expect(localStorage.getItem("user")).not.toBeNull();
+    expect(getAuthState().status).toBe("authenticated");
     expect(redirect).not.toHaveBeenCalled();
   });
 });
 
 test("interceptor phản hồi của axiosClient dùng onResponseError", async () => {
-  localStorage.setItem("user", JSON.stringify({userId: 1}));
+  login();
   const assign = jest.fn();
   delete window.location;
   window.location = {pathname: "/library", assign};
@@ -64,14 +82,17 @@ test("interceptor phản hồi của axiosClient dùng onResponseError", async (
 describe("request interceptor", () => {
   const run = (config) => axiosInstance().handlers.request[0].fulfilled(config);
 
-  test("luôn gửi header Bearer và userId khi có user", () => {
-    localStorage.setItem("user", JSON.stringify({userId: 5}));
+  // BE chỉ dùng header Userid để XOÁ refresh token mới nhất khi thiếu cookie rft, không cần cho xác thực.
+  test("luôn gửi header Bearer, không gửi header userId kể cả khi đã đăng nhập", () => {
+    login(5);
     const c = run({headers: {}});
     expect(c.headers.Authorization).toBe("Bearer");
-    expect(c.headers.userId).toBe(5);
+    expect(c.headers.userId).toBeUndefined();
+    expect(c.headers.Userid).toBeUndefined();
   });
 
-  test("chưa đăng nhập không ném lỗi", () => {
+  test("chưa đăng nhập không ném lỗi, không đọc localStorage.user cũ", () => {
+    localStorage.setItem("user", JSON.stringify({userId: 9}));
     const c = run({headers: {}});
     expect(c.headers.Authorization).toBe("Bearer");
     expect(c.headers.userId).toBeUndefined();

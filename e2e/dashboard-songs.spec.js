@@ -1,6 +1,6 @@
 // Trang quản trị bài hát: thêm bài bằng link YouTube, cột và bộ lọc nguồn.
 // Mọi API đều được giả lập bằng page.route, không ra mạng thật.
-const { test, expect } = require("./fixtures");
+const { test, expect, FAKE_USER, mockProfile } = require("./fixtures");
 
 const PREVIEW = {
   videoId: "AAAAAAAAAAA",
@@ -50,6 +50,8 @@ async function mockApi(page, baseURL, { preview = { status: 200, body: PREVIEW }
     const found = SONGS.find((s) => url.pathname.endsWith(`/api/public/songs/${s.songId}`));
     return reply(200, found || []);
   });
+  // Route trên bắt cả /api/auth/get-profile: đặt lại phiên admin (route đăng ký sau được ưu tiên).
+  await mockProfile(page, FAKE_USER);
   return calls;
 }
 

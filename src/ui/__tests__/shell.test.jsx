@@ -209,3 +209,25 @@ test("IconButton không có viền mặc định của trình duyệt (border-0)
   render(<IconButton label="Thử"><span /></IconButton>);
   expect(screen.getByRole("button", { name: "Thử" }).className).toMatch(/\bborder-0\b/);
 });
+
+test("Rail: đang tải thông tin đăng nhập → khung chờ nhỏ ở nút Tài khoản", () => {
+  const { rerender } = render(
+    <MemoryRouter>
+      <ThemeProvider>
+        <Rail accountLoading onOpenAccount={() => {}} onOpenTheme={() => {}} />
+      </ThemeProvider>
+    </MemoryRouter>
+  );
+  const button = screen.getByRole("button", { name: "Tài khoản" });
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(button.querySelector("[data-account-skeleton]")).not.toBeNull();
+  rerender(
+    <MemoryRouter>
+      <ThemeProvider>
+        <Rail onOpenAccount={() => {}} onOpenTheme={() => {}} />
+      </ThemeProvider>
+    </MemoryRouter>
+  );
+  expect(screen.getByRole("button", { name: "Tài khoản" })).not.toHaveAttribute("aria-busy");
+  expect(document.querySelector("[data-account-skeleton]")).toBeNull();
+});

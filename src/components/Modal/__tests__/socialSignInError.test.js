@@ -5,7 +5,9 @@ import {doSignInWithFacebook, doSignInWithGoogle} from "../../../firebase";
 import ModalMenuSign from "../ModalMenuSign";
 
 jest.mock("../../../firebase", () => ({doSignInWithGoogle: jest.fn(), doSignInWithFacebook: jest.fn()}));
-jest.mock("../../../core/services/AuthenticationService", () => ({isAuthenticated: () => false}));
+jest.mock("../../../core/services/AuthenticationService", () => ({}));
+const mockRefresh = jest.fn();
+jest.mock("../../../core/contexts/AuthContext", () => ({useAuth: () => ({status: "guest", user: null, refresh: mockRefresh})}));
 jest.mock("../ForgotPasswordView", () => ({ForgotPasswordView: () => null}));
 jest.mock("react-router-dom", () => ({useNavigate: () => jest.fn()}), {virtual: true});
 jest.mock("react-toastify", () => ({toast: {success: jest.fn(), error: jest.fn()}}));
@@ -19,6 +21,8 @@ describe.each([
     let consoleError;
     beforeEach(() => {
         localStorage.clear();
+        mockRefresh.mockReset();
+        mockRefresh.mockResolvedValue({status: "authenticated", user: {userId: 7}});
         consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     });
     afterEach(() => consoleError.mockRestore());
@@ -71,15 +75,15 @@ describe.each([
             expect(toast.error).not.toHaveBeenCalled();
         });
 
-    test("thành công → lưu user, đóng hộp thoại, báo thành công", async () => {
-        const data = {statusCode: 200, token: "jwt", fullName: "A", avatar: null, userId: 7, message: "Đăng nhập thành công"};
+    test("thành công → refresh() lấy hồ sơ, không lưu gì vào localStorage, đóng hộp thoại, báo thành công", async () => {
+        const data = {statusCode: 200, fullName: "A", avatar: null, userId: 7, message: "Đăng nhập thành công"};
         signIn.mockResolvedValue({data});
         const onClose = jest.fn();
         render(<ModalMenuSign isOpen onClose={onClose}/>);
         await userEvent.click(screen.getByRole("button", {name: new RegExp(`Đăng nhập với ${name}`)}));
         await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Đăng nhập thành công"));
-        expect(JSON.parse(localStorage.getItem("user")))
-            .toStrictEqual({fullName: "A", avatar: null, userId: 7});
+        expect(mockRefresh).toHaveBeenCalledTimes(1);
+        expect(localStorage.length).toBe(0);
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });

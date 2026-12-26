@@ -15,7 +15,7 @@ const railItem = "flex h-11 w-11 items-center justify-center rounded-full text-m
  * Rail dọc bên trái (desktop, từ 1024px).
  * Trên: logo + 5 mục điều hướng. Dưới: sáng/tối, chủ đề, mục khác, quản trị (admin), avatar.
  */
-export function Rail({ items = railNavItems, onOpenAccount, onOpenTheme, onOpenMenu, avatar, userName, isAdmin = false, className }) {
+export function Rail({ items = railNavItems, onOpenAccount, onOpenTheme, onOpenMenu, avatar, userName, accountLoading = false, isAdmin = false, className }) {
   const { pathname } = useLocation();
   return (
     <div className={cn("flex w-[76px] flex-none flex-col items-center gap-4", className)}>
@@ -55,16 +55,28 @@ export function Rail({ items = railNavItems, onOpenAccount, onOpenTheme, onOpenM
           </IconButton>
         )}
       </div>
-      <AccountButton avatar={avatar} userName={userName} onClick={onOpenAccount} size={52} />
+      <AccountButton avatar={avatar} userName={userName} loading={accountLoading} onClick={onOpenAccount} size={52} />
     </div>
   );
 }
 
-/** Nút tài khoản: ảnh đại diện hoặc chữ cái đầu khi biết người dùng; chưa đăng nhập thì biểu tượng người. */
-export function AccountButton({ avatar, userName, onClick, size = 52, className }) {
+/**
+ * Nút tài khoản: ảnh đại diện hoặc chữ cái đầu khi biết người dùng; chưa đăng nhập thì biểu tượng người;
+ * đang hỏi máy chủ (lúc tải trang) thì một khung chờ nhỏ.
+ */
+export function AccountButton({ avatar, userName, loading = false, onClick, size = 52, className }) {
+  let content;
+  if (loading) {
+    content = <span data-account-skeleton="" aria-hidden="true" className="block h-1/2 w-1/2 animate-pulse rounded-full bg-line" />;
+  } else if (avatar || userName) {
+    content = <Avatar src={avatar} name={userName} size={size} />;
+  } else {
+    content = <IoPerson size={size * 0.42} aria-hidden="true" />;
+  }
   return (
-    <IconButton label="Tài khoản" title="Tài khoản" size={size} onClick={onClick} className={cn("overflow-hidden text-muted", className)}>
-      {avatar || userName ? <Avatar src={avatar} name={userName} size={size} /> : <IoPerson size={size * 0.42} aria-hidden="true" />}
+    <IconButton label="Tài khoản" title="Tài khoản" size={size} onClick={onClick} aria-busy={loading || undefined}
+                className={cn("overflow-hidden text-muted", className)}>
+      {content}
     </IconButton>
   );
 }

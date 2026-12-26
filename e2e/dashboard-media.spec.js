@@ -1,6 +1,6 @@
 // Trang quản trị: nghệ sĩ, album, bài cũ/Jamendo nhập ảnh bằng link (không còn tải tệp lên).
 // Mọi API đều được giả lập bằng page.route, không ra mạng thật.
-const { test, expect } = require("./fixtures");
+const { test, expect, FAKE_USER, mockProfile } = require("./fixtures");
 
 const GENRE = { genreId: 1, genreName: "Thể loại thử" };
 const ARTIST = { artistId: 11, artistName: "Nghệ sĩ thử" };
@@ -40,6 +40,8 @@ async function mockApi(page, baseURL, { album = ALBUM } = {}) {
     if (pathname.endsWith("/artists/all")) return reply([ARTIST]);
     return reply([]);
   });
+  // Route trên bắt cả /api/auth/get-profile: đặt lại phiên admin (route đăng ký sau được ưu tiên).
+  await mockProfile(page, FAKE_USER);
   return writes;
 }
 

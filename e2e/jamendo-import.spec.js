@@ -1,6 +1,6 @@
 // Trang quản trị "Nhập từ Jamendo": tìm, nghe thử, chọn và nhập nhiều bài.
 // Mọi API và file nghe thử đều được giả lập bằng page.route, không ra mạng thật.
-const { test, expect } = require("./fixtures");
+const { test, expect, FAKE_USER, mockProfile } = require("./fixtures");
 
 const track = (n, extra) => ({
   jamendoId: `j${n}`, title: `Bản thử ${n}`, artistName: `Nghệ sĩ ${n}`, artistId: `a${n}`,
@@ -60,6 +60,8 @@ async function mockApi(page, baseURL, {
     if (url.pathname.endsWith("/songs/top-100-songs")) return reply(200, [QUEUED]);
     return reply(200, []);
   });
+  // Route trên bắt cả /api/auth/get-profile: đặt lại phiên admin (route đăng ký sau được ưu tiên).
+  await mockProfile(page, FAKE_USER);
   return calls;
 }
 

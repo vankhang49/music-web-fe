@@ -3,9 +3,8 @@ import {readUser} from "../../utils/readUser";
 
 export const getAllNotifications = async (roleId) => {
     try {
-        const user = readUser();
-        const userId = user.userId;
-        console.log(userId)
+        const userId = readUser()?.userId;
+        if (userId === undefined || userId === null) return [];
         const temp = await axiosClient.get(`/notifications/list?roleId=${roleId}&userId=${userId}`);
         return temp.data;
     } catch (e) {
@@ -16,9 +15,8 @@ export const getAllNotifications = async (roleId) => {
 
 export const updateMarkAllRead = async () => {
     try {
-        const user = readUser();
-        const userId = user.userId;
-        console.log(userId)
+        const userId = readUser()?.userId;
+        if (userId === undefined || userId === null) return [];
         const temp = await axiosClient.patch(`/notifications/markAllAsRead?userId=${userId}`);
         console.log(temp)
         return temp;

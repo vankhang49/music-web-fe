@@ -2,6 +2,7 @@ import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
 import { toast } from "react-toastify";
 import { readUser } from "../../utils/readUser";
+import { clearAuth, getAuthState } from "../auth/authStore";
 
 const baseURL = process.env.REACT_APP_API_URL;
 
@@ -29,14 +30,10 @@ export const register = async (userData) => {
     }
 }
 
-export const getYourProfile = async (token) => {
-    try{
-        const response = await axiosClient.get(`get-profile`);
-        console.log(response.data)
-        return response.data;
-    }catch(err){
-        console.log(err);
-    }
+/** Hồ sơ người đang đăng nhập theo cookie (kèm roles). Lỗi (401 khách, mạng, 5xx) được ném ra để AuthContext phân biệt. */
+export const getProfile = async () => {
+    const response = await axiosClient.get(`get-profile`);
+    return response.data;
 }
 
 export const updatePasswordUser = async (userData, token) => {
@@ -57,47 +54,11 @@ export const updatePasswordUser = async (userData, token) => {
 
 /**AUTHENTICATION CHECKER */
 export const logout = async() => {
-    try {
-        const user = readUser();
-        const userId = user?.userId ?? user?.uid;
-        if (userId !== undefined && userId !== null) await axiosClient.post(`logout?userId=${userId}`);
-        localStorage.removeItem("user");
-        window.location.href = "/";
-    } catch (e) {
-        throw e;
-    }
-}
-
-export const isAuthenticated = () =>{
     const userId = readUser()?.userId;
-    return userId !== undefined && userId !== null;
-}
-export const getRoles = async () => {
-    try {
-        const response = await axiosClient.get(`${baseURL}/api/auth/user-role`)
-        return Array.isArray(response.data) ? response.data : [];
-    } catch (e) {
-        // Lỗi mạng/máy chủ khác với "không có vai trò": để nơi gọi phân biệt và cho thử lại.
-        throw e;
-    }
-}
-export const isAdmin = async() =>{
-    const roles = await getRoles();
-    return roles.some(role => role.roleName === 'ROLE_ADMIN');
-
-}
-export const isAssistant = async() =>{
-    const roles = await getRoles();
-    return roles.some(role => role.roleName === 'ROLE_ASSISTANT');
-
-}
-export const isListener = async() =>{
-    const roles = await getRoles();
-    return roles.some(role => role.roleName === 'ROLE_LISTENER');
-
+    if (userId !== undefined && userId !== null) await axiosClient.post(`logout?userId=${userId}`);
+    clearAuth();
+    window.location.href = "/";
 }
 
-
-export const adminOnly = () =>{
-    return this.isAuthenticated() && this.isAdmin();
-}
+/** Theo trạng thái trong bộ nhớ (lấy từ get-profile). Trong component nên dùng useAuth() để tự cập nhật. */
+export const isAuthenticated = () => getAuthState().status === "authenticated";

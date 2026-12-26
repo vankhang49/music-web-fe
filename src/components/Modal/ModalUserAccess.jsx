@@ -3,12 +3,12 @@ import ModalMenuSigUp from './ModalMenuSign';
 import * as userService from "../../core/services/AuthenticationService";
 import {toast} from "react-toastify";
 import {Button, Modal} from "../../ui";
-import {readUser} from "../../utils/readUser";
+import {useAuth} from "../../core/contexts/AuthContext";
 
 export const ModalUserAccess = ({ isOpen, onClose }) => {
     const [isOpenModalMenu, setIsOpenModalMenu] = useState(false);
-    const isAuthenticated = !!localStorage.getItem('user');
-    const user = isAuthenticated ? readUser() : null;
+    const {status, user} = useAuth();
+    const isAuthenticated = status === "authenticated";
 
     const handleModal = () => {
         onClose(); // Đóng Modal hiện tại
@@ -19,7 +19,6 @@ export const ModalUserAccess = ({ isOpen, onClose }) => {
         try {
             await userService.logout();
             toast.success("Đăng xuất thành công!");
-            localStorage.removeItem('user');
             onClose();
         } catch (e) {
             toast.error(e.message);

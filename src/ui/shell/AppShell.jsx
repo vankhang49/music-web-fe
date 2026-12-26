@@ -44,6 +44,7 @@ export function AppShell({
   notificationCount,
   avatar,
   userName,
+  accountLoading = false,
   isAdmin,
   accountActive,
 }) {
@@ -62,7 +63,7 @@ export function AppShell({
         )}
       >
         {isDesktop && (
-          <Rail onOpenAccount={onOpenAccount} onOpenTheme={onOpenTheme} onOpenMenu={onOpenMenu} avatar={avatar} userName={userName} isAdmin={isAdmin} />
+          <Rail onOpenAccount={onOpenAccount} onOpenTheme={onOpenTheme} onOpenMenu={onOpenMenu} avatar={avatar} userName={userName} accountLoading={accountLoading} isAdmin={isAdmin} />
         )}
         <div className={cn("flex min-w-0 flex-col", isDesktop && "flex-1 gap-4")}>
           <TopBar

@@ -1,7 +1,8 @@
 // Fixture dùng chung cho mọi test E2E:
 //  - giả lập backend (mọi request XHR/fetch ra ngoài localhost đều được trả JSON giả),
 //    nên chạy test không cần bật server API;
-//  - gán sẵn user đăng nhập + theme vào localStorage trước khi trang tải;
+//  - giả lập phiên đăng nhập bằng route **/api/auth/get-profile (200 FAKE_USER hoặc 401 cho khách),
+//    không ghi gì liên quan đến đăng nhập vào localStorage; chỉ gán theme vào localStorage;
 //  - thu thập lỗi JS chưa bắt (pageerror) để test có thể kiểm tra.
 const base = require("@playwright/test");
 
@@ -66,7 +67,26 @@ const FAKE_YT_API = `(function () {
   if (typeof window.onYouTubeIframeAPIReady === "function") window.onYouTubeIframeAPIReady();
 })();`;
 
-const FAKE_USER = { userId: 1, fullName: "E2E Tester", email: "e2e@example.com", avatar: null, roles: [{ roleId: 1, roleName: "ROLE_ADMIN" }] };
+// Dạng body của GET /api/auth/get-profile (vai trò là chuỗi).
+const FAKE_USER = { statusCode: 200, userId: 1, fullName: "E2E Tester", email: "e2e@example.com", avatar: null, roles: ["ROLE_ADMIN"] };
+
+const GET_PROFILE = /\/api\/auth\/get-profile(\?|$)/;
+
+/** Trả lời get-profile: user → 200, null → 401 như BE với khách. */
+function fulfillProfile(route, user) {
+  if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204 });
+  return user
+    ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(user) })
+    : route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Chưa đăng nhập" }) });
+}
+
+/**
+ * Đặt phiên đăng nhập cho test (ghi đè mặc định của fixture vì route đăng ký sau được ưu tiên).
+ * `user` có thể là object, null (khách) hoặc hàm () => object|null để đổi theo thời gian.
+ */
+async function mockProfile(page, user) {
+  await page.route(GET_PROFILE, (route) => fulfillProfile(route, typeof user === "function" ? user() : user));
+}
 
 /** Dữ liệu trả về mặc định cho API. Trả về object có cả dạng phân trang lẫn mảng rỗng. */
 function defaultApiResponse(url) {
@@ -81,7 +101,7 @@ function defaultApiResponse(url) {
 const test = base.test.extend({
   /** theme lưu trong localStorage["appTheme"]; đổi bằng test.use({ appTheme: "theme_2" }) */
   appTheme: ["default", { option: true }],
-  /** gán user giả; tắt bằng test.use({ loggedIn: false }) */
+  /** get-profile trả FAKE_USER; khách (401) bằng test.use({ loggedIn: false }) */
   loggedIn: [true, { option: true }],
   /** ghi đè phản hồi API: test.use({ apiMock: (url) => ... }) — trả undefined để dùng mặc định */
   apiMock: [null, { option: true }],
@@ -95,14 +115,7 @@ const test = base.test.extend({
   page: async ({ page, appTheme, loggedIn, apiMock, baseURL }, use) => {
     const appOrigin = new URL(baseURL).origin;
 
-    await page.addInitScript(
-      ({ theme, user }) => {
-        window.localStorage.setItem("appTheme", theme);
-        if (user) window.localStorage.setItem("user", JSON.stringify(user));
-        else window.localStorage.removeItem("user");
-      },
-      { theme: appTheme, user: loggedIn ? FAKE_USER : null }
-    );
+    await page.addInitScript((theme) => window.localStorage.setItem("appTheme", theme), appTheme);
 
     await page.route("**/*", async (route) => {
       const req = route.request();
@@ -114,6 +127,7 @@ const test = base.test.extend({
       if (/^https?:\/\/([^/]+\.)?(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com)\//.test(url)) return route.abort();
       // Firebase Auth (mobile tự nạp iframe đăng nhập): cũng không ra mạng thật.
       if (/^https?:\/\/(apis\.google\.com|[^/]+\.firebaseapp\.com|(identitytoolkit|securetoken)\.googleapis\.com)\//.test(url)) return route.abort();
+      if (GET_PROFILE.test(url)) return fulfillProfile(route, loggedIn ? FAKE_USER : null);
       const sameOrigin = url.startsWith(appOrigin);
       const isApi = ["xhr", "fetch", "eventsource", "websocket"].includes(req.resourceType());
       if (sameOrigin || !isApi) return route.continue();
@@ -126,4 +140,4 @@ const test = base.test.extend({
   },
 });
 
-module.exports = { test, expect: base.expect, FAKE_USER };
+module.exports = { test, expect: base.expect, FAKE_USER, mockProfile };

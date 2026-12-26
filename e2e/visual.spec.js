@@ -3,7 +3,7 @@
 //   VISUAL=1 npx playwright test visual --update-snapshots   # tạo/cập nhật ảnh gốc
 //   VISUAL=1 npx playwright test visual                      # so sánh với ảnh gốc
 // Ảnh gốc lưu ở e2e/__screenshots__/<project>/...
-const { test, expect } = require("./fixtures");
+const { test, expect, mockProfile } = require("./fixtures");
 
 test.skip(!process.env.VISUAL, "Bật VISUAL=1 để chạy so sánh ảnh chụp");
 
@@ -38,6 +38,8 @@ for (const theme of ["default", "theme_2"]) {
     test.use({ appTheme: theme, apiMock: async ({}, use) => use(homeApiMock) });
     for (const p of pages) {
       test(`${p.name}`, async ({ page }) => {
+        // Trang /login của khách: người đã đăng nhập (get-profile 200) sẽ bị chuyển sang /dashboard.
+        if (p.name === "login") await mockProfile(page, null);
         await page.goto(p.path);
         await page.waitForLoadState("networkidle");
         await page.evaluate(() => document.fonts.ready);

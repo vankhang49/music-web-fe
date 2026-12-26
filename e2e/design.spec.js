@@ -1,4 +1,4 @@
-const { test, expect, FAKE_USER } = require("./fixtures");
+const { test, expect, FAKE_USER, mockProfile } = require("./fixtures");
 const ACC = { default: "#ff2e93", theme_1: "#3d5afe", theme_2: "#ff6a1a", theme_3: "#14a86b", theme_4: "#7b4dff" };
 for (const [theme, hex] of Object.entries(ACC)) {
   test.describe(theme, () => {
@@ -305,7 +305,7 @@ test.describe("Đăng nhập", () => {
       route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln", fullName: "Fake", userId: 1, avatar: null }),
+        body: JSON.stringify({ statusCode: 200, message: "ok", fullName: "Fake", userId: 1, avatar: null }),
       })
     );
     await page.goto("/login");
@@ -317,6 +317,49 @@ test.describe("Đăng nhập", () => {
       page.getByRole("button", { name: "Đăng nhập", exact: true }).click(),
     ]);
     expect(req.postDataJSON()).toEqual({ email: "fake@example.invalid", password: "fake-password-not-real" });
+  });
+
+  test("đăng nhập xong: lấy hồ sơ từ get-profile, localStorage/sessionStorage không có user hay JWT", async ({ page }, testInfo) => {
+    let loggedIn = false;
+    await mockProfile(page, () => (loggedIn ? FAKE_USER : null));
+    await page.route("**/api/auth/authenticate", (route) => {
+      loggedIn = true; // BE đặt cookie token/rft; body không còn token
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ statusCode: 200, message: "ok", fullName: FAKE_USER.fullName, userId: 1, avatar: null }),
+      });
+    });
+    // Bản cũ có thể còn khoá user kèm JWT: phải bị xoá khi tải trang.
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("seeded-legacy")) {
+        localStorage.setItem("user", JSON.stringify({ userId: 1, token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln" }));
+        sessionStorage.setItem("seeded-legacy", "1");
+      }
+    });
+    await page.goto("/login");
+    await page.getByRole("button", { name: /email/i }).click();
+    await page.getByLabel("Email").fill("fake@example.invalid");
+    await page.getByLabel("Mật khẩu").fill("fake-password-not-real");
+    const profileAfterLogin = page.waitForResponse((r) => /\/api\/auth\/get-profile/.test(r.url()) && r.status() === 200);
+    await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+    await profileAfterLogin;
+    await expect(page).toHaveURL(/\/dashboard$/);
+    if (testInfo.project.name === "desktop") {
+      await expect(page.getByRole("button", { name: "Tài khoản" }).first()).toContainText("ET");
+    }
+    const stored = await page.evaluate(() => {
+      sessionStorage.removeItem("seeded-legacy"); // khoá của chính test này
+      const dump = (s) => Object.keys(s).map((k) => [k, s.getItem(k)]);
+      return { local: dump(localStorage), session: dump(sessionStorage) };
+    });
+    const JWT = /eyJ[\w-]+\.[\w-]+\.[\w-]+/;
+    expect(stored.local.map(([k]) => k)).not.toContain("user");
+    for (const [k, v] of [...stored.local, ...stored.session]) {
+      expect(JWT.test(v), `khoá ${k} không được chứa JWT`).toBe(false);
+      expect(["audioPlayerState", "appMode", "appTheme"], `khoá ${k}`).toContain(k);
+    }
+    expect(stored.session).toEqual([]);
   });
 
   test("/register mở trang đăng nhập ở sẵn màn đăng ký, không trắng trang", async ({ page, pageErrors }) => {
@@ -646,10 +689,7 @@ test.describe("Quyền trang quản trị", () => {
   });
 
   test("người dùng không phải admin bị đưa về trang chủ", async ({ page }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem("user", JSON.stringify({ userId: 2, fullName: "Nghe nhạc", roles: [{ roleId: 3, roleName: "ROLE_LISTENER" }] }))
-    );
-    // /api/auth/user-role trả [] (mặc định của fixture) → không phải admin
+    await mockProfile(page, { ...FAKE_USER, userId: 2, fullName: "Nghe nhạc", roles: ["ROLE_LISTENER"] });
     await page.goto("/dashboard/songs");
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText("Chưa có dữ liệu")).toHaveCount(0);
@@ -666,15 +706,10 @@ test.describe("Quyền trang quản trị", () => {
     }
   });
 
-  const asAssistant = (page, withRoles) =>
-    page.addInitScript((roles) => {
-      const user = { userId: 4, fullName: "Trợ lý mẫu" };
-      if (roles) user.roles = roles;
-      localStorage.setItem("user", JSON.stringify(user));
-    }, withRoles ? [{ roleId: 2, roleName: "ROLE_ASSISTANT" }] : null);
+  const asAssistant = (page) => mockProfile(page, { ...FAKE_USER, userId: 4, fullName: "Trợ lý mẫu", roles: ["ROLE_ASSISTANT"] });
 
   test("trợ lý quản lý nội dung, không thấy và không vào được trang cộng tác viên / danh sách phát", async ({ page }) => {
-    await asAssistant(page, true);
+    await asAssistant(page);
     for (const path of ["/dashboard/songs", "/dashboard/albums", "/dashboard/artists"]) {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -689,77 +724,84 @@ test.describe("Quyền trang quản trị", () => {
     }
   });
 
-  test.describe("trợ lý (vai trò lấy từ máy chủ)", () => {
-    // eslint-disable-next-line no-empty-pattern
-    test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/api/auth/user-role") ? [{ roleId: 2, roleName: "ROLE_ASSISTANT" }] : undefined)) });
-    test("user lưu không kèm vai trò, máy chủ báo ROLE_ASSISTANT → vào được", async ({ page }) => {
-      await asAssistant(page, false);
-      await page.goto("/dashboard/songs");
-      await expect(page).toHaveURL(/\/dashboard\/songs$/);
-      await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
-    });
-  });
-
   test("trợ lý thấy lối vào Quản trị ở trang chủ", async ({ page }) => {
-    await asAssistant(page, true);
+    await asAssistant(page);
     await page.goto("/");
     await expect(page.getByRole("link", { name: "Quản trị" })).toBeVisible();
   });
 
   test("người nghe nhạc không thấy lối vào Quản trị", async ({ page }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem("user", JSON.stringify({ userId: 2, roles: [{ roleId: 3, roleName: "ROLE_LISTENER" }] }))
-    );
+    await mockProfile(page, { ...FAKE_USER, userId: 2, roles: ["ROLE_LISTENER"] });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("link", { name: "Quản trị" })).toHaveCount(0);
   });
 
   test("trợ lý vào /Dashboard/Collaborators (hoa thường) vẫn bị chặn", async ({ page }) => {
-    await asAssistant(page, true);
+    await asAssistant(page);
     await page.goto("/Dashboard/Collaborators");
     await expect(page).toHaveURL(/\/dashboard$/i);
     await expect(page.getByRole("navigation", { name: "Quản trị" }).getByRole("link", { name: "Cộng tác viên" })).toHaveCount(0);
   });
 
-  test("hỏi vai trò lỗi 500 → ở lại trang, báo lỗi và thử lại được", async ({ page }) => {
-    await asAssistant(page, false);
-    let fail = true;
-    await page.route(/\/api\/auth\/user-role/, (route) =>
-      fail
-        ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" })
-        : route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ roleId: 2, roleName: "ROLE_ASSISTANT" }]) })
-    );
+  test("F5 ở trang quản trị khi đã đăng nhập vẫn ở lại trang", async ({ page }) => {
     await page.goto("/dashboard/songs");
-    await expect(page.getByRole("alert")).toContainText("Không kiểm tra được quyền truy cập");
-    await expect(page).toHaveURL(/\/dashboard\/songs$/);
-    fail = false;
-    await page.getByRole("button", { name: "Thử lại" }).click();
     await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/songs$/);
   });
 
-  test("localStorage user bị hỏng không làm trắng trang quản trị", async ({ page, pageErrors }) => {
-    await page.addInitScript(() => localStorage.setItem("user", "{hỏng"));
-    await page.goto("/dashboard");
+  test("F5 khi get-profile trả chậm: chờ rồi vào trang, không bị đẩy về /login", async ({ page }) => {
+    await page.route(/\/api\/auth\/get-profile/, async (route) => {
+      await new Promise((r) => setTimeout(r, 800));
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FAKE_USER) });
+    });
+    await page.goto("/dashboard/songs");
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/songs$/);
+  });
+
+  test("get-profile lỗi 500 → coi như khách, sang /login, không trắng trang", async ({ page, pageErrors }) => {
+    await page.route(/\/api\/auth\/get-profile/, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
+    await page.goto("/dashboard/songs");
     await expect(page).toHaveURL(/\/login$/);
     expect(pageErrors).toEqual([]);
   });
 
-  test.describe("phiên hết hạn", () => {
-    // fixture gán lại user ở mỗi lần tải trang; ở đây chỉ gán một lần để thấy được việc xoá phiên.
-    test.use({ loggedIn: false });
-    test("401 khi đang đăng nhập → xoá phiên, chuyển /login", async ({ page }) => {
-    await page.addInitScript((user) => {
-      if (!sessionStorage.getItem("seeded")) {
-        localStorage.setItem("user", JSON.stringify(user));
-        sessionStorage.setItem("seeded", "1");
+  test("khoá localStorage.user cũ (có JWT) bị xoá khi tải trang; quyền lấy theo get-profile", async ({ page, pageErrors }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("seeded-legacy")) {
+        localStorage.setItem("user", JSON.stringify({ userId: 9, token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2ln" }));
+        sessionStorage.setItem("seeded-legacy", "1");
       }
-    }, FAKE_USER);
-    await page.route(/\/api\/auth\/songs/, (route) => route.fulfill({ status: 401, body: "" }));
+    });
+    await page.goto("/dashboard");
+    await expect(page.getByRole("navigation", { name: "Quản trị" })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("user"))).toBeNull();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("phiên hết hạn: 401 khi đang đăng nhập → báo hết phiên, chuyển /login", async ({ page }) => {
+    let expired = false;
+    await mockProfile(page, () => (expired ? null : FAKE_USER));
+    await page.route(/\/api\/auth\/songs/, (route) => {
+      expired = true; // BE coi phiên đã hết: get-profile sau đó cũng trả 401
+      return route.fulfill({ status: 401, body: "" });
+    });
     await page.goto("/dashboard/songs");
     await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("region", { name: "Đăng nhập" })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("user"))).toBeNull();
-    });
+  });
+});
+
+test.describe("khách vào route bảo vệ", () => {
+  test.use({ loggedIn: false });
+  test("/favorites chuyển sang /login", async ({ page, pageErrors }) => {
+    await page.goto("/favorites");
+    await expect(page).toHaveURL(/\/login$/);
+    expect(pageErrors).toEqual([]);
   });
 });
 

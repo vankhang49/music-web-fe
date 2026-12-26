@@ -9,7 +9,8 @@ import * as authenticationService from "../../core/services/AuthenticationServic
 import {useNavigate} from "react-router-dom";
 import {FaArrowLeftLong} from "react-icons/fa6";
 import {IoMdClose} from "react-icons/io";
-import {doSignInWithEmailAndPassword, doSignInWithFacebook, doSignInWithGoogle, useAuth} from '../../firebase'
+import {doSignInWithFacebook, doSignInWithGoogle} from '../../firebase'
+import {useAuth} from "../../core/contexts/AuthContext";
 import {ForgotPasswordView} from "./ForgotPasswordView";
 
 const NETWORK_MESSAGE = "Lỗi mạng, vui lòng thử lại";
@@ -26,7 +27,7 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
     const [isSignUp, setIsSignUp] = useState(initialView === "signup");
     const [isForgot, setIsForgot] = useState(false);
     const [notice, setNotice] = useState("");
-    const isAuthenticated = authenticationService.isAuthenticated();
+    const {refresh} = useAuth();
     const {
         register,
         handleSubmit,
@@ -81,13 +82,18 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
         reset();
         setValidateError([]);
     };
-    // JWT nằm trong cookie httpOnly do máy chủ đặt: không lưu token ở localStorage.
-    const completeLogin = (data, successMessage) => {
-        if (!data.token && data.statusCode !== 200) throw new Error("Phản hồi đăng nhập không hợp lệ");
-        const {fullName, avatar, userId} = data;
-        localStorage.setItem("user", JSON.stringify({fullName, avatar, userId}));
+    // JWT nằm trong cookie httpOnly do máy chủ đặt; thông tin người dùng lấy lại từ get-profile
+    // và chỉ giữ trong bộ nhớ (không ghi localStorage/sessionStorage).
+    const completeLogin = async (data, successMessage) => {
+        const okStatus = data?.statusCode === undefined || data.statusCode === 200;
+        if (!okStatus || data.userId === undefined || data.userId === null) {
+            throw new Error("Phản hồi đăng nhập không hợp lệ");
+        }
+        // Xác định trước khi refresh(): trang /login tự chuyển đi ngay khi trạng thái thành authenticated.
         const onLogin = window.location.pathname === "/login";
-        if (!onLogin) onClose();
+        const {status} = await refresh();
+        if (status !== "authenticated") throw new Error("Không lấy được thông tin tài khoản sau khi đăng nhập");
+        if (!onLogin) onClose?.();
         toast.success(successMessage);
         if (onLogin) navigate("/dashboard");
     };
@@ -95,7 +101,7 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
     const handleSignInSubmit = async (data) => {
         try {
             const userData = await authenticationService.login(data);
-            completeLogin(userData, "Đăng nhập thành công!");
+            await completeLogin(userData, "Đăng nhập thành công!");
             reset();
         } catch (error) {
             console.log('Error la :', error);
@@ -125,9 +131,9 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
         }
     };
 
-    const logIn = (userData) => {
+    const logIn = async (userData) => {
         if (userData.data.statusCode === 200) {
-            completeLogin(userData.data, userData.data.message);
+            await completeLogin(userData.data, userData.data.message);
             reset();
         }
     }
@@ -143,7 +149,7 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
 
     const onGoogleSignIn = async () => {
         try {
-            logIn(await doSignInWithGoogle());
+            await logIn(await doSignInWithGoogle());
         } catch (error) {
             handleSocialError(error);
         }
@@ -151,7 +157,7 @@ const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
 
     const onFacebookSignIn = async () => {
         try {
-            logIn(await doSignInWithFacebook());
+            await logIn(await doSignInWithFacebook());
         } catch (error) {
             handleSocialError(error);
         }

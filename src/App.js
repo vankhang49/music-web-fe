@@ -10,13 +10,14 @@ import LayoutHome from "./layouts/LayoutHome";
 import LayoutDashboard from "./layouts/LayoutDashboard";
 import LoginPage from "./pages/Login/LoginPage";
 import {LoginForm} from "./pages/Login/LoginForm";
-import {AuthProvider} from "./firebase";
+import {AuthProvider} from "./core/contexts/AuthContext";
 import {PopUpProvider} from "./core/contexts/PopUpContext";
 
 AOS.init();
 
 function App() {
     return (
+        <AuthProvider>
         <PopUpProvider>
             <PlayMusicProvider>
                 <Router>
@@ -69,6 +70,7 @@ function App() {
                 </Router>
             </PlayMusicProvider>
         </PopUpProvider>
+        </AuthProvider>
     );
 }
 

@@ -1,12 +1,12 @@
 import {Navigate, Outlet, useLocation} from "react-router-dom";
 import React, {useMemo, useState} from "react";
-import {Button, DashboardShell} from "../ui";
+import {DashboardShell} from "../ui";
 import {navigationDashboardItems1} from "../data";
 import {SidebarDashboardMobile} from "../components/SideBar/SidebarDashboardMobile";
 import {ModalMenuHeader} from "../components/Modal/ModalMenuHeader";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
-import {isAdminOnlyPath, useAdminAccessState} from "../utils/useAdminAccess";
-import {readUser} from "../utils/readUser";
+import {isAdminOnlyPath, useAdminAccess} from "../utils/useAdminAccess";
+import {useAuth} from "../core/contexts/AuthContext";
 
 // Các trang tạo/sửa thuộc cùng mục với trang danh sách.
 const MATCH = {
@@ -20,12 +20,12 @@ function LayoutDashboard() {
     const [openMenu, setOpenMenu] = useState(false);
     const [openAccount, setOpenAccount] = useState(false);
     const [openTheme, setOpenTheme] = useState(false);
-    const user = readUser();
+    const {user} = useAuth();
     const avatar = user?.avatar;
     const userName = user?.fullName || '';
 
     const {pathname} = useLocation();
-    const {access, retry} = useAdminAccessState();
+    const access = useAdminAccess();
 
     // Trợ lý quản lý nội dung như admin nhưng không thấy mục quản lý người dùng.
     const items = useMemo(
@@ -38,15 +38,8 @@ function LayoutDashboard() {
     // ROLE_ADMIN và ROLE_ASSISTANT vào được trang quản trị: chưa đăng nhập → /login, vai trò khác → trang chủ.
     if (access === "login") return <Navigate to="/login" replace/>;
     if (access === "denied") return <Navigate to="/" replace/>;
+    // Đang hỏi get-profile (F5): chờ, chưa đẩy đi đâu.
     if (access === "checking") return null;
-    if (access === "error") {
-        return (
-            <div role="alert" className="mx-auto mt-24 flex max-w-sm flex-col items-center gap-4 p-6 text-center text-ink">
-                <p className="m-0">Không kiểm tra được quyền truy cập. Vui lòng thử lại.</p>
-                <Button onClick={retry}>Thử lại</Button>
-            </div>
-        );
-    }
     if (access === "assistant" && isAdminOnlyPath(pathname)) return <Navigate to="/dashboard" replace/>;
 
     return (

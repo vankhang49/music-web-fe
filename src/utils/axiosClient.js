@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {toast} from "react-toastify";
-import {readUser} from "./readUser";
+import {clearAuth, getAuthState} from "../core/auth/authStore";
 
 const apiUrl = process.env.REACT_APP_API_URL;
 const axiosClient = axios.create({
@@ -9,11 +9,11 @@ const axiosClient = axios.create({
 });
 
 // Máy chủ chỉ đọc JWT trong cookie `token` khi request có header bắt đầu bằng "Bearer".
+// Không gửi header userId: BE (JwtAuthenticationFilter) chỉ dùng nó để xoá refresh token mới nhất
+// của user đó khi thiếu cookie rft, không cần cho việc xác thực.
 axiosClient.interceptors.request.use(
   (config) => {
       config.headers.Authorization = `Bearer`;
-      const user = readUser();
-      if (user && user.userId !== undefined && user.userId !== null) config.headers.userId = user.userId;
     return config;
   },
   (error) => {
@@ -22,17 +22,18 @@ axiosClient.interceptors.request.use(
 );
 
 // Các request đăng nhập/đăng ký: 401 ở đây là sai mật khẩu, không phải hết phiên.
-const AUTH_ENTRY = /(^|\/)(authenticate|register|oauth2-login)(\?|$)/;
+// get-profile: AuthContext tự xử lý 401 (→ khách), không coi là hết phiên.
+const AUTH_ENTRY = /(^|\/)(authenticate|register|oauth2-login|get-profile)(\?|$)/;
 
 /**
- * 401 khi FE vẫn tưởng đang đăng nhập → phiên đã hết: xoá user, chuyển tới /login.
- * Người chưa đăng nhập (không có user) thì không bị chuyển trang.
+ * 401 khi FE đang ở trạng thái đã đăng nhập → phiên đã hết: clear() trong bộ nhớ, chuyển tới /login.
+ * Khách hoặc lúc đang tải thông tin đăng nhập thì không làm gì.
  */
 export function onResponseError(error, redirect = (path) => window.location.assign(path)) {
   if (error && error.response && error.response.status === 401) {
     const url = (error.config && error.config.url) || "";
-    if (!AUTH_ENTRY.test(url) && localStorage.getItem("user") !== null) {
-      localStorage.removeItem("user");
+    if (!AUTH_ENTRY.test(url) && getAuthState().status === "authenticated") {
+      clearAuth();
       toast.warning("Phiên đăng nhập đã hết, vui lòng đăng nhập lại");
       if (window.location.pathname !== "/login") redirect("/login");
     }

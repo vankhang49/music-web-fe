@@ -13,12 +13,11 @@ import {LyricAndComment} from "../components/LyricAndComment/LyricAndComment";
 import { SidebarHomeMobile } from "../components/SideBar/SidebarHomeMobile";
 import {NotificationBox} from "../components/NotificationBox/NotificationBox";
 import * as notificationService from "../core/services/NotificationService";
-import * as authenticationService from "../core/services/AuthenticationService";
 import ModalSearch from "../components/Modal/ModalSearch";
 import ModalSongMenu from "../components/Modal/ModalSongMenu";
 import CreatePlaylistModal from "../components/CreatePlaylistModal/CreatePlaylistModal";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
-import {readUser} from "../utils/readUser";
+import {useAuth} from "../core/contexts/AuthContext";
 import {canAccessDashboard} from "../utils/useAdminAccess";
 import defaultBackdrop from "../assets/images/bg-st.jpg";
 
@@ -37,8 +36,10 @@ function LayoutHome() {
         playSongList,
         songIndexList,
     } = usePlayMusic();
-    const user = readUser();
-    const [isAdmin, setIsAdmin] = useState(canAccessDashboard(user?.roles));
+    const {status: authStatus, user} = useAuth();
+    const isLoggedIn = authStatus === "authenticated";
+    // Lối vào /dashboard theo vai trò trong get-profile.
+    const isAdmin = isLoggedIn && canAccessDashboard(user?.roles);
 
     const [openModalSearch, setOpenModalSearch] = useState(false)
     const [openModalAvatar, setOpenModalAvatar] = useState(false)
@@ -70,20 +71,6 @@ function LayoutHome() {
         console.log(error)
     }
 
-    // Lối vào /dashboard: vai trò lưu kèm user, hoặc hỏi máy chủ khi đã có token.
-    useEffect(() => {
-        if (canAccessDashboard(user?.roles)) return;
-        if (!authenticationService.isAuthenticated()) return;
-        let alive = true;
-        authenticationService.getRoles().then((roles) => {
-            if (alive) setIsAdmin(canAccessDashboard(roles));
-        }).catch(() => {});
-        return () => {
-            alive = false;
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
     useEffect(() => {
         connect();
         return () => {
@@ -93,12 +80,15 @@ function LayoutHome() {
         };
     }, []);
 
+    // Thông báo theo user: chỉ hỏi khi get-profile đã xác nhận đăng nhập.
     useEffect(() => {
+            if (!isLoggedIn) return;
             getAllNotifications(3);
             if(openNotification === true){
                 updateMarkAllRead();
             }
-    }, [openNotification]);
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [openNotification, isLoggedIn]);
     const getAllNotifications =(roleId)=>{
         notificationService.getAllNotifications(roleId).then(res => {
             const list = Array.isArray(res) ? res : [];
@@ -134,6 +124,7 @@ function LayoutHome() {
                 backdropSrc={currentSong?.coverImageUrl || defaultBackdrop}
                 avatar={user?.avatar}
                 userName={user?.fullName}
+                accountLoading={authStatus === "loading"}
                 isAdmin={isAdmin}
                 accountActive={openModalAvatar}
                 notificationCount={numberNotification}
