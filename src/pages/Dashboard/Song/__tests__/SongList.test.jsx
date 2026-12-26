@@ -67,3 +67,34 @@ test("xoá bài cuối của trang sau thì lùi về trang trước", async () 
     expect(await screen.findByText("Bài một")).toBeInTheDocument();
     expect(songService.getAllSongsWithPage).toHaveBeenLastCalledWith("", 1);
 });
+
+test("xoá lỗi (bài đã bị người khác xoá) vẫn tải lại danh sách", async () => {
+    songService.deleteSong.mockRejectedValue({message: "Không tìm thấy bài hát"});
+    render(<SongList/>);
+    const dialog = await openConfirm("Bài một");
+    songService.getAllSongsWithPage.mockResolvedValue({content: [song(2, "Bài hai")], totalPages: 1});
+    await userEvent.click(within(dialog).getByRole("button", {name: "Xoá"}));
+
+    await waitFor(() => expect(screen.queryByText("Bài một")).not.toBeInTheDocument());
+    expect(songService.getAllSongsWithPage).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("đang xoá thì không đóng được hộp xác nhận", async () => {
+    let finish;
+    songService.deleteSong.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    render(<SongList/>);
+    const dialog = await openConfirm("Bài một");
+    await userEvent.click(within(dialog).getByRole("button", {name: "Xoá"}));
+
+    const cancel = within(dialog).getByRole("button", {name: "Huỷ"});
+    expect(cancel).toBeDisabled();
+    await userEvent.click(cancel);
+    await userEvent.click(within(dialog).getByRole("button", {name: "Đóng"}));
+    userEvent.keyboard("{esc}");
+    await userEvent.click(screen.getByTestId("modal-backdrop"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    finish();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});

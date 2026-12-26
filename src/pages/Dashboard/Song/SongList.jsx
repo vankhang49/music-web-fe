@@ -51,10 +51,17 @@ function SongList() {
             }
         } catch (error) {
             toast.error(error?.message || "Xoá bài thất bại!");
+            // Bài có thể đã bị người khác xoá.
+            await getSongsList(contentSearch, currentPage);
         } finally {
             setDeleting(false);
             setPendingDelete(null);
         }
+    }
+
+    // Đang xoá thì giữ hộp thoại, để yêu cầu cũ không đóng nhầm hộp thoại mở sau.
+    const closeConfirm = () => {
+        if (!deleting) setPendingDelete(null);
     }
 
     const handlePageChange = (page) => {
@@ -131,11 +138,11 @@ function SongList() {
                 <Table columns={columns} data={visibleSongs} rowKey="songId" />
                 <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
             </Card>
-            <Modal open={Boolean(pendingDelete)} onClose={() => setPendingDelete(null)} title="Xoá bài hát">
+            <Modal open={Boolean(pendingDelete)} onClose={closeConfirm} title="Xoá bài hát">
                 <p>Xoá bài này? Lượt nghe, yêu thích và bình luận của bài cũng bị xoá.</p>
                 <p className="mt-2 font-semibold">{pendingDelete?.title}</p>
                 <div className="mt-6 flex justify-end gap-3">
-                    <Button variant="soft" onClick={() => setPendingDelete(null)}>Huỷ</Button>
+                    <Button variant="soft" onClick={closeConfirm} disabled={deleting}>Huỷ</Button>
                     <Button onClick={confirmDelete} disabled={deleting}>Xoá</Button>
                 </div>
             </Modal>
