@@ -12,8 +12,10 @@ export const formatDuration = (seconds) => {
 
 const COVER = { md: 48, lg: 64 };
 
-export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "md", showListens, maxListens, listens }) {
+export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "md", showListens, maxListens, listens, showYear }) {
   const artists = (song.artists || []).map((a) => a.artistName).join(", ");
+  const year = showYear ? song.releaseDate?.slice(0, 4) : null;
+  const subtitle = [artists, year].filter(Boolean).join(" · ");
   const px = COVER[size] || COVER.md;
   const ratio = maxListens > 0 ? Math.min(1, (Number(listens ?? song.songListens) || 0) / maxListens) : 0;
   return (
@@ -32,7 +34,7 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "m
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn("block truncate font-bold", active ? "text-acc-text" : "text-ink")}>{song.title}</span>
-          <span className="block truncate text-sm text-muted">{artists}</span>
+          <span className="block truncate text-sm text-muted">{subtitle}</span>
         </span>
       </button>
       {showListens && (

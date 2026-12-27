@@ -113,6 +113,8 @@ test.describe("Trang chủ", () => {
       use((url) => {
         if (url.includes("/songs/suggestedSongs")) return { content: [HOME_SONG] };
         if (url.includes("/albums/suggestedAlbums")) return { content: [HOME_ALBUM] };
+        if (url.includes("/songs/new-songs-release")) return [HOME_SONG];
+        if (url.includes("/albums/new-albums-release")) return [HOME_ALBUM];
         if (url.includes("/songs/top-3-songs-in-7-days")) return [HOME_SONG];
         return undefined;
       }),
@@ -128,6 +130,24 @@ test.describe("Trang chủ", () => {
     await page.getByTestId("home-banner").getByRole("button", { name: "Phát" }).click();
     await expect(recent).toBeVisible();
     await expect(page.locator("section", { has: recent }).getByText(HOME_SONG.title)).toBeVisible();
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+
+  test("API mới phát hành trả 204 thì ẩn hai khối đó, khối khác vẫn hiện", async ({ page, pageErrors }) => {
+    await page.route(/\/api\/public\/(songs\/new-songs-release|albums\/new-albums-release)/, (route) =>
+      route.fulfill({ status: 204 })
+    );
+    // 204 phải thật sự tới được trang (không phải bị chặn CORS).
+    const empty = ["new-songs-release", "new-albums-release"].map((path) =>
+      page.waitForEvent("requestfinished", (req) => req.url().includes(path))
+    );
+    await page.goto("/");
+    for (const req of await Promise.all(empty)) expect((await req.response()).status()).toBe(204);
+    await expect(page.getByRole("heading", { name: "Gợi ý dành cho bạn", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Có thể bạn muốn nghe", exact: true })).toBeVisible();
+    for (const name of ["Mới phát hành", "Nhạc hot gây bão"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+    }
     expect(pageErrors.map((e) => e.message)).toEqual([]);
   });
 
@@ -436,6 +456,19 @@ test.describe("Mới phát hành", () => {
     await expect(page.getByText("Bài mới phát hành")).toBeVisible();
     await page.goto("/new-release/albums");
     await expect(page.getByText("Bài mới phát hành")).toHaveCount(0);
+  });
+
+  test("tab Nhật Bản gọi API với quốc gia Nhật Bản, thẻ bài hiện năm phát hành", async ({ page }) => {
+    await page.route(/\/api\/public\/songs\/new-songs-release/, (route) => {
+      const national = new URL(route.request().url()).searchParams.get("national");
+      const songs = national === "Nhật Bản" ? [{ ...ARTIST_SONG(602, "Bài Nhật mẫu"), releaseDate: "2021-11-19" }] : [NEW_SONG];
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(songs) });
+    });
+    await page.goto("/new-release/songs");
+    await expect(page.getByText("Bài mới phát hành")).toBeVisible();
+    await page.getByRole("group", { name: "Quốc gia" }).getByRole("button", { name: "Nhật Bản" }).click();
+    await expect(page.getByText("Bài Nhật mẫu")).toBeVisible();
+    await expect(page.getByText(/· 2021$/)).toBeVisible();
   });
 
   test("nút quốc gia đang chọn có nền đặc, nhìn thấy được", async ({ page }) => {

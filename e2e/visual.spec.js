@@ -22,6 +22,8 @@ const homeApiMock = (url) => {
   if (pathname.endsWith("/api/public/songs/suggestedSongs")) return [1, 2, 3, 4, 5, 6].map(sampleSong);
   if (pathname.endsWith("/api/public/songs/top-3-songs-in-7-days")) return [1, 2, 3].map(sampleSong);
   if (pathname.endsWith("/api/public/albums/suggestedAlbums")) return [1, 2, 3, 4, 5, 6].map(sampleAlbum);
+  if (pathname.endsWith("/api/public/songs/new-songs-release")) return [1, 2, 3, 4, 5, 6].map(sampleSong);
+  if (pathname.endsWith("/api/public/albums/new-albums-release")) return [1, 2, 3, 4, 5, 6].map(sampleAlbum);
   return undefined;
 };
 

@@ -5,10 +5,12 @@ import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import * as albumService from "../../core/services/AlbumService";
 import SongCard from "../../components/SongCard/SongCard";
 import {albumCoverOf} from "../../utils/albumCover";
-import {Avatar, Button, Card, CutFrame, Heading, Pill, Text} from "../../ui";
+import {Avatar, Button, Card, CutFrame, Heading, Text} from "../../ui";
 
 // API trả {} (lỗi) hoặc [] (không có) khi không tìm thấy; chỉ coi là album khi có id hoặc tên.
 const isAlbum = (a) => Boolean(a) && typeof a === "object" && !Array.isArray(a) && (a.albumId != null || Boolean(a.title));
+
+const TYPE_LABELS = {ALBUM: "Album", EP: "EP", SINGLE: "Single"};
 
 export function Album() {
     const {playSongList, addSongList, changeSongIndex, toggleIsPlayingSong, isPlayingSong} = usePlayMusic();
@@ -35,6 +37,18 @@ export function Album() {
     }, [id]);
 
     const songs = Array.isArray(album.songs) ? album.songs : [];
+    const artistLinks = album.artists?.length > 0 && (
+        <span>
+            {album.artists.map((artist, index) => (
+                <React.Fragment key={artist.artistId ?? index}>
+                    <Link to={`/artists/${encodeURIComponent(artist.artistName)}`} className="text-ink">{artist.artistName}</Link>
+                    {index !== album.artists.length - 1 && ", "}
+                </React.Fragment>
+            ))}
+        </span>
+    );
+    // Dòng đầu trang chỉ ghép các phần có dữ liệu: loại · năm · ca sĩ.
+    const meta = [TYPE_LABELS[album.albumType], album.releaseDate?.slice(0, 4), artistLinks].filter(Boolean);
 
     const handlePlayAlbum = () => {
         if (playSongList !== album.songs) {
@@ -61,14 +75,13 @@ export function Album() {
                 <div className="flex flex-col gap-4">
                     <CutFrame src={albumCoverOf(album)} alt={album.title || ""} className="aspect-square w-full rounded-[36px]"/>
                     <Card className="rounded-[30px]">
-                        <Pill variant="soft" size="sm">ALBUM</Pill>
-                        <h1 className="m-0 mt-2 text-2xl font-black text-ink">{album.title}</h1>
-                        {album.artists?.length > 0 && (
-                            <Text size="sm" muted className="m-0 mt-1">
-                                {album.artists.map((artist, index) => (
-                                    <React.Fragment key={artist.artistId ?? index}>
-                                        <Link to={`/artists/${encodeURIComponent(artist.artistName)}`} className="text-ink">{artist.artistName}</Link>
-                                        {index !== album.artists.length - 1 && ", "}
+                        <h1 className="m-0 text-2xl font-black text-ink">{album.title}</h1>
+                        {meta.length > 0 && (
+                            <Text size="sm" muted className="m-0 mt-1" data-testid="album-meta">
+                                {meta.map((part, index) => (
+                                    <React.Fragment key={index}>
+                                        {index > 0 && " · "}
+                                        {part}
                                     </React.Fragment>
                                 ))}
                             </Text>

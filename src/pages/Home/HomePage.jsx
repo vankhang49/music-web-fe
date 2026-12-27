@@ -85,6 +85,8 @@ function HomePage() {
     const [albums, setAlbums] = useState([]);
     const [suggestedSongs, setSuggestedSongs] = useState([]);
     const [topSongs, setTopSongs] = useState([]);
+    const [newSongs, setNewSongs] = useState([]);
+    const [newAlbums, setNewAlbums] = useState([]);
     const recentSongs = useOutletContext()?.recentSongs || [];
 
     useEffect(() => {
@@ -98,6 +100,13 @@ function HomePage() {
         }).catch(() => {});
         songService.getTop3SongsIn7Days().then((t) => {
             if (alive && Array.isArray(t)) setTopSongs(t);
+        }).catch(() => {});
+        // Danh sách rỗng thì BE trả 204, data không phải mảng.
+        songService.getNewSongsRelease("").then((s) => {
+            if (alive && Array.isArray(s)) setNewSongs(s.slice(0, 9));
+        }).catch(() => {});
+        albumsService.getAllNewAlbumsRelease("").then((a) => {
+            if (alive && Array.isArray(a)) setNewAlbums(a.slice(0, 6));
         }).catch(() => {});
         return () => {
             alive = false;
@@ -138,21 +147,21 @@ function HomePage() {
                     </div>
                 </section>
             )}
-            {suggestedSongs.length > 0 && (
+            {newSongs.length > 0 && (
                 <section>
                     <SectionHead title="Mới phát hành" to="/new-release/songs"/>
                     <div className={songGrid}>
-                        {suggestedSongs.map((song, index) => (
-                            <SongCard key={song.songId ?? index} songList={suggestedSongs} song={song} index={index}/>
+                        {newSongs.map((song, index) => (
+                            <SongCard key={song.songId ?? index} songList={newSongs} song={song} index={index}/>
                         ))}
                     </div>
                 </section>
             )}
-            {albums.length > 0 && (
+            {newAlbums.length > 0 && (
                 <section>
                     <SectionHead title="Nhạc hot gây bão" to="/new-release/albums"/>
                     <div className={albumGrid}>
-                        {albums.map((album, index) => <AlbumCard key={album.albumId ?? index} album={album}/>)}
+                        {newAlbums.map((album, index) => <AlbumCard key={album.albumId ?? index} album={album}/>)}
                     </div>
                 </section>
             )}

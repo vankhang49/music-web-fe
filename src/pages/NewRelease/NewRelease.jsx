@@ -7,7 +7,7 @@ import SongCard from "../../components/SongCard/SongCard";
 import {Heading, MediaCard, Pill} from "../../ui";
 import {albumCoverOf} from "../../utils/albumCover";
 
-const NATIONALS = [["", "Tất cả"], ["Việt Nam", "Việt Nam"], ["Âu Mỹ", "Âu Mỹ"], ["Hàn Quốc", "Hàn Quốc"]];
+const NATIONALS = [["", "Tất cả"], ["Việt Nam", "Việt Nam"], ["Âu Mỹ", "Âu Mỹ"], ["Hàn Quốc", "Hàn Quốc"], ["Nhật Bản", "Nhật Bản"]];
 
 const timeCalculate = (dateTimeString) => {
     const now = new Date();
@@ -74,7 +74,7 @@ export default function NewRelease() {
             {isSongs ? (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {releaseSongs.map((song, index) => (
-                        <SongCard key={song.songId ?? index} songList={releaseSongs} song={song} index={index} rank={index + 1}/>
+                        <SongCard key={song.songId ?? index} songList={releaseSongs} song={song} index={index} rank={index + 1} showYear/>
                     ))}
                 </div>
             ) : (

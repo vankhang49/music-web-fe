@@ -3,7 +3,7 @@ import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {SongRow} from "../../ui";
 import ModalSongMenu from "../Modal/ModalSongMenu";
 
-/** Hàng bài hát dùng chung; giữ props cũ: songList, song, index. Các prop còn lại (rank, showListens, maxListens, listens) chuyển cho SongRow. */
+/** Hàng bài hát dùng chung; giữ props cũ: songList, song, index. Các prop còn lại (rank, showListens, maxListens, listens, showYear) chuyển cho SongRow. */
 export default function SongCard({songList, song, index, ...rowProps}) {
     const {playSongList, songIndexList, addSongList, changeSongIndex, toggleIsPlayingSong, isPlayingSong} = usePlayMusic();
     const [isOpenSongMenu, setIsOpenSongMenu] = useState(false);
