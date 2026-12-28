@@ -3,6 +3,7 @@ import {Chart as ChartJS, LineElement, PointElement, CategoryScale, LinearScale,
 import {Line} from "react-chartjs-2";
 import * as songService from "../../core/services/SongService";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
+import {playFromList} from "../../utils/playFromList";
 import {useTheme, Text} from "../../ui";
 
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler);
@@ -16,7 +17,7 @@ const readColors = () => {
 const dayKey = (d) => new Date(d).toISOString().split("T")[0];
 
 export function LineChart() {
-    const {playSongList, addSongList, changeSongIndex} = usePlayMusic();
+    const play = usePlayMusic();
     const {theme, mode} = useTheme();
     const chartRef = useRef(null);
     const [top3Songs, setTop3Songs] = useState([]);
@@ -122,8 +123,7 @@ export function LineChart() {
         if (!chart) return;
         const points = chart.getElementsAtEventForMode(event, "nearest", {intersect: true}, false);
         if (points.length > 0) {
-            if (playSongList !== top3Songs) addSongList(top3Songs);
-            changeSongIndex(points[0].datasetIndex);
+            playFromList(play, top3Songs, points[0].datasetIndex);
         }
     };
 

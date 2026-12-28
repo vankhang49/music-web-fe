@@ -4,6 +4,7 @@ import {IoChevronBack, IoChevronForward, IoPlay} from "react-icons/io5";
 import * as albumsService from "../../core/services/AlbumService";
 import * as songService from "../../core/services/SongService";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
+import {playFromList} from "../../utils/playFromList";
 import AlbumCard from "../../components/AlbumAndPlayListCard/AlbumCard";
 import SongCard from "../../components/SongCard/SongCard";
 import {totalListens} from "../../utils/listens";
@@ -24,13 +25,12 @@ function SectionHead({title, to}) {
 
 function Banner({songs}) {
     const [i, setI] = useState(0);
-    const {addSongList, changeSongIndex, playSongList} = usePlayMusic();
+    const music = usePlayMusic();
     const song = songs[i] || songs[0];
     if (!song) return null;
     const artists = (song.artists || []).map((a) => a.artistName).join(", ");
     const play = () => {
-        if (playSongList !== songs) addSongList(songs);
-        changeSongIndex(i);
+        playFromList(music, songs, i);
     };
     const step = (d) => setI((i + d + songs.length) % songs.length);
     return (

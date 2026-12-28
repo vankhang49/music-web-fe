@@ -6,11 +6,12 @@ import * as albumService from "../../core/services/AlbumService";
 import SongCard from "../../components/SongCard/SongCard";
 import {Heading, MediaCard, Pill} from "../../ui";
 import {albumCoverOf} from "../../utils/albumCover";
+import {playFromList} from "../../utils/playFromList";
 
 const NATIONALS = [["", "Tất cả"], ["Việt Nam", "Việt Nam"], ["Âu Mỹ", "Âu Mỹ"], ["Hàn Quốc", "Hàn Quốc"], ["Nhật Bản", "Nhật Bản"]];
 
 export default function NewRelease() {
-    const {playSongList, addSongList, changeSongIndex} = usePlayMusic();
+    const play = usePlayMusic();
     const [national, setNational] = useState("");
     const [releaseSongs, setReleaseSongs] = useState([]);
     const [releaseAlbums, setReleaseAlbums] = useState([]);
@@ -37,8 +38,7 @@ export default function NewRelease() {
 
     const playAlbum = (album) => {
         if (!album.songs?.length) return;
-        if (playSongList !== album.songs) addSongList(album.songs);
-        changeSongIndex(0);
+        playFromList(play, album.songs, 0);
     };
 
     const tab = (active) => `rounded-full px-5 py-2 text-sm font-bold no-underline ${active ? "bg-acc text-on-acc" : "bg-soft text-ink"}`;

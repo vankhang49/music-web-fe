@@ -13,7 +13,7 @@ const isAlbum = (a) => Boolean(a) && typeof a === "object" && !Array.isArray(a) 
 const TYPE_LABELS = {ALBUM: "Album", EP: "EP", SINGLE: "Single"};
 
 export function Album() {
-    const {playSongList, addSongList, changeSongIndex, toggleIsPlayingSong, isPlayingSong} = usePlayMusic();
+    const {addSongList, changeSongIndex, toggleIsPlayingSong, isPlayingSong, isPlayingFrom} = usePlayMusic();
     const {id} = useParams();
     const [album, setAlbum] = useState({});
     // loading | found | missing
@@ -51,7 +51,7 @@ export function Album() {
     const meta = [TYPE_LABELS[album.albumType], album.releaseDate?.slice(0, 4), artistLinks].filter(Boolean);
 
     const handlePlayAlbum = () => {
-        if (playSongList !== album.songs) {
+        if (!isPlayingFrom(album.songs)) {
             addSongList(album.songs);
             changeSongIndex(0);
         } else {

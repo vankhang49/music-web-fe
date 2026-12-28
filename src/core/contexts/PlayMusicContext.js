@@ -16,6 +16,8 @@ export const PlayMusicProvider = ({ children }) => {
     const [playSongList, setPlaySongList] = useState([]);
     const [albumOrPlaylistId, setAlbumOrPlaylistId] = useState(null);
     const [songIndexList, setSongIndexList] = useState(0);
+    // Mảng truyền vào addSongList gần nhất; insertNext tạo playSongList mới nhưng không đổi nguồn.
+    const [sourceList, setSourceList] = useState(null);
     const [adapters, setAdapters] = useState({});
 
     const currentSong = playSongList?.[songIndexList];
@@ -39,8 +41,12 @@ export const PlayMusicProvider = ({ children }) => {
     }, []);
 
     const addSongList = (songs) => {
+        setSourceList(songs);
         setPlaySongList(songs);
     };
+
+    /** Hàng đợi hiện tại có phải được nạp từ `list` không (kể cả khi đã chèn thêm bài). */
+    const isPlayingFrom = (list) => list === sourceList;
 
     const setAlbumPlaylistId = (id) => {
         setAlbumOrPlaylistId(id);
@@ -72,20 +78,22 @@ export const PlayMusicProvider = ({ children }) => {
 
     /**
      * Chèn bài ngay sau bài hiện tại (danh sách trống thì phát luôn).
-     * Trả "started" | "inserted" | "skipped" (bài kế tiếp đã là bài này).
+     * Trả "started" | "inserted" | "skipped" (bài hiện tại hoặc kế tiếp đã là bài này).
      */
     const insertNext = useCallback((song) => {
         const list = latest.current.playSongList || [];
         const index = latest.current.songIndexList;
         if (list.length === 0) {
-            latest.current.playSongList = [song];
+            const only = [song];
+            latest.current.playSongList = only;
             latest.current.songIndexList = 0;
-            setPlaySongList([song]);
+            setSourceList(only);
+            setPlaySongList(only);
             setSongIndexList(0);
             setIsPlayingSong(true);
             return "started";
         }
-        if (list[index + 1]?.songId === song.songId) return "skipped";
+        if (list[index]?.songId === song.songId || list[index + 1]?.songId === song.songId) return "skipped";
         const next = [...list.slice(0, index + 1), song, ...list.slice(index + 1)];
         latest.current.playSongList = next;
         setPlaySongList(next);
@@ -136,6 +144,7 @@ export const PlayMusicProvider = ({ children }) => {
             toggleIsPlayingSong,
             changeSongIndex,
             insertNext,
+            isPlayingFrom,
             setAlbumPlaylistId
         }}>
             {children}

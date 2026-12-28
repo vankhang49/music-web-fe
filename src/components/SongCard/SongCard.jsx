@@ -2,10 +2,12 @@ import React, {useState} from "react";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {SongRow} from "../../ui";
 import ModalSongMenu from "../Modal/ModalSongMenu";
+import {playFromList} from "../../utils/playFromList";
 
 /** Hàng bài hát dùng chung; giữ props cũ: songList, song, index. Các prop còn lại (rank, showListens, maxListens, listens, showYear) chuyển cho SongRow. */
 export default function SongCard({songList, song, index, ...rowProps}) {
-    const {playSongList, songIndexList, addSongList, changeSongIndex, toggleIsPlayingSong, isPlayingSong} = usePlayMusic();
+    const play = usePlayMusic();
+    const {playSongList, songIndexList, toggleIsPlayingSong, isPlayingSong} = play;
     const [isOpenSongMenu, setIsOpenSongMenu] = useState(false);
     const active = playSongList[songIndexList]?.songId === song.songId;
 
@@ -14,9 +16,8 @@ export default function SongCard({songList, song, index, ...rowProps}) {
             toggleIsPlayingSong(!isPlayingSong);
             return;
         }
-        if (playSongList !== songList) addSongList(songList);
         const i = index ?? songList.findIndex((s) => s.songId === song.songId);
-        changeSongIndex(i < 0 ? 0 : i);
+        playFromList(play, songList, i < 0 ? 0 : i);
     };
 
     return (

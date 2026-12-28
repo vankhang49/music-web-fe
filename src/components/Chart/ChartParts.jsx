@@ -4,14 +4,12 @@ import {ArtistLinks, Card, CutFrame, Glass, IconButton, Num, Text} from "../../u
 import {SongRow} from "../../ui";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {totalListens} from "../../utils/listens";
+import {playFromList} from "../../utils/playFromList";
 
 // Phát cả danh sách bắt đầu từ bài `index`.
 export function usePlayFromList(songs) {
-    const {playSongList, addSongList, changeSongIndex} = usePlayMusic();
-    return (index) => {
-        if (playSongList !== songs) addSongList(songs);
-        changeSongIndex(index);
-    };
+    const play = usePlayMusic();
+    return (index) => playFromList(play, songs, index);
 }
 
 // Bài #1 trong CutFrame: hạng ở góc trên trái, nút phát ở góc dưới phải.
@@ -47,9 +45,10 @@ export function ChartHero({song, onPlay}) {
 
 // Mỗi bài một thẻ bo 28px; thanh lượt nghe tính theo bài #1 (maxListens 0 thì thanh rỗng, không NaN).
 export function RankedList({songs, onPlay, size = "lg", showListens = true}) {
-    const {playSongList, songIndexList, isPlayingSong} = usePlayMusic();
+    const {playSongList, songIndexList, isPlayingSong, isPlayingFrom} = usePlayMusic();
     if (!songs || songs.length === 0) return <Text muted>Chưa có bài hát.</Text>;
     const maxListens = totalListens(songs[0]);
+    const current = isPlayingFrom(songs) ? playSongList[songIndexList] : null;
     return (
         <div className="flex flex-col gap-3">
             {songs.map((song, i) => (
@@ -61,7 +60,7 @@ export function RankedList({songs, onPlay, size = "lg", showListens = true}) {
                         showListens={showListens}
                         maxListens={maxListens}
                         listens={totalListens(song)}
-                        active={playSongList === songs && songIndexList === i}
+                        active={current === song}
                         playing={isPlayingSong}
                         onPlay={() => onPlay(i)}
                     />

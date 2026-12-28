@@ -192,3 +192,78 @@ test.each([
     expect(play.playSongList).toEqual([]);
     expect(toast).not.toHaveBeenCalled();
 });
+
+describe("phím gõ chữ và tổ hợp phím", () => {
+    test.each([
+        ["input", <input aria-label="o"/>],
+        ["textarea", <textarea aria-label="o"/>],
+        ["select", <select aria-label="o"/>],
+        ["contenteditable", <div aria-label="o" contentEditable suppressContentEditableWarning/>],
+    ])("gõ trong %s thì không chèn", async (_, field) => {
+        await mount();
+        const {container} = render(field);
+        fireEvent.keyDown(container.firstChild, {key: "a"});
+        fireEvent.keyDown(container.firstChild, {key: "Enter"});
+        await flush();
+        expect(play.playSongList).toEqual([]);
+    });
+
+    test.each(["ctrlKey", "metaKey", "altKey"])("tổ hợp với %s không chèn", async (modifier) => {
+        await mount();
+        fireEvent.keyDown(blank(), {key: "c", [modifier]: true});
+        await flush();
+        expect(play.playSongList).toEqual([]);
+    });
+});
+
+describe("danh sách bị thay ngay sau khi chèn", () => {
+    const C = {songId: 7, title: "C", songUrl: "/c.mp3"};
+    const D = {songId: 8, title: "D", songUrl: "/d.mp3"};
+    const replace = (songs) => act(async () => {
+        play.addSongList(songs);
+        play.changeSongIndex(0);
+    });
+    async function inserted() {
+        await mount();
+        act(() => {
+            play.addSongList([A, B]);
+            play.changeSongIndex(0);
+        });
+        await clickBlank();
+        expect(ids()).toEqual([1, 50, 2]);
+    }
+
+    test("bài chưa phát thì được chèn lại sau bài mới, đúng một lần, không toast/markSeen thêm", async () => {
+        await inserted();
+        const spy = jest.spyOn(guestEventState, "set");
+        await replace([C]);
+        expect(ids()).toEqual([7, 50]);
+        expect(play.songIndexList).toBe(0);
+        await replace([D]);
+        expect(ids()).toEqual([8]);
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
+    });
+
+    test("bài sự kiện đã phát rồi thì không chèn lại", async () => {
+        await inserted();
+        act(() => play.changeSongIndex(1));
+        await replace([C]);
+        expect(ids()).toEqual([7]);
+    });
+
+    test("quá 30 giây thì không chèn lại", async () => {
+        await inserted();
+        await act(async () => { jest.advanceTimersByTime(30_000); });
+        await replace([C]);
+        expect(ids()).toEqual([7]);
+    });
+
+    test("đã tắt giao diện sự kiện thì không chèn lại", async () => {
+        await inserted();
+        await act(async () => { await appearance.setEventDisabled(true); });
+        await replace([C]);
+        expect(ids()).toEqual([7]);
+    });
+});

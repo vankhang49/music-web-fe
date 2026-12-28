@@ -250,3 +250,34 @@ describe("insertNext", () => {
     expect(ids()).toEqual([1, 9]);
   });
 });
+
+describe("danh sách nguồn (isPlayingFrom)", () => {
+  const s = (songId) => ({ songId, songUrl: `/${songId}.mp3` });
+
+  test("bài hiện tại đã là bài đó → skipped", () => {
+    setup(undefined, [s(1), s(9), s(2)]);
+    act(() => ctx.changeSongIndex(1));
+    let result;
+    act(() => { result = ctx.insertNext(s(9)); });
+    expect(result).toBe("skipped");
+    expect(ctx.playSongList).toHaveLength(3);
+  });
+
+  test("chèn không đổi nguồn; addSongList đổi nguồn", () => {
+    const list = [s(1), s(2)];
+    setup(undefined, list);
+    act(() => { ctx.insertNext(s(9)); });
+    expect(ctx.playSongList).not.toBe(list);
+    expect(ctx.isPlayingFrom(list)).toBe(true);
+    const other = [s(3)];
+    act(() => ctx.addSongList(other));
+    expect(ctx.isPlayingFrom(list)).toBe(false);
+    expect(ctx.isPlayingFrom(other)).toBe(true);
+  });
+
+  test("danh sách trống: started thì nguồn là chính [song]", () => {
+    setup(undefined, []);
+    act(() => { ctx.insertNext(s(9)); });
+    expect(ctx.isPlayingFrom(ctx.playSongList)).toBe(true);
+  });
+});
