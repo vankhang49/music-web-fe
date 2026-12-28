@@ -3,6 +3,7 @@ import useDebounce from "../../hooks/UseDebounce";
 import * as searchService from "../../core/services/SearchService";
 import * as catalogService from "../../core/services/CatalogService";
 import * as songService from "../../core/services/SongService";
+import * as artistService from "../../core/services/ArtistService";
 import {useAuth} from "../../core/contexts/AuthContext";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {Link, useNavigate} from "react-router-dom";
@@ -10,6 +11,7 @@ import {toast} from "react-toastify";
 import {CoverImage, Modal, SearchInput, cn} from "../../ui";
 import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
 import {playSongNow} from "../../utils/playSongNow";
+import {totalListens} from "../../utils/listens";
 import CatalogTrackList, {ROW, RowSpinner} from "../Catalog/CatalogTrackList";
 
 const searchLink = (search) =>
@@ -44,12 +46,18 @@ const CatalogSkeleton = () => (
     </div>
 );
 
+const ARTIST_TOP = 5;
+
 /** Tìm kiếm: mở từ TopBar; searchValue là chữ người dùng đã gõ trước khi modal mở. */
 const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     const [searchTerm, setSearchTerm] = useState("");
-    const [searchList, setSearchList] = useState([]);
+    // keyword: từ khoá đã cho ra danh sách này.
+    const [searchResult, setSearchResult] = useState({keyword: "", items: []});
+    const searchList = searchResult.items;
+    // Bài của nghệ sĩ tìm thấy; name để không hiện nhầm bài của nghệ sĩ trước.
+    const [artistSongs, setArtistSongs] = useState({name: null, songs: []});
     const [catalog, setCatalog] = useState({loading: false, items: []});
-    // Dòng đang lấy bài: "db-{songId}" hoặc "it-{itunesTrackId}".
+    // Dòng đang lấy bài: "db-{songId}", "ar-{songId}" (mục của nghệ sĩ) hoặc "it-{itunesTrackId}".
     const [busy, setBusy] = useState(null);
     const inputRef = useRef(null);
     // Chặn bấm chồng khi đang lấy một bài (state chưa kịp cập nhật giữa hai lần bấm).
@@ -83,7 +91,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
         const fetchSearches = async () => {
             if (debouncedSearchTerm) {
                 const temp = await searchService.getSearchList(debouncedSearchTerm);
-                if (!stale) setSearchList(temp);
+                if (!stale) setSearchResult({keyword: debouncedSearchTerm, items: temp});
             }
         }
         fetchSearches();
@@ -91,6 +99,27 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
             stale = true;
         };
     }, [debouncedSearchTerm]);
+
+    // Chỉ nghệ sĩ đầu tiên, và chỉ khi danh sách đúng là của từ khoá đang tìm.
+    const artist = searchTerm && searchResult.keyword === debouncedSearchTerm
+        ? searchList?.find((item) => item.type === 'artist')
+        : undefined;
+    const artistName = artist?.searchTitle;
+
+    useEffect(() => {
+        if (!isOpen || !artistName) return undefined;
+        let stale = false;
+        artistService.getArtistByArtistName(artistName).then((found) => {
+            if (stale) return;
+            const songs = [...(found?.songs || [])]
+                .sort((a, b) => totalListens(b) - totalListens(a))
+                .slice(0, ARTIST_TOP);
+            setArtistSongs({name: artistName, songs});
+        });
+        return () => {
+            stale = true;
+        };
+    }, [isOpen, artistName]);
 
     useEffect(() => {
         if (catalogKeyword.length < 2) {
@@ -134,7 +163,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
         }
     };
 
-    const playDbSong = (songId) => fetchAndPlay(`db-${songId}`, () => songService.getSongById(songId));
+    const playDbSong = (songId, key = `db-${songId}`) => fetchAndPlay(key, () => songService.getSongById(songId));
 
     const addAndPlay = (itunesTrackId) => {
         // Đang kiểm tra đăng nhập: chưa biết là khách, bỏ qua lần bấm.
@@ -150,6 +179,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
         fetchAndPlay(`it-${itunesTrackId}`, () => catalogService.addTrack(itunesTrackId));
     };
 
+    const topSongs = artistName && artistSongs.name === artistName ? artistSongs.songs : [];
     const showCatalog = searchTerm.trim().length >= 2 && (catalog.loading || catalog.items.length > 0);
 
     return (
@@ -192,6 +222,31 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                         ))}
                     </ul>
                 </>
+            )}
+            {topSongs.length > 0 && (
+                <section className="mt-4 border-0 border-t border-solid border-line pt-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                        <h4 className="m-0 min-w-0 truncate text-sm font-bold text-ink">Bài hát của {artistName}</h4>
+                        <Link to={searchLink(artist)} onClick={handleClose}
+                              className="shrink-0 text-xs font-semibold text-muted hover:text-ink">
+                            Xem tất cả
+                        </Link>
+                    </div>
+                    <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+                        {topSongs.map((song) => (
+                            <li key={song.songId}>
+                                <button type="button" className={ROW} disabled={busy !== null}
+                                        onClick={() => playDbSong(song.songId, `ar-${song.songId}`)}>
+                                    <SearchRowContent search={{
+                                        type: 'song', searchTitle: song.title,
+                                        coverImageUrl: song.coverImageUrl, artists: song.artists,
+                                    }}/>
+                                    {busy === `ar-${song.songId}` && <RowSpinner/>}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             )}
             {showCatalog && (
                 <section className="mt-4 border-0 border-t border-solid border-line pt-3">
