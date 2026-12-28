@@ -21,7 +21,7 @@ export default function AlbumCard({album}) {
 
     return (
         <div className="relative">
-            <MediaCard image={albumCoverOf(album)} title={album.title} subtitle={album.provide}
+            <MediaCard image={albumCoverOf(album)} title={album.title} subtitle={album.provide || album.artists?.map((a) => a.artistName).join(", ") || undefined}
                        to={`/albums/${album.albumId}`} onPlay={handlePlay}/>
             <IconButton label="Thêm vào yêu thích" size={36} className="absolute left-5 top-5"
                         onClick={() => favoriteService.addFavoriteAlbum(album)}>

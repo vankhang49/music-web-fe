@@ -146,9 +146,7 @@ export function AlbumCreate() {
                         <Field label="Cung cấp bởi" htmlFor="album-provide" error={errors?.provide?.message || validateError?.provide}>
                             <Input wrapperClassName="bg-soft" id="album-provide" placeholder="Bản quyền"
                                    invalid={Boolean(errors?.provide || validateError?.provide)}
-                                   {...register("provide", {
-                                       required: "Không được để trống!"
-                                   })}
+                                   {...register("provide")}
                             />
                         </Field>
                     </FormGrid>

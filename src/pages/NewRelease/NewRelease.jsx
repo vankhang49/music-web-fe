@@ -9,18 +9,6 @@ import {albumCoverOf} from "../../utils/albumCover";
 
 const NATIONALS = [["", "Tất cả"], ["Việt Nam", "Việt Nam"], ["Âu Mỹ", "Âu Mỹ"], ["Hàn Quốc", "Hàn Quốc"], ["Nhật Bản", "Nhật Bản"]];
 
-const timeCalculate = (dateTimeString) => {
-    const now = new Date();
-    const date = new Date(dateTimeString);
-    if (Number.isNaN(date.getTime())) return "";
-    const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000);
-    if (days <= 0) return "Hôm nay";
-    if (days === 1) return "Hôm qua";
-    if (days < 30) return `${days} ngày trước`;
-    if (days < 365) return `${Math.floor(days / 30)} tháng trước`;
-    return `${Math.floor(days / 365)} năm trước`;
-};
-
 export default function NewRelease() {
     const {playSongList, addSongList, changeSongIndex} = usePlayMusic();
     const [national, setNational] = useState("");
@@ -81,7 +69,7 @@ export default function NewRelease() {
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
                     {releaseAlbums.map((album, index) => (
                         <MediaCard key={album.albumId ?? index} image={albumCoverOf(album)} title={album.title}
-                                   subtitle={[album.artists?.map((a) => a.artistName).join(", "), timeCalculate(album.dateCreate)].filter(Boolean).join(" · ")}
+                                   subtitle={[album.artists?.map((a) => a.artistName).join(", "), album.releaseDate?.slice(0, 4)].filter(Boolean).join(" · ")}
                                    to={`/albums/${album.albumId}`} onPlay={album.songs?.length ? () => playAlbum(album) : undefined}/>
                     ))}
                 </div>

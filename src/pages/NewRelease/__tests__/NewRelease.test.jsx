@@ -5,6 +5,7 @@ import "@testing-library/jest-dom";
 import {MemoryRouter, Route, Routes} from "react-router-dom";
 import NewRelease from "../NewRelease";
 import * as songService from "../../../core/services/SongService";
+import * as albumService from "../../../core/services/AlbumService";
 import {usePlayMusic} from "../../../core/contexts/PlayMusicContext";
 
 jest.mock("../../../core/services/AlbumService", () => ({getAllNewAlbumsRelease: jest.fn()}));
@@ -20,8 +21,8 @@ beforeEach(() => {
     songService.getNewSongsRelease.mockResolvedValue([song(1, "Bài có ngày", "2021-11-19"), song(2, "Bài không ngày", null)]);
 });
 
-const renderPage = () => render(
-    <MemoryRouter initialEntries={["/new-release/songs"]}>
+const renderPage = (path = "/new-release/songs") => render(
+    <MemoryRouter initialEntries={[path]}>
         <Routes><Route path="/new-release/:option" element={<NewRelease/>}/></Routes>
     </MemoryRouter>
 );
@@ -38,4 +39,16 @@ test("tab Nhật Bản đứng sau Hàn Quốc và gọi API với \"Nhật Bả
     expect(names).toEqual(["Tất cả", "Việt Nam", "Âu Mỹ", "Hàn Quốc", "Nhật Bản"]);
     await userEvent.click(screen.getByRole("button", {name: "Nhật Bản"}));
     await waitFor(() => expect(songService.getNewSongsRelease).toHaveBeenLastCalledWith("Nhật Bản"));
+});
+
+test("thẻ album hiện ca sĩ và năm phát hành, không hiện thời điểm thêm vào hệ thống", async () => {
+    const dateCreate = new Date().toISOString();
+    albumService.getAllNewAlbumsRelease.mockResolvedValue([
+        {albumId: 1, title: "30", releaseDate: "2021-11-19", dateCreate, artists: [{artistName: "Adele"}]},
+        {albumId: 2, title: "Không ngày", dateCreate, artists: [{artistName: "Binz"}]},
+    ]);
+    renderPage("/new-release/albums");
+    expect(await screen.findByText("Adele · 2021")).toBeInTheDocument();
+    expect(screen.getByText("Binz")).toBeInTheDocument();
+    expect(screen.queryByText(/Hôm nay/)).not.toBeInTheDocument();
 });
