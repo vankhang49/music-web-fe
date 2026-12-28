@@ -23,6 +23,7 @@ import {FavoriteList} from "../pages/Favorite/FavoriteList";
 import NewRelease from "../pages/NewRelease/NewRelease";
 import JamendoImport from "../pages/Dashboard/Import/JamendoImport";
 import FeedSources from "../pages/Dashboard/FeedSources/FeedSources";
+import MyAppearance from "../pages/Appearance/MyAppearance";
 
 export const userRoutes = [
   {
@@ -61,6 +62,11 @@ export const userRoutes = [
   {
     path: '/favorites',
     component: <FavoriteList />,
+    private: true,
+  },
+  {
+    path: '/me/appearance',
+    component: <MyAppearance />,
     private: true,
   },
   {

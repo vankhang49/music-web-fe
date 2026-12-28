@@ -242,3 +242,15 @@ test("phản hồi không có trường saved (dữ liệu lạ) thì không t�
     await ready(result);
     expect(service.saveMyAppearance).not.toHaveBeenCalled();
 });
+
+test("setBackgroundUrl đổi ảnh nền riêng ngay, không gọi lại BE; gỡ thì hết", async () => {
+    login();
+    const {result} = mount();
+    await ready(result);
+    act(() => result.current.a.setBackgroundUrl("https://x/new.jpg"));
+    expect(result.current.a.appearance.backgroundUrl).toBe("https://x/new.jpg");
+    expect(result.current.a.backgroundUrl).toBe("https://x/new.jpg");
+    act(() => result.current.a.setBackgroundUrl(null));
+    expect(result.current.a.backgroundUrl).toBeNull();
+    expect(service.getMyAppearance).toHaveBeenCalledTimes(1);
+});

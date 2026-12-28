@@ -26,12 +26,18 @@ function BellButton({ count = 0, onClick, className }) {
  * - desktop: ô tìm kiếm (mở ModalSearch, gõ chữ đầu tiên thì mang theo) + chuông.
  * - compact (dưới 1024px): logo, nút tìm kiếm, chuông, sáng/tối, mục khác.
  */
-export function TopBar({ compact = false, onOpenSearch, onOpenNotifications, notificationCount = 0, onOpenMenu, className }) {
+export function TopBar({ compact = false, translucent = false, onOpenSearch, onOpenNotifications, notificationCount = 0, onOpenMenu, className }) {
   const open = (q = "") => onOpenSearch && onOpenSearch(q);
 
   if (compact) {
     return (
-      <header className={cn("sticky top-0 z-30 flex items-center gap-2 bg-bg px-4 py-2.5", className)}>
+      <header
+        className={cn(
+          "sticky top-0 z-30 flex items-center gap-2 px-4 py-2.5",
+          translucent ? "bg-[color-mix(in_srgb,var(--bg)_80%,transparent)] backdrop-blur" : "bg-bg",
+          className
+        )}
+      >
         <Logo size={44} />
         <div className="flex-1" />
         <IconButton label="Tìm kiếm" size={44} onClick={() => open("")}>

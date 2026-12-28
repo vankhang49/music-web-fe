@@ -72,6 +72,7 @@ export function AppShell({
         <div className={cn("flex min-w-0 flex-col", isDesktop && "flex-1 gap-4")}>
           <TopBar
             compact={!isDesktop}
+            translucent={hasBackground}
             onOpenSearch={onOpenSearch}
             onOpenNotifications={onOpenNotifications}
             notificationCount={notificationCount}

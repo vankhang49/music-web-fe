@@ -270,3 +270,20 @@ test.each([
   }
   delete window.matchMedia;
 });
+
+test("AppShell mobile: có ảnh nền thì TopBar mờ trong, không có thì nền đặc", () => {
+  const ui = (props) => (
+    <ThemeProvider>
+      <MemoryRouter>
+        <AppShell {...props}>nội dung</AppShell>
+      </MemoryRouter>
+    </ThemeProvider>
+  );
+  const { container, rerender } = render(ui({}));
+  const header = () => container.querySelector("header");
+  expect(header()).toHaveClass("bg-bg");
+  expect(header()).not.toHaveClass("backdrop-blur");
+  rerender(ui({ hasBackground: true }));
+  expect(header()).toHaveClass("bg-[color-mix(in_srgb,var(--bg)_80%,transparent)]", "backdrop-blur");
+  expect(header()).not.toHaveClass("bg-bg");
+});

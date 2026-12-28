@@ -203,6 +203,11 @@ export function AppearanceProvider({children}) {
         setUser({avatar: url});
     }, [owner, patchAppearance, setUser]);
 
+    /** Ảnh nền riêng vừa đổi (url) hoặc vừa gỡ (null); backgroundUrl đang áp dụng tự tính lại. */
+    const setBackgroundUrl = useCallback((url) => {
+        patchAppearance(owner, {backgroundUrl: url});
+    }, [owner, patchAppearance]);
+
     const popupDue = resolved.eventActive && Boolean(event.popupDue);
     const songDue = resolved.eventActive && Boolean(event.songDue);
 
@@ -220,8 +225,9 @@ export function AppearanceProvider({children}) {
         markSeen,
         refresh,
         setAvatarUrl,
+        setBackgroundUrl,
     }), [current, appearance, event, resolved.eventActive, resolved.backgroundUrl, resolved.frameUrl,
-        popupDue, songDue, saveSettings, setEventDisabled, markSeen, refresh, setAvatarUrl]);
+        popupDue, songDue, saveSettings, setEventDisabled, markSeen, refresh, setAvatarUrl, setBackgroundUrl]);
 
     return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
 }
