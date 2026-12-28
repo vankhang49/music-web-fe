@@ -167,6 +167,7 @@ export function AppearanceProvider({children}) {
         }
     }, [owner, isUser, appearance, setTheme, setMode, patchAppearance]);
 
+    /** Người đã đăng nhập: BE lỗi thì hoàn tác và ném lỗi để nơi gọi báo cho người dùng. */
     const setEventDisabled = useCallback(async (disabled) => {
         if (eventId === undefined) return;
         if (!isUser) {
@@ -178,7 +179,8 @@ export function AppearanceProvider({children}) {
         try {
             await appearanceService.setEventDisabled(eventId, disabled);
         } catch (e) {
-            console.error("Không lưu được trạng thái gói sự kiện", e);
+            patchEvent(owner, {disabled: !disabled});
+            throw e;
         }
     }, [eventId, isUser, owner, patch, patchEvent]);
 

@@ -29,6 +29,15 @@ function EventSection() {
         }
     };
 
+    const enable = async () => {
+        setError("");
+        try {
+            await setEventDisabled(false);
+        } catch (err) {
+            setError(err.response?.data?.message || "Không bật lại được giao diện sự kiện, vui lòng thử lại");
+        }
+    };
+
     return (
         <Card className="flex flex-col gap-4">
             <Heading level={3} as="h2" className="m-0">Giao diện sự kiện</Heading>
@@ -40,7 +49,7 @@ function EventSection() {
             {event?.disabled && (
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                     <span>Bạn đã tắt giao diện “{event.name}”.</span>
-                    <Button variant="soft" size="sm" onClick={() => setEventDisabled(false)}>Bật lại</Button>
+                    <Button variant="soft" size="sm" onClick={enable}>Bật lại</Button>
                 </div>
             )}
             {error && <FieldError className="m-0">{error}</FieldError>}

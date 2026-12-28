@@ -133,7 +133,7 @@ test("dán link https: gọi setImageLink, xem trước đổi, ô link được
 });
 
 test("lỗi 503: hiện message của server", async () => {
-    const message = "Chưa cấu hình Cloudinary nên không tải ảnh lên được, hãy dán link ảnh";
+    const message = "Chưa cấu hình nơi lưu ảnh, hãy dán link ảnh";
     service.uploadImage.mockRejectedValue(httpError(503, message));
     login();
     mount();
@@ -220,4 +220,17 @@ test("không tải được giao diện: báo lỗi và cho thử lại", async 
     fireEvent.click(await screen.findByRole("button", {name: "Thử lại"}));
     expect(await screen.findByRole("region", {name: "Ảnh đại diện"})).toBeInTheDocument();
     console.error.mockRestore();
+});
+
+test.each([
+    [httpError(500, "Lỗi máy chủ"), "Lỗi máy chủ"],
+    [new Error("Network Error"), "Không bật lại được giao diện sự kiện, vui lòng thử lại"],
+])("Bật lại lỗi: hiện câu báo, nút vẫn còn (%#)", async (error, message) => {
+    service.getMyAppearance.mockResolvedValue(account({event: EVENT}));
+    service.setEventDisabled.mockRejectedValue(error);
+    login();
+    mount();
+    fireEvent.click(await screen.findByRole("button", {name: "Bật lại"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("button", {name: "Bật lại"})).toBeInTheDocument();
 });

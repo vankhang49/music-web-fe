@@ -254,3 +254,16 @@ test("setBackgroundUrl đổi ảnh nền riêng ngay, không gọi lại BE; g�
     expect(result.current.a.backgroundUrl).toBeNull();
     expect(service.getMyAppearance).toHaveBeenCalledTimes(1);
 });
+
+test("setEventDisabled lỗi BE: hoàn tác state và ném lỗi", async () => {
+    service.getMyAppearance.mockResolvedValue(account({event: {...EVENT, disabled: true}}));
+    service.setEventDisabled.mockRejectedValue(new Error("500"));
+    login();
+    const {result} = mount();
+    await ready(result);
+    await act(async () => {
+        await expect(result.current.a.setEventDisabled(false)).rejects.toThrow("500");
+    });
+    expect(result.current.a.event.disabled).toBe(true);
+    expect(result.current.a.eventActive).toBe(false);
+});
