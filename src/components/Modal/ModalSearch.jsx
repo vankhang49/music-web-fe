@@ -12,7 +12,7 @@ import {CoverImage, Modal, SearchInput, cn} from "../../ui";
 import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
 import {playSongNow} from "../../utils/playSongNow";
 import {totalListens} from "../../utils/listens";
-import CatalogTrackList, {ROW, RowSpinner} from "../Catalog/CatalogTrackList";
+import CatalogTrackList, {CatalogSkeleton, ROW, RowSpinner} from "../Catalog/CatalogTrackList";
 
 const searchLink = (search) =>
     search.type === 'album' ? `/albums/${search.searchId}` :
@@ -30,20 +30,6 @@ const SearchRowContent = ({search}) => (
                 </span>}
         </span>
     </>
-);
-
-const CatalogSkeleton = () => (
-    <div data-testid="catalog-skeleton" aria-hidden="true" className="mt-2 flex flex-col gap-1">
-        {[0, 1, 2].map((i) => (
-            <div key={i} className="flex animate-pulse items-center gap-3 px-2 py-2">
-                <span className="h-10 w-10 shrink-0 rounded-xl bg-line"/>
-                <span className="flex flex-1 flex-col gap-2">
-                    <span className="h-3 w-1/2 rounded-full bg-line"/>
-                    <span className="h-3 w-1/3 rounded-full bg-line"/>
-                </span>
-            </div>
-        ))}
-    </div>
 );
 
 const ARTIST_TOP = 5;
@@ -251,7 +237,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
             {showCatalog && (
                 <section className="mt-4 border-0 border-t border-solid border-line pt-3">
                     <h4 className="m-0 text-sm font-bold text-ink">Thêm từ kho nhạc</h4>
-                    {catalog.loading ? <CatalogSkeleton/> : (
+                    {catalog.loading ? <CatalogSkeleton className="mt-2"/> : (
                         <CatalogTrackList tracks={catalog.items} busy={busy} onAdd={addAndPlay} className="mt-2"/>
                     )}
                 </section>

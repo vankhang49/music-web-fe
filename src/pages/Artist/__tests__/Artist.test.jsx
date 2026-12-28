@@ -80,6 +80,17 @@ test("danh sách rỗng thì không có tiêu đề mục", async () => {
     expect(headings()).toEqual(["Bài hát nổi bật", "Album"]);
 });
 
+test("đang tải thì có skeleton; kết quả rỗng thì ẩn cả mục", async () => {
+    let resolve;
+    searchService.searchCatalogByArtist.mockReturnValue(new Promise((r) => { resolve = r; }));
+    await open();
+    expect(headings()).toEqual(["Bài hát nổi bật", "Thêm từ kho nhạc", "Album"]);
+    expect(screen.getByTestId("catalog-skeleton")).toBeInTheDocument();
+    await act(async () => resolve([]));
+    expect(headings()).toEqual(["Bài hát nổi bật", "Album"]);
+    expect(screen.queryByTestId("catalog-skeleton")).not.toBeInTheDocument();
+});
+
 test("khách: báo, sang /login, không thêm bài", async () => {
     useAuth.mockReturnValue({status: "guest"});
     await open();
@@ -154,7 +165,8 @@ test("đổi nghệ sĩ thì không còn dòng kho của nghệ sĩ cũ", async 
         .mockReturnValueOnce(new Promise(() => {}));
     await open();
     await click(screen.getByRole("link", {name: "sang B"}));
-    expect(screen.queryByText("Thêm từ kho nhạc")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bài kho 1")).not.toBeInTheDocument();
+    expect(screen.getByTestId("catalog-skeleton")).toBeInTheDocument();
 });
 
 test("đổi nghệ sĩ khi đang thêm bài thì không phát, không tải lại nghệ sĩ cũ", async () => {
@@ -167,6 +179,32 @@ test("đổi nghệ sĩ khi đang thêm bài thì không phát, không tải l�
     expect(play.addSongList).not.toHaveBeenCalled();
     expect(artistService.getArtistByArtistName).toHaveBeenCalledTimes(2);
     expect(row(2)).toBeEnabled();
+});
+
+test("thêm bài lỗi sau khi đã đổi nghệ sĩ thì không báo lỗi", async () => {
+    let reject;
+    catalogService.addTrack.mockReturnValue(new Promise((_, r) => { reject = r; }));
+    await open();
+    await click(row(1));
+    await click(screen.getByRole("link", {name: "sang B"}));
+    await act(async () => reject({response: {status: 404}}));
+    expect(toast.error).not.toHaveBeenCalled();
+});
+
+test("đang thêm ở A rồi sang B: dòng của B bấm được ngay, lời gọi cũ xong không mở khoá của B", async () => {
+    let resolveA;
+    catalogService.addTrack.mockReturnValueOnce(new Promise((r) => { resolveA = r; }))
+        .mockReturnValueOnce(new Promise(() => {}));
+    await open();
+    await click(row(1));
+    await click(screen.getByRole("link", {name: "sang B"}));
+    expect(row(2)).toBeEnabled();
+    await click(row(2));
+    expect(catalogService.addTrack).toHaveBeenLastCalledWith(2);
+    expect(catalogService.addTrack).toHaveBeenCalledTimes(2);
+    await act(async () => resolveA(SONG));
+    expect(row(1)).toBeDisabled();
+    expect(row(2)).toBeDisabled();
 });
 
 test.each([

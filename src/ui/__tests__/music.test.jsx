@@ -63,9 +63,9 @@ test("Slider gọi onChange với số", () => {
   expect(onChange).toHaveBeenCalledWith(0.7);
 });
 test("ArtistLinks: mỗi nghệ sĩ một link đã mã hóa tên", () => {
-  const { container } = render(<ArtistLinks artists={[{ artistId: 1, artistName: "Mr. Siro" }, { artistId: 2, artistName: "Tyler, The Creator" }]} />);
-  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/artists/Mr.%20Siro", "/artists/Tyler%2C%20The%20Creator"]);
-  expect(container.textContent).toBe("Mr. Siro, Tyler, The Creator");
+  const { container } = render(<ArtistLinks artists={[{ artistId: 1, artistName: "Mr. Siro" }, { artistId: 2, artistName: "Tyler, The Creator" }, { artistId: 3, artistName: "AC/DC" }]} />);
+  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/artists/Mr.%20Siro", "/artists/Tyler%2C%20The%20Creator", "/artists/AC%2FDC"]);
+  expect(container.textContent).toBe("Mr. Siro, Tyler, The Creator, AC/DC");
 });
 test.each([[[]], [undefined]])("ArtistLinks danh sách %j → không render gì", (artists) => {
   const { container } = render(<ArtistLinks artists={artists} />);

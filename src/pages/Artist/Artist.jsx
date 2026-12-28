@@ -7,7 +7,7 @@ import * as catalogService from "../../core/services/CatalogService";
 import {useAuth} from "../../core/contexts/AuthContext";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import SongCard from "../../components/SongCard/SongCard";
-import CatalogTrackList from "../../components/Catalog/CatalogTrackList";
+import CatalogTrackList, {CatalogSkeleton} from "../../components/Catalog/CatalogTrackList";
 import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
 import {playSongNow} from "../../utils/playSongNow";
 import {albumCoverOf} from "../../utils/albumCover";
@@ -19,7 +19,7 @@ export function Artist() {
     const {artistName} = useParams();
     const [artist, setArtist] = useState({});
     // Bài trong kho chưa có trong máy; name để không hiện nhầm danh sách của nghệ sĩ trước.
-    const [catalog, setCatalog] = useState({name: null, items: []});
+    const [catalog, setCatalog] = useState({name: null, loading: false, items: []});
     // Dòng đang lấy bài: "it-{itunesTrackId}".
     const [busy, setBusy] = useState(null);
     const busyRef = useRef(false);
@@ -44,8 +44,12 @@ export function Artist() {
 
     useEffect(() => {
         let alive = true;
+        // Lời thêm bài của nghệ sĩ trước (nếu còn chạy) không được khoá trang này.
+        busyRef.current = false;
+        setBusy(null);
+        setCatalog({name: artistName, loading: true, items: []});
         searchService.searchCatalogByArtist(artistName).then((items) => {
-            if (alive) setCatalog({name: artistName, items});
+            if (alive) setCatalog({name: artistName, loading: false, items});
         });
         return () => {
             alive = false;
@@ -77,14 +81,19 @@ export function Artist() {
             const fresh = await artistService.getArtistByArtistName(artistName);
             if (session === sessionRef.current && fresh?.artistName) setArtist(fresh);
         } catch (e) {
-            toast.error(addTrackErrorMessage(e));
+            if (session === sessionRef.current) toast.error(addTrackErrorMessage(e));
         } finally {
-            busyRef.current = false;
-            setBusy(null);
+            // Phiên cũ thì không đụng tới busy: có thể trang mới đang thêm bài khác.
+            if (session === sessionRef.current) {
+                busyRef.current = false;
+                setBusy(null);
+            }
         }
     };
 
-    const tracks = catalog.name === artistName ? catalog.items : [];
+    // Chưa có kết quả đúng của nghệ sĩ đang xem thì coi là đang tải.
+    const catalogLoading = catalog.name !== artistName || catalog.loading;
+    const tracks = catalogLoading ? [] : catalog.items;
     const songs = Array.isArray(artist.songs) ? artist.songs : [];
     const albums = Array.isArray(artist.albums) ? artist.albums : [];
     const maxListens = Math.max(0, ...songs.map(totalListens));
@@ -156,11 +165,13 @@ export function Artist() {
                 </section>
             )}
 
-            {tracks.length > 0 && (
+            {(catalogLoading || tracks.length > 0) && (
                 <section>
                     <Heading level={2} className="m-0 mb-4">Thêm từ kho nhạc</Heading>
                     <Card className="rounded-[30px] p-3">
-                        <CatalogTrackList tracks={tracks} busy={busy} onAdd={addAndPlay}/>
+                        {catalogLoading ? <CatalogSkeleton/> : (
+                            <CatalogTrackList tracks={tracks} busy={busy} onAdd={addAndPlay}/>
+                        )}
                     </Card>
                 </section>
             )}

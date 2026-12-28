@@ -12,7 +12,7 @@ export function ArtistLinks({ artists, className }) {
           <Link
             to={`/artists/${encodeURIComponent(a.artistName)}`}
             onClick={(e) => e.stopPropagation()}
-            className="text-inherit no-underline hover:text-inherit hover:underline"
+            className="text-inherit no-underline hover:text-inherit hover:underline focus-visible:underline"
           >
             {a.artistName}
           </Link>
