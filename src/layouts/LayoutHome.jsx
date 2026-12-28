@@ -18,6 +18,8 @@ import ModalSearch from "../components/Modal/ModalSearch";
 import ModalSongMenu from "../components/Modal/ModalSongMenu";
 import CreatePlaylistModal from "../components/CreatePlaylistModal/CreatePlaylistModal";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
+import {EventPopup} from "../components/Event/EventPopup";
+import {useEventSong} from "../core/appearance/useEventSong";
 import {useAuth} from "../core/contexts/AuthContext";
 import {canAccessDashboard} from "../utils/useAdminAccess";
 import defaultBackdrop from "../assets/images/bg-st.jpg";
@@ -40,6 +42,7 @@ function LayoutHome() {
     const {status: authStatus, user} = useAuth();
     const isLoggedIn = authStatus === "authenticated";
     const {backgroundUrl, frameUrl} = useAppearance();
+    useEventSong();
     // Lối vào /dashboard theo vai trò trong get-profile.
     const isAdmin = isLoggedIn && canAccessDashboard(user?.roles);
 
@@ -157,6 +160,7 @@ function LayoutHome() {
                 <Outlet context={{recentSongs}}/>
             </AppShell>
 
+            <EventPopup/>
             <LyricAndComment open={nowPlaying.open} onClose={closeNowPlaying} defaultTab={nowPlaying.tab}/>
             <ModalSearch isOpen={openModalSearch} searchValue={searchValue}
                          onClose={() => setOpenModalSearch(false)}/>

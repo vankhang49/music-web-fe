@@ -206,3 +206,47 @@ test("isPlayingSong đồng bộ theo sự kiện play/pause, bỏ qua sự ki�
   fake.emit("play"); // đến muộn, thẻ đã dừng
   expect(ctx.isPlayingSong).toBe(false);
 });
+
+describe("insertNext", () => {
+  const s = (songId) => ({ songId, songUrl: `/${songId}.mp3` });
+  const ids = () => ctx.playSongList.map((x) => x.songId);
+  const insert = (value) => {
+    let result;
+    act(() => { result = ctx.insertNext(value); });
+    return result;
+  };
+
+  test("danh sách trống: đặt [song], chỉ số 0, bật phát → started", () => {
+    setup(undefined, []);
+    act(() => ctx.changeSongIndex(3));
+    act(() => ctx.toggleIsPlayingSong(false));
+    expect(insert(s(9))).toBe("started");
+    expect(ids()).toEqual([9]);
+    expect(ctx.songIndexList).toBe(0);
+    expect(ctx.isPlayingSong).toBe(true);
+  });
+
+  test("chèn ngay sau bài hiện tại, không đổi bài đang phát, không sửa mảng gốc → inserted", () => {
+    const list = [s(1), s(2), s(3)];
+    setup(undefined, list);
+    act(() => ctx.changeSongIndex(1));
+    expect(insert(s(9))).toBe("inserted");
+    expect(ids()).toEqual([1, 2, 9, 3]);
+    expect(ctx.songIndexList).toBe(1);
+    expect(list).toHaveLength(3);
+  });
+
+  test("bài ngay sau đã cùng songId → skipped", () => {
+    setup(undefined, [s(1), s(9)]);
+    expect(insert(s(9))).toBe("skipped");
+    expect(ids()).toEqual([1, 9]);
+  });
+
+  test("gọi hai lần liền trong một nhịp: lần sau thấy danh sách mới", () => {
+    setup(undefined, [s(1)]);
+    const results = [];
+    act(() => { results.push(ctx.insertNext(s(9)), ctx.insertNext(s(9))); });
+    expect(results).toEqual(["inserted", "skipped"]);
+    expect(ids()).toEqual([1, 9]);
+  });
+});

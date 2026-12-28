@@ -24,7 +24,7 @@ export const PlayMusicProvider = ({ children }) => {
 
     // Cho các callback bất đồng bộ (promise, sự kiện adapter) đọc giá trị mới nhất.
     const latest = useRef({});
-    latest.current = {isPlayingSong, currentSong, adapters};
+    latest.current = {isPlayingSong, currentSong, adapters, playSongList, songIndexList};
 
     const registerAdapter = useCallback((kind, adapter) => {
         setAdapters((prev) => ({...prev, [kind]: adapter}));
@@ -70,6 +70,28 @@ export const PlayMusicProvider = ({ children }) => {
         setIsPlayingSong(true);
     };
 
+    /**
+     * Chèn bài ngay sau bài hiện tại (danh sách trống thì phát luôn).
+     * Trả "started" | "inserted" | "skipped" (bài kế tiếp đã là bài này).
+     */
+    const insertNext = useCallback((song) => {
+        const list = latest.current.playSongList || [];
+        const index = latest.current.songIndexList;
+        if (list.length === 0) {
+            latest.current.playSongList = [song];
+            latest.current.songIndexList = 0;
+            setPlaySongList([song]);
+            setSongIndexList(0);
+            setIsPlayingSong(true);
+            return "started";
+        }
+        if (list[index + 1]?.songId === song.songId) return "skipped";
+        const next = [...list.slice(0, index + 1), song, ...list.slice(index + 1)];
+        latest.current.playSongList = next;
+        setPlaySongList(next);
+        return "inserted";
+    }, []);
+
     // Chọn bài không có nguồn (qua changeSongIndex) thì cũng báo lỗi.
     useEffect(() => {
         if (isPlayingSong && currentSong && !hasSource(currentSong)) failPlayback();
@@ -113,6 +135,7 @@ export const PlayMusicProvider = ({ children }) => {
             addSongList,
             toggleIsPlayingSong,
             changeSongIndex,
+            insertNext,
             setAlbumPlaylistId
         }}>
             {children}

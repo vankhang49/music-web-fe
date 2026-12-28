@@ -8,6 +8,8 @@ import {useAuth} from "./AuthContext";
 const AppearanceContext = createContext(null);
 const GUEST = "guest";
 const SAVE_DELAY = 500;
+/** Quay lại tab thì hỏi lại BE, nhưng không dày hơn mức này. */
+const REFRESH_THROTTLE = 60_000;
 
 /** Ngày theo giờ máy, dạng YYYY-MM-DD. */
 const localDate = () => {
@@ -33,6 +35,11 @@ export function AppearanceProvider({children}) {
     const [syncedOwner, setSyncedOwner] = useState(null);
     const baseline = useRef(null);
     const requestId = useRef(0);
+    const lastRefresh = useRef(0);
+    const dataOwner = useRef(null);
+    dataOwner.current = data.owner;
+    // Đã xem popup/đã chèn bài trong phiên này: BE ghi chậm hoặc lỗi cũng không hiện lại trong ngày.
+    const seen = useRef({});
     const ownerRef = useRef(owner);
     ownerRef.current = owner;
     const themeRef = useRef({theme, mode});
@@ -40,6 +47,8 @@ export function AppearanceProvider({children}) {
 
     /** Sửa dữ liệu trên máy, chỉ khi vẫn là của người `who`. */
     const patch = useCallback((who, change) => {
+        // Bản tải đang dở được hỏi trước lần sửa này nên đã cũ: bỏ.
+        if (dataOwner.current === who) requestId.current += 1;
         setData((d) => (d.owner === who ? {...d, ...change(d)} : d));
     }, []);
     const patchAppearance = useCallback(
@@ -77,6 +86,7 @@ export function AppearanceProvider({children}) {
     const refresh = useCallback(async () => {
         const who = ownerRef.current;
         if (!who) return;
+        lastRefresh.current = Date.now();
         const id = ++requestId.current;
         const stale = () => id !== requestId.current || who !== ownerRef.current;
         if (who === GUEST) {
@@ -102,6 +112,21 @@ export function AppearanceProvider({children}) {
         refresh();
     }, [owner, refresh]);
 
+    // Tab mở qua nửa đêm (hoặc admin đổi gói): quay lại thì hỏi lại.
+    useEffect(() => {
+        const comeBack = () => {
+            if (document.visibilityState === "hidden") return;
+            if (Date.now() - lastRefresh.current < REFRESH_THROTTLE) return;
+            refresh().catch((e) => console.error("Không tải lại được giao diện", e));
+        };
+        document.addEventListener("visibilitychange", comeBack);
+        window.addEventListener("focus", comeBack);
+        return () => {
+            document.removeEventListener("visibilitychange", comeBack);
+            window.removeEventListener("focus", comeBack);
+        };
+    }, [refresh]);
+
     // Lưu theme/mode sau khi người dùng ngừng đổi 500 ms.
     useEffect(() => {
         const saved = baseline.current;
@@ -124,7 +149,15 @@ export function AppearanceProvider({children}) {
 
     const event = useMemo(() => {
         if (!current || !data.event) return null;
-        if (owner !== GUEST) return data.event;
+        if (owner !== GUEST) {
+            const local = seen.current[`${owner}:${data.event.eventId}`];
+            if (!local) return data.event;
+            return {
+                ...data.event,
+                popupDue: data.event.popupDue && local.popupDate !== today,
+                songDue: data.event.songDue && local.songDate !== today,
+            };
+        }
         const state = guestEventState.get(data.event.eventId);
         return {
             ...data.event,
@@ -192,6 +225,9 @@ export function AppearanceProvider({children}) {
             patch(owner, () => ({}));
             return;
         }
+        const key = `${owner}:${eventId}`;
+        const date = localDate();
+        seen.current[key] = {...seen.current[key], ...(popup && {popupDate: date}), ...(song && {songDate: date})};
         patchEvent(owner, {...(popup && {popupDue: false}), ...(song && {songDue: false})});
         try {
             await appearanceService.markEventSeen(eventId, {popup, song});

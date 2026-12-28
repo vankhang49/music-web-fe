@@ -267,3 +267,75 @@ test("setEventDisabled lỗi BE: hoàn tác state và ném lỗi", async () => {
     expect(result.current.a.event.disabled).toBe(true);
     expect(result.current.a.eventActive).toBe(false);
 });
+
+describe("tab mở lâu: hỏi lại khi quay lại", () => {
+    const comeBack = () => act(async () => { window.dispatchEvent(new Event("focus")); });
+    const visibility = (state) => act(async () => {
+        Object.defineProperty(document, "visibilityState", {configurable: true, get: () => state});
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    afterEach(() => { delete document.visibilityState; });
+
+    async function mountLoggedIn() {
+        jest.useFakeTimers();
+        service.getMyAppearance.mockResolvedValue(account({event: EVENT}));
+        login();
+        const view = mount();
+        await ready(view.result);
+        service.getMyAppearance.mockClear();
+        return view;
+    }
+
+    test("focus / visible gọi lại, không quá 1 lần mỗi 60 giây", async () => {
+        const {unmount} = await mountLoggedIn();
+        await comeBack();
+        await visibility("visible");
+        expect(service.getMyAppearance).not.toHaveBeenCalled();
+        await tick(60_000);
+        await visibility("visible");
+        await comeBack();
+        expect(service.getMyAppearance).toHaveBeenCalledTimes(1);
+        await tick(60_000);
+        await comeBack();
+        expect(service.getMyAppearance).toHaveBeenCalledTimes(2);
+        unmount();
+        await tick(60_000);
+        await comeBack();
+        expect(service.getMyAppearance).toHaveBeenCalledTimes(2);
+    });
+
+    test("tab bị ẩn thì không gọi", async () => {
+        await mountLoggedIn();
+        await tick(60_000);
+        await visibility("hidden");
+        expect(service.getMyAppearance).not.toHaveBeenCalled();
+    });
+
+    test("BE chưa kịp ghi đã xem: bản tải lại không làm popup/bài hiện lại trong ngày, sang ngày thì hiện", async () => {
+        jest.useFakeTimers().setSystemTime(new Date(2026, 11, 28, 23, 58));
+        service.getMyAppearance.mockResolvedValue(account({event: EVENT}));
+        login();
+        const {result} = mount();
+        await ready(result);
+        await act(async () => { await result.current.a.markSeen({popup: true, song: true}); });
+        await tick(60_000);
+        await comeBack();
+        expect(result.current.a.popupDue).toBe(false);
+        expect(result.current.a.songDue).toBe(false);
+        await tick(120_000);
+        await comeBack();
+        expect(result.current.a.popupDue).toBe(true);
+        expect(result.current.a.songDue).toBe(true);
+    });
+
+    test("bản tải dở (hỏi trước khi người dùng tắt sự kiện) không ghi đè lựa chọn mới", async () => {
+        const {result} = await mountLoggedIn();
+        let resolve;
+        service.getMyAppearance.mockImplementation(() => new Promise((r) => { resolve = r; }));
+        await tick(60_000);
+        await comeBack();
+        await act(async () => { await result.current.a.setEventDisabled(true); });
+        await act(async () => { resolve(account({event: EVENT})); });
+        expect(result.current.a.eventActive).toBe(false);
+    });
+});
