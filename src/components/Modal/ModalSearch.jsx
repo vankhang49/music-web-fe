@@ -9,8 +9,8 @@ import {Link, useNavigate} from "react-router-dom";
 import {toast} from "react-toastify";
 import {CoverImage, Modal, SearchInput, cn} from "../../ui";
 import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
-
-const ROW = "flex w-full items-center gap-3 rounded-card border-0 bg-transparent px-2 py-2 text-left font-[inherit] text-ink no-underline enabled:cursor-pointer enabled:hover:bg-soft";
+import {playSongNow} from "../../utils/playSongNow";
+import CatalogTrackList, {ROW, RowSpinner} from "../Catalog/CatalogTrackList";
 
 const searchLink = (search) =>
     search.type === 'album' ? `/albums/${search.searchId}` :
@@ -28,11 +28,6 @@ const SearchRowContent = ({search}) => (
                 </span>}
         </span>
     </>
-);
-
-const RowSpinner = () => (
-    <span role="status" aria-label="Đang thêm bài"
-          className="ml-auto h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-solid border-line border-t-[var(--acc)]"/>
 );
 
 const CatalogSkeleton = () => (
@@ -117,16 +112,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     }
 
     const playSong = (song) => {
-        const {playSongList, songIndexList, addSongList, changeSongIndex, toggleIsPlayingSong, setAlbumPlaylistId} =
-            playRef.current;
-        // Đúng bài hiện tại (có thể đang tạm dừng): changeSongIndex không phát lại, nên bật phát như SongCard.
-        if (playSongList[songIndexList]?.songId === song.songId) {
-            toggleIsPlayingSong(true);
-        } else {
-            addSongList([song]);
-            changeSongIndex(0);
-            setAlbumPlaylistId(null);
-        }
+        playSongNow(playRef.current, song);
         handleClose();
     };
 
@@ -211,24 +197,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                 <section className="mt-4 border-0 border-t border-solid border-line pt-3">
                     <h4 className="m-0 text-sm font-bold text-ink">Thêm từ kho nhạc</h4>
                     {catalog.loading ? <CatalogSkeleton/> : (
-                        <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
-                            {catalog.items.map((track) => (
-                                <li key={track.itunesTrackId}>
-                                    <button type="button" className={ROW} disabled={busy !== null}
-                                            onClick={() => addAndPlay(track.itunesTrackId)}>
-                                        <CoverImage src={track.artworkUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl"/>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-bold">{track.title}</span>
-                                            <span className="block truncate text-xs text-muted">{track.artistName}</span>
-                                            <span className="block truncate text-xs text-muted">
-                                                {[track.albumTitle, track.releaseYear].filter(Boolean).join(" · ")}
-                                            </span>
-                                        </span>
-                                        {busy === `it-${track.itunesTrackId}` && <RowSpinner/>}
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <CatalogTrackList tracks={catalog.items} busy={busy} onAdd={addAndPlay} className="mt-2"/>
                     )}
                 </section>
             )}

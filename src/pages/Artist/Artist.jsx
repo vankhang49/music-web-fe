@@ -1,7 +1,15 @@
-import React, {useEffect, useState} from "react";
-import {Link, useParams} from "react-router-dom";
+import React, {useEffect, useRef, useState} from "react";
+import {Link, useNavigate, useParams} from "react-router-dom";
+import {toast} from "react-toastify";
 import * as artistService from "../../core/services/ArtistService";
+import * as searchService from "../../core/services/SearchService";
+import * as catalogService from "../../core/services/CatalogService";
+import {useAuth} from "../../core/contexts/AuthContext";
+import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import SongCard from "../../components/SongCard/SongCard";
+import CatalogTrackList from "../../components/Catalog/CatalogTrackList";
+import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
+import {playSongNow} from "../../utils/playSongNow";
 import {albumCoverOf} from "../../utils/albumCover";
 import {totalListens} from "../../utils/listens";
 import {htmlToText} from "../../utils/richText";
@@ -10,6 +18,19 @@ import {Card, CutFrame, Glass, Grid, Heading, MediaCard, Num, Pill, Text} from "
 export function Artist() {
     const {artistName} = useParams();
     const [artist, setArtist] = useState({});
+    // Bài trong kho chưa có trong máy; name để không hiện nhầm danh sách của nghệ sĩ trước.
+    const [catalog, setCatalog] = useState({name: null, items: []});
+    // Dòng đang lấy bài: "it-{itunesTrackId}".
+    const [busy, setBusy] = useState(null);
+    const busyRef = useRef(false);
+    // Tăng khi đổi nghệ sĩ hoặc rời trang: bài lấy xong sau đó thì bỏ.
+    const sessionRef = useRef(0);
+
+    const {status} = useAuth();
+    // Đọc qua ref: sau await phải thấy hàng đợi và bộ phát của lần render mới nhất.
+    const playRef = useRef(null);
+    playRef.current = usePlayMusic();
+    const navigate = useNavigate();
 
     useEffect(() => {
         let alive = true;
@@ -21,15 +42,59 @@ export function Artist() {
         };
     }, [artistName]);
 
+    useEffect(() => {
+        let alive = true;
+        searchService.searchCatalogByArtist(artistName).then((items) => {
+            if (alive) setCatalog({name: artistName, items});
+        });
+        return () => {
+            alive = false;
+            sessionRef.current += 1;
+        };
+    }, [artistName]);
+
+    const addAndPlay = async (itunesTrackId) => {
+        // Đang kiểm tra đăng nhập: chưa biết là khách, bỏ qua lần bấm.
+        if (status === "loading" || busyRef.current) return;
+        if (status === "guest") {
+            toast.info(LOGIN_MESSAGE);
+            navigate("/login");
+            return;
+        }
+        busyRef.current = true;
+        setBusy(`it-${itunesTrackId}`);
+        const session = sessionRef.current;
+        try {
+            const song = await catalogService.addTrack(itunesTrackId);
+            if (session !== sessionRef.current) return;
+            if (!song?.songId) {
+                toast.error(PLAY_FAILED_MESSAGE);
+                return;
+            }
+            setCatalog((c) => ({...c, items: c.items.filter((t) => t.itunesTrackId !== itunesTrackId)}));
+            playSongNow(playRef.current, song);
+            // Tải lại để bài vừa thêm lên "Bài hát nổi bật"; lỗi (trả {}) thì giữ dữ liệu đang có.
+            const fresh = await artistService.getArtistByArtistName(artistName);
+            if (session === sessionRef.current && fresh?.artistName) setArtist(fresh);
+        } catch (e) {
+            toast.error(addTrackErrorMessage(e));
+        } finally {
+            busyRef.current = false;
+            setBusy(null);
+        }
+    };
+
+    const tracks = catalog.name === artistName ? catalog.items : [];
     const songs = Array.isArray(artist.songs) ? artist.songs : [];
     const albums = Array.isArray(artist.albums) ? artist.albums : [];
     const maxListens = Math.max(0, ...songs.map(totalListens));
+    const banner = artist.avatar || albumCoverOf(albums[0]) || songs[0]?.coverImageUrl;
 
     return (
         <div className="flex flex-col gap-10 px-4 pb-6 md:px-0">
             <CutFrame
                 data-testid="artist-hero"
-                src={artist.avatar}
+                src={banner}
                 alt={artist.artistName || ""}
                 className="h-[420px] rounded-[40px] md:h-[480px]"
                 corners={{
@@ -87,6 +152,15 @@ export function Artist() {
                                       showListens maxListens={maxListens} listens={totalListens(song)}/>
                         ))}
                     </div>
+                    </Card>
+                </section>
+            )}
+
+            {tracks.length > 0 && (
+                <section>
+                    <Heading level={2} className="m-0 mb-4">Thêm từ kho nhạc</Heading>
+                    <Card className="rounded-[30px] p-3">
+                        <CatalogTrackList tracks={tracks} busy={busy} onAdd={addAndPlay}/>
                     </Card>
                 </section>
             )}
