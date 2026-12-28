@@ -29,7 +29,7 @@ let onClose;
 // CRA bật resetMocks: gán lại cài đặt giả trước mỗi test.
 beforeEach(() => {
     jest.useFakeTimers();
-    play = {addSongList: jest.fn(), changeSongIndex: jest.fn(), toggleIsPlayingSong: jest.fn(), setAlbumPlaylistId: jest.fn()};
+    play = {playSongList: [], songIndexList: 0, addSongList: jest.fn(), changeSongIndex: jest.fn(), toggleIsPlayingSong: jest.fn(), setAlbumPlaylistId: jest.fn()};
     onClose = jest.fn();
     usePlayMusic.mockReturnValue(play);
     useAuth.mockReturnValue({status: "authenticated"});
@@ -163,4 +163,89 @@ test("không lấy được bài có sẵn thì báo lỗi", async () => {
     await click(screen.getAllByRole("button", {name: /Bài trong máy/}).find((b) => b.closest("li")));
     expect(toast.error).toHaveBeenCalledWith("Không phát được bài này, thử lại sau");
     expect(play.addSongList).not.toHaveBeenCalled();
+});
+
+const pending = (mock) => {
+    let resolve;
+    let reject;
+    mock.mockReturnValue(new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+    }));
+    return {resolve, reject};
+};
+const dbRow = (title = /Bài trong máy/) => screen.getAllByRole("button", {name: title}).find((b) => b.closest("li"));
+const modal = (isOpen) => <MemoryRouter><ModalSearch isOpen={isOpen} onClose={onClose}/></MemoryRouter>;
+
+async function searchRerenderable(term) {
+    const view = render(modal(true));
+    fireEvent.change(screen.getByRole("searchbox", {name: "Tìm kiếm"}), {target: {value: term}});
+    await flush(600);
+    return view;
+}
+
+test.each([
+    ["kho nhạc", () => pending(catalogService.addTrack), () => row(1)],
+    ["có sẵn", () => pending(songService.getSongById), () => dbRow()],
+])("đóng modal khi đang lấy bài %s thì không phát, không đóng lại lần nữa", async (_, defer, target) => {
+    searchService.getSearchList.mockResolvedValue([DB_SONG]);
+    const request = defer();
+    const view = await searchRerenderable("bài");
+    await click(target());
+    view.rerender(modal(false));
+    view.rerender(modal(true));
+    await act(async () => request.resolve(SONG));
+    expect(play.addSongList).not.toHaveBeenCalled();
+    expect(play.toggleIsPlayingSong).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    // Mở lại thì ô tìm trống; gõ lại, các dòng đã hết khoá.
+    await flush(600);
+    fireEvent.change(screen.getByRole("searchbox", {name: "Tìm kiếm"}), {target: {value: "bài"}});
+    await flush(600);
+    expect(target()).toBeEnabled();
+});
+
+test("bài đang là bài hiện tại (tạm dừng) thì phát tiếp, không thay hàng đợi", async () => {
+    play.playSongList = [{songId: 1}, SONG];
+    play.songIndexList = 1;
+    await search("lạ lùng");
+    await click(row(1));
+    expect(play.toggleIsPlayingSong).toHaveBeenCalledWith(true);
+    expect(play.addSongList).not.toHaveBeenCalled();
+    expect(play.changeSongIndex).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledWith(false);
+});
+
+test("bài có sẵn đang lấy: dòng đó có spinner, mọi dòng bị khoá", async () => {
+    searchService.getSearchList.mockResolvedValue([DB_SONG, {...DB_SONG, searchId: 10, searchTitle: "Bài khác"}]);
+    const request = pending(songService.getSongById);
+    await search("bài");
+    await click(dbRow());
+    expect(dbRow()).toContainElement(screen.getByRole("status", {name: "Đang thêm bài"}));
+    expect(dbRow()).toBeDisabled();
+    expect(dbRow(/Bài khác/)).toBeDisabled();
+    expect(row(1)).toBeDisabled();
+    await act(async () => request.resolve(SONG));
+    expect(screen.queryByRole("status", {name: "Đang thêm bài"})).not.toBeInTheDocument();
+    expect(dbRow(/Bài khác/)).toBeEnabled();
+});
+
+test("đang thêm bài kho nhạc thì dòng bài có sẵn cũng bị khoá", async () => {
+    searchService.getSearchList.mockResolvedValue([DB_SONG]);
+    pending(catalogService.addTrack);
+    await search("bài");
+    await click(row(1));
+    expect(dbRow()).toBeDisabled();
+});
+
+test("kết quả DB của từ khoá cũ về muộn không đè kết quả mới", async () => {
+    let resolveOld;
+    searchService.getSearchList.mockReturnValueOnce(new Promise((r) => { resolveOld = r; }))
+        .mockResolvedValueOnce([DB_SONG]);
+    await search("bà");
+    fireEvent.change(screen.getByRole("searchbox", {name: "Tìm kiếm"}), {target: {value: "bài"}});
+    await flush(600);
+    await act(async () => resolveOld([{...DB_SONG, searchTitle: "Kết quả cũ"}]));
+    expect(dbRow()).toBeInTheDocument();
+    expect(screen.queryByText("Kết quả cũ")).not.toBeInTheDocument();
 });

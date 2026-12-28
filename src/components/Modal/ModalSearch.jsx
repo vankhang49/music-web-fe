@@ -37,6 +37,11 @@ const SearchRowContent = ({search}) => (
     </>
 );
 
+const RowSpinner = () => (
+    <span role="status" aria-label="Đang thêm bài"
+          className="ml-auto h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-solid border-line border-t-[var(--acc)]"/>
+);
+
 const CatalogSkeleton = () => (
     <div data-testid="catalog-skeleton" aria-hidden="true" className="mt-2 flex flex-col gap-1">
         {[0, 1, 2].map((i) => (
@@ -56,13 +61,18 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     const [searchTerm, setSearchTerm] = useState("");
     const [searchList, setSearchList] = useState([]);
     const [catalog, setCatalog] = useState({loading: false, items: []});
-    const [addingId, setAddingId] = useState(null);
+    // Dòng đang lấy bài: "db-{songId}" hoặc "it-{itunesTrackId}".
+    const [busy, setBusy] = useState(null);
     const inputRef = useRef(null);
     // Chặn bấm chồng khi đang lấy một bài (state chưa kịp cập nhật giữa hai lần bấm).
     const busyRef = useRef(false);
+    // Tăng mỗi lần modal đóng/mở: bài lấy xong sau đó thì bỏ, không đụng tới hàng đợi đang phát.
+    const sessionRef = useRef(0);
 
     const {status} = useAuth();
-    const {addSongList, changeSongIndex, setAlbumPlaylistId} = usePlayMusic();
+    // Đọc qua ref: sau await phải thấy hàng đợi và bộ phát của lần render mới nhất.
+    const playRef = useRef(null);
+    playRef.current = usePlayMusic();
     const navigate = useNavigate();
 
     const debouncedSearchTerm = useDebounce(searchTerm, 600);
@@ -76,14 +86,22 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
         return () => clearTimeout(id);
     }, [isOpen, searchValue]);
 
+    useEffect(() => () => {
+        sessionRef.current += 1;
+    }, [isOpen]);
+
     useEffect(() => {
+        let stale = false;
         const fetchSearches = async () => {
             if (debouncedSearchTerm) {
                 const temp = await searchService.getSearchList(debouncedSearchTerm);
-                setSearchList(temp);
+                if (!stale) setSearchList(temp);
             }
         }
         fetchSearches();
+        return () => {
+            stale = true;
+        };
     }, [debouncedSearchTerm]);
 
     useEffect(() => {
@@ -106,39 +124,47 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     }
 
     const playSong = (song) => {
-        addSongList([song]);
-        changeSongIndex(0);
-        setAlbumPlaylistId(null);
+        const {playSongList, songIndexList, addSongList, changeSongIndex, toggleIsPlayingSong, setAlbumPlaylistId} =
+            playRef.current;
+        // Đúng bài hiện tại (có thể đang tạm dừng): changeSongIndex không phát lại, nên bật phát như SongCard.
+        if (playSongList[songIndexList]?.songId === song.songId) {
+            toggleIsPlayingSong(true);
+        } else {
+            addSongList([song]);
+            changeSongIndex(0);
+            setAlbumPlaylistId(null);
+        }
         handleClose();
     };
 
-    const playDbSong = async (songId) => {
+    const fetchAndPlay = async (key, fetchSong) => {
         if (busyRef.current) return;
         busyRef.current = true;
-        const song = await songService.getSongById(songId);
-        busyRef.current = false;
-        if (song?.songId) playSong(song);
-        else toast.error(PLAY_FAILED_MESSAGE);
+        setBusy(key);
+        const session = sessionRef.current;
+        try {
+            const song = await fetchSong();
+            if (session !== sessionRef.current) return;
+            if (song?.songId) playSong(song);
+            else toast.error(PLAY_FAILED_MESSAGE);
+        } catch (e) {
+            toast.error(ADD_ERRORS[e?.response?.status] || PLAY_FAILED_MESSAGE);
+        } finally {
+            busyRef.current = false;
+            setBusy(null);
+        }
     };
 
-    const addAndPlay = async (itunesTrackId) => {
+    const playDbSong = (songId) => fetchAndPlay(`db-${songId}`, () => songService.getSongById(songId));
+
+    const addAndPlay = (itunesTrackId) => {
         if (status !== "authenticated") {
             toast.info(LOGIN_MESSAGE);
             handleClose();
             navigate("/login");
             return;
         }
-        if (busyRef.current) return;
-        busyRef.current = true;
-        setAddingId(itunesTrackId);
-        try {
-            playSong(await catalogService.addTrack(itunesTrackId));
-        } catch (e) {
-            toast.error(ADD_ERRORS[e?.response?.status] || PLAY_FAILED_MESSAGE);
-        } finally {
-            busyRef.current = false;
-            setAddingId(null);
-        }
+        fetchAndPlay(`it-${itunesTrackId}`, () => catalogService.addTrack(itunesTrackId));
     };
 
     const showCatalog = searchTerm.trim().length >= 2 && (catalog.loading || catalog.items.length > 0);
@@ -165,9 +191,10 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                         {searchList.map((search, index) => (
                             <li key={index}>
                                 {search.type === 'song' ? (
-                                    <button type="button" className={ROW} disabled={addingId !== null}
+                                    <button type="button" className={ROW} disabled={busy !== null}
                                             onClick={() => playDbSong(search.searchId)}>
                                         <SearchRowContent search={search}/>
+                                        {busy === `db-${search.searchId}` && <RowSpinner/>}
                                     </button>
                                 ) : (
                                     <Link to={searchLink(search)} onClick={handleClose}
@@ -187,7 +214,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                         <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
                             {catalog.items.map((track) => (
                                 <li key={track.itunesTrackId}>
-                                    <button type="button" className={ROW} disabled={addingId !== null}
+                                    <button type="button" className={ROW} disabled={busy !== null}
                                             onClick={() => addAndPlay(track.itunesTrackId)}>
                                         <CoverImage src={track.artworkUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl"/>
                                         <span className="min-w-0 flex-1">
@@ -197,10 +224,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                                                 {[track.albumTitle, track.releaseYear].filter(Boolean).join(" · ")}
                                             </span>
                                         </span>
-                                        {addingId === track.itunesTrackId && (
-                                            <span role="status" aria-label="Đang thêm bài"
-                                                  className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-solid border-line border-t-[var(--acc)]"/>
-                                        )}
+                                        {busy === `it-${track.itunesTrackId}` && <RowSpinner/>}
                                     </button>
                                 </li>
                             ))}

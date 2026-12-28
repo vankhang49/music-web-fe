@@ -46,5 +46,9 @@ test("đã đăng nhập: bấm thì thanh phát nhạc hiện tên bài", async
   await dialog.getByRole("button", { name: new RegExp(TRACK.title) }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator("[data-player-slot]").getByText(TRACK.title).first()).toBeVisible();
+  // Phát thật sự: trình phát YouTube (bản giả) nạp đúng video (lượt đầu là cue) và được lệnh phát.
+  await expect.poll(() => page.evaluate(() => window.__fakeYT?.calls ?? []))
+    .toEqual(expect.arrayContaining([["cueVideoById", SONG.externalId], ["playVideo"]]));
+  await expect(page.locator("[data-fake-yt]")).toHaveAttribute("data-state", "1");
   expect(pageErrors).toEqual([]);
 });
