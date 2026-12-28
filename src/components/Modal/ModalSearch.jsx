@@ -167,11 +167,14 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     const showCatalog = searchTerm.trim().length >= 2 && (catalog.loading || catalog.items.length > 0);
 
     return (
-        <Modal open={isOpen} onClose={onClose} label="Tìm kiếm" size="lg" className="self-start sm:mt-[8vh]">
+        <Modal open={isOpen} onClose={onClose} label="Tìm kiếm" size="lg"
+               className="self-start overflow-hidden sm:mt-[8vh] sm:max-h-[calc(100%-8vh)]">
             <SearchInput ref={inputRef} aria-label="Tìm kiếm" value={searchTerm}
                          wrapperClassName="bg-soft shrink-0"
                          placeholder="Tìm kiếm bài hát, nghệ sĩ, lời bài hát..."
                          onChange={(e) => setSearchTerm(e.target.value)}/>
+            {/* Ô tìm đứng yên, phần kết quả tự cuộn. */}
+            <div data-testid="search-results" className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
             {searchTerm && searchList && searchList.length > 0 && (
                 <>
                     <h4 className="m-0 mt-5 text-sm font-bold text-ink">Từ khoá liên quan</h4>
@@ -229,6 +232,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                     )}
                 </section>
             )}
+            </div>
         </Modal>
     );
 };

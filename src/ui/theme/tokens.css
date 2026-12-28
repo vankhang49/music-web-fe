@@ -19,6 +19,7 @@ html {
   --acc-text: #C70060;
 }
 html.dark {
+  color-scheme: dark;
   --bg: #17161A;
   --card: #222025;
   --soft: #2C2A31;
@@ -44,3 +45,20 @@ body {
   color: var(--ink);
   font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
 }
+
+/* Thanh cuộn mảnh theo màu giao diện (thay thanh cuộn hệ thống sáng màu khi ở chế độ tối). */
+html { color-scheme: light; }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+*::-webkit-scrollbar-corner { background: transparent; }
