@@ -5,7 +5,8 @@ import {useEffect, useState} from "react";
 import {toast} from "react-toastify";
 import SockJS from "sockjs-client";
 import {Stomp} from "@stomp/stompjs";
-import {AppShell} from "../ui";
+import {AppBackground, AppShell} from "../ui";
+import {useAppearance} from "../core/contexts/AppearanceContext";
 import {PlayMusicFooter} from "../components/Footer/PlayMusicFooter";
 import {usePlayMusic} from "../core/contexts/PlayMusicContext";
 import { ModalUserAccess } from "../components/Modal/ModalUserAccess";
@@ -38,6 +39,7 @@ function LayoutHome() {
     } = usePlayMusic();
     const {status: authStatus, user} = useAuth();
     const isLoggedIn = authStatus === "authenticated";
+    const {backgroundUrl, frameUrl} = useAppearance();
     // Lối vào /dashboard theo vai trò trong get-profile.
     const isAdmin = isLoggedIn && canAccessDashboard(user?.roles);
 
@@ -124,7 +126,10 @@ function LayoutHome() {
 
     return (
         <>
+            <AppBackground url={backgroundUrl}/>
             <AppShell
+                hasBackground={Boolean(backgroundUrl)}
+                frameUrl={frameUrl}
                 showPlayer={playSongList.length > 0}
                 aside={isHome && currentSong ? <HomeAside onOpenNowPlaying={() => openNowPlaying("lyrics")}/> : null}
                 backdropSrc={currentSong?.coverImageUrl || defaultBackdrop}

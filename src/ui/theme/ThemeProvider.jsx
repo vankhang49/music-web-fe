@@ -21,9 +21,15 @@ const safeSet = (key, value) => {
 
 const normalizeTheme = (name) => (THEMES.includes(name) ? name : "default");
 
-const readMode = () => {
+/** Chế độ người dùng đã tự chọn; null = đang theo hệ thống. */
+export const getChosenMode = () => {
   const saved = safeGet("appMode");
-  if (saved === "light" || saved === "dark") return saved;
+  return saved === "light" || saved === "dark" ? saved : null;
+};
+
+const readMode = () => {
+  const saved = getChosenMode();
+  if (saved) return saved;
   const prefersDark =
     typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
   return prefersDark ? "dark" : "light";

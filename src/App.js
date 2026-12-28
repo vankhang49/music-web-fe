@@ -12,12 +12,14 @@ import LoginPage from "./pages/Login/LoginPage";
 import {LoginForm} from "./pages/Login/LoginForm";
 import {AuthProvider} from "./core/contexts/AuthContext";
 import {PopUpProvider} from "./core/contexts/PopUpContext";
+import {AppearanceProvider} from "./core/contexts/AppearanceContext";
 
 AOS.init();
 
 function App() {
     return (
         <AuthProvider>
+        <AppearanceProvider>
         <PopUpProvider>
             <PlayMusicProvider>
                 <Router>
@@ -70,6 +72,7 @@ function App() {
                 </Router>
             </PlayMusicProvider>
         </PopUpProvider>
+        </AppearanceProvider>
         </AuthProvider>
     );
 }

@@ -24,12 +24,12 @@ const railItem = "flex h-11 w-11 items-center justify-center rounded-full text-m
  * mục điều hướng và người dùng được truyền qua props.
  * `items`: [{ id, label, link, icon, match?, exact? }].
  */
-export function DashboardShell({ children, items = [], avatar, userName, onOpenAccount, onOpenTheme, onOpenMenu, className }) {
+export function DashboardShell({ children, items = [], avatar, userName, frameUrl, hasBackground = false, onOpenAccount, onOpenTheme, onOpenMenu, className }) {
   const { pathname } = useLocation();
   const isDesktop = useMediaQuery(DASHBOARD_DESKTOP_QUERY);
 
   return (
-    <div data-shell={isDesktop ? "dashboard-desktop" : "dashboard-mobile"} className={cn("flex bg-bg text-ink", isDesktop ? "fixed inset-0 gap-5 p-5" : "min-h-screen flex-col", className)}>
+    <div data-shell={isDesktop ? "dashboard-desktop" : "dashboard-mobile"} className={cn("flex text-ink", !hasBackground && "bg-bg", isDesktop ? "fixed inset-0 gap-5 p-5" : "min-h-screen flex-col", className)}>
       {isDesktop ? (
         <aside className="flex w-[76px] flex-none flex-col items-center gap-4">
           <Logo size={56} />
@@ -60,7 +60,7 @@ export function DashboardShell({ children, items = [], avatar, userName, onOpenA
             )}
           </div>
           <IconButton label="Tài khoản" title="Tài khoản" size={52} onClick={onOpenAccount} className="overflow-hidden">
-            <Avatar src={avatar} name={userName} size={52} />
+            <Avatar src={avatar} name={userName} size={52} frameUrl={frameUrl} />
           </IconButton>
         </aside>
       ) : (
@@ -72,7 +72,7 @@ export function DashboardShell({ children, items = [], avatar, userName, onOpenA
           <div className="flex-1" />
           <ModeToggle size={44} />
           <IconButton label="Tài khoản" size={44} onClick={onOpenAccount} className="overflow-hidden">
-            <Avatar src={avatar} name={userName} size={44} />
+            <Avatar src={avatar} name={userName} size={44} frameUrl={frameUrl} />
           </IconButton>
         </header>
       )}

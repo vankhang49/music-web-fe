@@ -25,6 +25,7 @@ function Backdrop({ src }) {
  * Khung ứng dụng.
  * - Từ 1024px: ảnh nền mờ, khung bo 44px; Rail 76px | vùng chính | cột phải 350px (`aside`, từ 1280px).
  *   Trình phát là thanh dưới cùng của vùng chính.
+ * - `hasBackground`: đã có ảnh nền (AppBackground) thì khung để trong suốt, bỏ ảnh nền mờ.
  * - Dưới 1024px: TopBar thu gọn, MobileTabBar, trình phát nổi phía trên thanh tab.
  *
  * `renderPlayer(variant)` được gọi đúng MỘT lần ở cùng một vị trí trong cây cho mọi cỡ màn hình,
@@ -44,6 +45,8 @@ export function AppShell({
   notificationCount,
   avatar,
   userName,
+  frameUrl,
+  hasBackground = false,
   accountLoading = false,
   isAdmin,
   accountActive,
@@ -53,17 +56,18 @@ export function AppShell({
   const showAside = Boolean(isDesktop && isWide && aside);
 
   return (
-    <div data-shell={isDesktop ? "desktop" : "mobile"} className={cn("bg-bg text-ink", isDesktop ? "fixed inset-0 overflow-hidden" : "relative min-h-screen")}>
-      {isDesktop && <Backdrop src={backdropSrc} />}
+    <div data-shell={isDesktop ? "desktop" : "mobile"} className={cn("text-ink", !hasBackground && "bg-bg", isDesktop ? "fixed inset-0 overflow-hidden" : "relative min-h-screen")}>
+      {isDesktop && !hasBackground && <Backdrop src={backdropSrc} />}
       <div
         className={cn(
           isDesktop
-            ? "absolute inset-5 flex gap-5 rounded-[44px] bg-bg p-5 shadow-[0_30px_80px_rgba(40,20,10,.25)]"
-            : "flex flex-col"
+            ? "absolute inset-5 flex gap-5 rounded-[44px] p-5"
+            : "flex flex-col",
+          isDesktop && !hasBackground && "bg-bg shadow-[0_30px_80px_rgba(40,20,10,.25)]"
         )}
       >
         {isDesktop && (
-          <Rail onOpenAccount={onOpenAccount} onOpenTheme={onOpenTheme} onOpenMenu={onOpenMenu} avatar={avatar} userName={userName} accountLoading={accountLoading} isAdmin={isAdmin} />
+          <Rail onOpenAccount={onOpenAccount} onOpenTheme={onOpenTheme} onOpenMenu={onOpenMenu} avatar={avatar} userName={userName} frameUrl={frameUrl} accountLoading={accountLoading} isAdmin={isAdmin} />
         )}
         <div className={cn("flex min-w-0 flex-col", isDesktop && "flex-1 gap-4")}>
           <TopBar

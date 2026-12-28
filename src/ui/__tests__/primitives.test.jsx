@@ -60,3 +60,21 @@ test("Avatar không có name → dấu ?, aria-label lấy từ alt", () => {
   render(<Avatar alt="Ảnh xem trước" />);
   expect(screen.getByRole("img", { name: "Ảnh xem trước" }).textContent).toBe("?");
 });
+test("Avatar có frameUrl → khung aria-hidden chồng lên; khung lỗi thì ẩn", () => {
+  render(<Avatar src="x.jpg" alt="" name="An" frameUrl="https://x/frame.png" />);
+  const frame = document.querySelector("img[data-avatar-frame]");
+  expect(frame.getAttribute("src")).toBe("https://x/frame.png");
+  expect(frame.getAttribute("aria-hidden")).toBe("true");
+  expect(frame.className).toMatch(/absolute/);
+  expect(frame.parentElement.className).toMatch(/relative/);
+  expect(frame.parentElement.querySelector('img[src="x.jpg"]')).toBeTruthy();
+  fireEvent.error(frame);
+  expect(document.querySelector("img[data-avatar-frame]")).toBeNull();
+});
+test("Avatar chữ cái đầu cũng có khung; không có frameUrl thì không bọc thêm", () => {
+  const { container, rerender } = render(<Avatar name="An" frameUrl="https://x/frame.png" />);
+  expect(document.querySelector("img[data-avatar-frame]")).toBeTruthy();
+  rerender(<Avatar name="An" />);
+  expect(document.querySelector("img[data-avatar-frame]")).toBeNull();
+  expect(container.firstChild.getAttribute("aria-label")).toBe("An");
+});

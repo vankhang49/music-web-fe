@@ -33,5 +33,6 @@ export { Rail, AccountButton } from "./shell/Rail";
 export { TopBar } from "./shell/TopBar";
 export { MobileTabBar } from "./shell/MobileTabBar";
 export { Logo } from "./shell/Logo";
+export { AppBackground } from "./shell/AppBackground";
 export { Select, Textarea } from "./form/Select";
 export { DashboardShell, DASHBOARD_DESKTOP_QUERY, isDashboardItemActive } from "./shell/DashboardShell";

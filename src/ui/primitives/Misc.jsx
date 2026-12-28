@@ -5,12 +5,34 @@ import { cn } from "../cn";
 
 export const Show = ({ when, children, fallback = null }) => (when ? <>{children}</> : <>{fallback}</>);
 
-export const Avatar = forwardRef(({ src, name, alt = "", size = 40, className, style, ...rest }, ref) => {
+/** Khung trang trí (PNG trong suốt) chồng khít lên ảnh đại diện; ảnh khung lỗi thì bỏ qua. */
+const Framed = ({ frameUrl, size, children }) => {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [frameUrl]);
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
+      {children}
+      {!failed && (
+        <img
+          data-avatar-frame=""
+          aria-hidden="true"
+          alt=""
+          src={frameUrl}
+          onError={() => setFailed(true)}
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        />
+      )}
+    </span>
+  );
+};
+
+export const Avatar = forwardRef(({ src, name, alt = "", size = 40, className, style, frameUrl, ...rest }, ref) => {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   const box = { width: size, height: size, ...style };
+  const framed = (node) => (frameUrl ? <Framed frameUrl={frameUrl} size={size}>{node}</Framed> : node);
   if (!src || failed) {
-    return (
+    return framed(
       <span
         ref={ref}
         role="img"
@@ -23,7 +45,7 @@ export const Avatar = forwardRef(({ src, name, alt = "", size = 40, className, s
       </span>
     );
   }
-  return <img ref={ref} src={src} alt={alt} onError={() => setFailed(true)} className={cn("rounded-full object-cover", className)} style={box} {...rest} />;
+  return framed(<img ref={ref} src={src} alt={alt} onError={() => setFailed(true)} className={cn("rounded-full object-cover", className)} style={box} {...rest} />);
 });
 Avatar.displayName = "Avatar";
 

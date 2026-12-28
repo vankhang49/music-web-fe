@@ -1,6 +1,7 @@
 import {Navigate, Outlet, useLocation} from "react-router-dom";
 import React, {useMemo, useState} from "react";
-import {DashboardShell} from "../ui";
+import {AppBackground, DashboardShell} from "../ui";
+import {useAppearance} from "../core/contexts/AppearanceContext";
 import {navigationDashboardItems1} from "../data";
 import {SidebarDashboardMobile} from "../components/SideBar/SidebarDashboardMobile";
 import {ModalMenuHeader} from "../components/Modal/ModalMenuHeader";
@@ -24,6 +25,7 @@ function LayoutDashboard() {
     const {user} = useAuth();
     const avatar = user?.avatar;
     const userName = user?.fullName || '';
+    const {backgroundUrl, frameUrl} = useAppearance();
 
     const {pathname} = useLocation();
     const access = useAdminAccess();
@@ -45,7 +47,11 @@ function LayoutDashboard() {
     if (access === "assistant" && isAdminOnlyPath(pathname)) return <Navigate to="/dashboard" replace/>;
 
     return (
+        <>
+        <AppBackground url={backgroundUrl}/>
         <DashboardShell
+            hasBackground={Boolean(backgroundUrl)}
+            frameUrl={frameUrl}
             items={items}
             avatar={avatar}
             userName={userName}
@@ -55,10 +61,11 @@ function LayoutDashboard() {
         >
             <Outlet/>
             <ModalMenuHeader isOpen={openAccount} onClose={() => setOpenAccount(false)} avatar={avatar}
-                             fullName={userName}/>
+                             fullName={userName} frameUrl={frameUrl}/>
             <ModalSelectTheme isOpen={openTheme} onClose={() => setOpenTheme(false)}/>
             <SidebarDashboardMobile isOpen={openMenu} onClose={() => setOpenMenu(false)} items={items}/>
         </DashboardShell>
+        </>
     );
 }
 

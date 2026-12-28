@@ -3,7 +3,7 @@ import "@testing-library/jest-dom";
 import { render, screen, fireEvent, renderHook, act, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
-import { usePlayerControls, Rail, MobileTabBar, NowPlaying, usePlayerSettings, ThemeProvider, IconButton } from "../index";
+import { usePlayerControls, AppShell, DashboardShell, Rail, MobileTabBar, NowPlaying, usePlayerSettings, ThemeProvider, IconButton } from "../index";
 
 jest.mock("../../core/contexts/PlayMusicContext", () => ({ usePlayMusic: jest.fn() }));
 
@@ -232,4 +232,41 @@ test("Rail: đang tải thông tin đăng nhập → khung chờ nhỏ ở nút 
   expect(screen.getByRole("button", { name: "Tài khoản" })).not.toHaveAttribute("aria-busy");
   expect(screen.getByRole("button", { name: "Tài khoản" }).disabled).toBe(false);
   expect(document.querySelector("[data-account-skeleton]")).toBeNull();
+});
+
+test("Rail: frameUrl → khung chồng lên ảnh đại diện", () => {
+  render(
+    <MemoryRouter>
+      <ThemeProvider>
+        <Rail userName="An" avatar="a.png" frameUrl="https://x/frame.png" onOpenAccount={() => {}} onOpenTheme={() => {}} />
+      </ThemeProvider>
+    </MemoryRouter>
+  );
+  expect(screen.getByRole("button", { name: "Tài khoản" }).querySelector("img[data-avatar-frame]")).toBeTruthy();
+});
+
+test.each([
+  ["AppShell desktop", AppShell, true],
+  ["AppShell mobile", AppShell, false],
+  ["DashboardShell desktop", DashboardShell, true],
+])("%s: có ảnh nền thì khung không tô nền đặc; không có thì giữ nguyên", (_, Shell, desktop) => {
+  fakeContext();
+  window.matchMedia = (q) => ({ matches: desktop && q === "(min-width: 1024px)", media: q, addEventListener() {}, removeEventListener() {} });
+  const ui = (props) => (
+    <MemoryRouter>
+      <ThemeProvider>
+        <Shell backdropSrc="b.jpg" {...props}><p>noi dung</p></Shell>
+      </ThemeProvider>
+    </MemoryRouter>
+  );
+  const { container, rerender } = render(ui({}));
+  const root = () => container.querySelector("[data-shell]");
+  expect(root().className).toMatch(/\bbg-bg\b/);
+  rerender(ui({ hasBackground: true }));
+  expect(root().className).not.toMatch(/\bbg-bg\b/);
+  if (Shell === AppShell) {
+    expect(root().firstChild.className).not.toMatch(/\bbg-bg\b/);
+    expect(container.innerHTML).not.toContain("b.jpg");
+  }
+  delete window.matchMedia;
 });
