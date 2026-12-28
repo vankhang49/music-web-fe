@@ -16,6 +16,7 @@ const MATCH = {
     songs: {match: ['/dashboard/songs', '/dashboard/song-create', '/dashboard/song-update/:id']},
     artists: {match: ['/dashboard/artists', '/dashboard/artist-create', '/dashboard/artist-update/:id']},
     albums: {match: ['/dashboard/albums', '/dashboard/album-create', '/dashboard/album-update/:id']},
+    events: {match: ['/dashboard/events', '/dashboard/event-create', '/dashboard/event-update/:id']},
 };
 
 function LayoutDashboard() {

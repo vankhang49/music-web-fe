@@ -16,7 +16,7 @@ import { ReactComponent as LoveSong } from '../assets/icons/love.svg'
 import { FaPeopleGroup } from "react-icons/fa6";
 import { CiLogout } from "react-icons/ci";
 import { MdOutlineDashboard } from "react-icons/md";
-import { IoBanOutline, IoHeartOutline, IoHomeOutline, IoCloudDownloadOutline, IoLibraryOutline, IoMusicalNotes, IoSparklesOutline, IoStatsChartOutline, IoSyncOutline } from "react-icons/io5";
+import { IoBanOutline, IoCalendarOutline, IoHeartOutline, IoHomeOutline, IoCloudDownloadOutline, IoLibraryOutline, IoMusicalNotes, IoSparklesOutline, IoStatsChartOutline, IoSyncOutline } from "react-icons/io5";
 import { GiMicrophone } from "react-icons/gi";
 import { BiSolidAlbum } from "react-icons/bi";
 import { RiPlayList2Line } from "react-icons/ri";
@@ -125,6 +125,7 @@ export const navigationDashboardItems1 = [
     { id: 'artists', label: 'Nghệ sĩ', link: '/dashboard/artists', icon: <GiMicrophone size={22} />, iconPosition: 'left' },
     { id: 'albums', label: 'Albums', link: '/dashboard/albums', icon: <BiSolidAlbum size={22} />, iconPosition: 'left' },
     { id: 'playlists', label: 'Danh sách phát', link: '/dashboard/playlists', icon: <RiPlayList2Line size={22} />, iconPosition: 'left' },
+    { id: 'events', label: 'Sự kiện', link: '/dashboard/events', icon: <IoCalendarOutline size={22} />, iconPosition: 'left' },
 ];
 
 export const navigationDashboardItems2 = [

@@ -80,3 +80,9 @@ test("isAdminOnlyPath không phân biệt hoa thường (như react-router)", ()
   expect(isAdminOnlyPath("/DASHBOARD/PLAYLISTS/5")).toBe(true);
   expect(isAdminOnlyPath("/Dashboard/Songs")).toBe(false);
 });
+
+test("isAdminOnlyPath: trang gói sự kiện", () => {
+  for (const p of ["/dashboard/events", "/dashboard/event-create", "/dashboard/event-update/5"]) {
+    expect(isAdminOnlyPath(p)).toBe(true);
+  }
+});

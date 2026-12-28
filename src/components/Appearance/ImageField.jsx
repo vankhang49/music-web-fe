@@ -10,8 +10,9 @@ const FALLBACK_MESSAGE = "Không đổi được ảnh, vui lòng thử lại";
  * Một ảnh đổi được: xem trước, tải file lên, dán link, gỡ.
  * Chỉ lo giao diện và kiểm tra phía FE; onUpload(file) / onLink(url) / onRemove() trả promise,
  * ném lỗi axios thì hiện message của server. shape="circle" cho ảnh đại diện (kèm frameUrl nếu có).
+ * preview thay phần xem trước khi đã có ảnh; không truyền onRemove thì không có nút gỡ.
  */
-export function ImageField({label, imageUrl, maxBytes, onUpload, onLink, onRemove, shape = "wide", frameUrl}) {
+export function ImageField({label, imageUrl, maxBytes, onUpload, onLink, onRemove, shape = "wide", frameUrl, preview: customPreview}) {
     const id = useId();
     const [link, setLink] = useState("");
     const [error, setError] = useState("");
@@ -60,8 +61,9 @@ export function ImageField({label, imageUrl, maxBytes, onUpload, onLink, onRemov
     return (
         <section aria-label={label} aria-busy={busy || undefined} className="flex flex-col gap-4">
             <h2 className="m-0 text-lg font-extrabold text-ink">{label}</h2>
-            {imageUrl && circle && <Avatar src={imageUrl} alt={preview} size={112} frameUrl={frameUrl} className="self-start"/>}
-            {imageUrl && !circle && <img src={imageUrl} alt={preview} className="aspect-video w-full max-w-md rounded-[24px] object-cover"/>}
+            {imageUrl && customPreview}
+            {imageUrl && !customPreview && circle && <Avatar src={imageUrl} alt={preview} size={112} frameUrl={frameUrl} className="self-start"/>}
+            {imageUrl && !customPreview && !circle && <img src={imageUrl} alt={preview} className="aspect-video w-full max-w-md rounded-[24px] object-cover"/>}
             {!imageUrl && (
                 <div className={`flex items-center justify-center bg-soft text-sm text-muted ${circle ? "h-28 w-28 rounded-full" : "aspect-video w-full max-w-md rounded-[24px]"}`}>
                     Chưa có ảnh
@@ -80,7 +82,7 @@ export function ImageField({label, imageUrl, maxBytes, onUpload, onLink, onRemov
                     <Button type="submit" variant="soft" disabled={busy}>Dùng link</Button>
                 </div>
             </form>
-            {imageUrl && (
+            {imageUrl && onRemove && (
                 <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={() => run(onRemove)}>
                     Gỡ ảnh
                 </Button>

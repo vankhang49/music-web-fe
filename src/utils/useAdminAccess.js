@@ -8,8 +8,11 @@ const hasRole = (roles, name) => Array.isArray(roles) && roles.some((role) => ro
 export const accessFromRoles = (roles) =>
     hasRole(roles, "ROLE_ADMIN") ? "admin" : hasRole(roles, "ROLE_ASSISTANT") ? "assistant" : "denied";
 
-/** Trang chỉ admin được vào: quản lý người dùng/cộng tác viên và danh sách phát của mọi người dùng (máy chủ trả 403 cho trợ lý). */
-export const ADMIN_ONLY_PATHS = ["/dashboard/collaborators", "/dashboard/playlists"];
+/** Trang chỉ admin được vào: gói sự kiện, quản lý người dùng/cộng tác viên và danh sách phát của mọi người dùng (máy chủ trả 403 cho trợ lý). */
+export const ADMIN_ONLY_PATHS = [
+    "/dashboard/collaborators", "/dashboard/playlists",
+    "/dashboard/events", "/dashboard/event-create", "/dashboard/event-update",
+];
 // react-router so khớp đường dẫn không phân biệt hoa thường nên ở đây cũng vậy.
 export const isAdminOnlyPath = (pathname) => {
     const path = String(pathname).toLowerCase();

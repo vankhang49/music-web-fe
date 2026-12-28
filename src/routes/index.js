@@ -24,6 +24,8 @@ import NewRelease from "../pages/NewRelease/NewRelease";
 import JamendoImport from "../pages/Dashboard/Import/JamendoImport";
 import FeedSources from "../pages/Dashboard/FeedSources/FeedSources";
 import MyAppearance from "../pages/Appearance/MyAppearance";
+import EventList from "../pages/Dashboard/Event/EventList";
+import EventForm from "../pages/Dashboard/Event/EventForm";
 
 export const userRoutes = [
   {
@@ -153,6 +155,21 @@ export const adminRoutes = [
   {
     path: '/dashboard/playlists',
     component: <PlayList />,
+    private: true,
+  },
+  {
+    path: '/dashboard/events',
+    component: <EventList />,
+    private: true,
+  },
+  {
+    path: '/dashboard/event-create',
+    component: <EventForm />,
+    private: true,
+  },
+  {
+    path: '/dashboard/event-update/:id',
+    component: <EventForm />,
     private: true,
   },
   {
