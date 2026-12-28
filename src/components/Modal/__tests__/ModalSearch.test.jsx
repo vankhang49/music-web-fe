@@ -97,14 +97,44 @@ test("kết quả cũ về muộn không đè kết quả mới", async () => {
     expect(screen.queryByText("Bài kho 1")).not.toBeInTheDocument();
 });
 
-test.each(["guest", "loading", "error"])("chưa đăng nhập (%s): báo, sang /login, không thêm bài", async (status) => {
-    useAuth.mockReturnValue({status});
+test("khách: báo, sang /login, không thêm bài", async () => {
+    useAuth.mockReturnValue({status: "guest"});
     await search("lạ lùng");
     await click(row(1));
     expect(toast.info).toHaveBeenCalledWith("Đăng nhập để nghe bài này");
     expect(catalogService.addTrack).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledWith(false);
     expect(screen.getByTestId("path")).toHaveTextContent("/login");
+});
+
+test("đang kiểm tra đăng nhập: bỏ qua lần bấm, không sang /login", async () => {
+    useAuth.mockReturnValue({status: "loading"});
+    await search("lạ lùng");
+    await click(row(1));
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(catalogService.addTrack).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
+    expect(row(1)).toBeInTheDocument();
+});
+
+test("không kiểm tra được đăng nhập (error): vẫn thử thêm bài, không sang /login", async () => {
+    useAuth.mockReturnValue({status: "error"});
+    await search("lạ lùng");
+    await click(row(1));
+    expect(catalogService.addTrack).toHaveBeenCalledWith(1);
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
+});
+
+test("không kiểm tra được đăng nhập, máy chủ trả 401: báo đăng nhập, không sang /login", async () => {
+    useAuth.mockReturnValue({status: "error"});
+    catalogService.addTrack.mockRejectedValue({response: {status: 401}});
+    await search("lạ lùng");
+    await click(row(1));
+    expect(toast.error).toHaveBeenCalledWith("Đăng nhập để nghe bài này");
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
 });
 
 test("đã đăng nhập: thêm bài, khoá các dòng khi chờ, rồi phát và đóng modal", async () => {

@@ -151,7 +151,11 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     const playDbSong = (songId) => fetchAndPlay(`db-${songId}`, () => songService.getSongById(songId));
 
     const addAndPlay = (itunesTrackId) => {
-        if (status !== "authenticated") {
+        // Đang kiểm tra đăng nhập: chưa biết là khách, bỏ qua lần bấm.
+        if (status === "loading") return;
+        // Chỉ khách thật mới sang /login. "error" (không hỏi được máy chủ) vẫn thử: cookie có thể còn,
+        // máy chủ trả 401 thì addTrackErrorMessage báo đăng nhập.
+        if (status === "guest") {
             toast.info(LOGIN_MESSAGE);
             handleClose();
             navigate("/login");
