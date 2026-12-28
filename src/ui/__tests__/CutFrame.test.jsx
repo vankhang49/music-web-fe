@@ -30,3 +30,14 @@ test("CutFrame bỏ bo của khung ở góc có khối (tránh viền mảnh c�
   expect(frame.style.borderBottomRightRadius).toBe("0");
   expect(frame.style.borderTopLeftRadius).toBe("");
 });
+
+test("CutFrame lấy bản ảnh iTunes lớn để banner rộng không bị vỡ", () => {
+  const url = "https://is1-ssl.mzstatic.com/image/thumb/a/b.jpg/600x600bb.jpg";
+  const { container } = render(<CutFrame src={url} alt="a" />);
+  expect(container.querySelector("img").getAttribute("src")).toBe("https://is1-ssl.mzstatic.com/image/thumb/a/b.jpg/1600x1600bb.jpg");
+});
+
+test("CutFrame giữ nguyên ảnh không phải của iTunes", () => {
+  const { container } = render(<CutFrame src="https://i.ytimg.com/vi/x/hqdefault.jpg" alt="a" />);
+  expect(container.querySelector("img").getAttribute("src")).toBe("https://i.ytimg.com/vi/x/hqdefault.jpg");
+});

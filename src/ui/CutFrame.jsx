@@ -24,6 +24,9 @@ const Corner = ({ pos, w, h, r = 30, children }) => {
   );
 };
 
+// Ảnh bìa iTunes lưu bản 600px; khung rộng (~1700px) kéo giãn bản này nên bị vỡ. Xin bản lớn hơn từ cùng máy chủ.
+const largeArtwork = (src) => (typeof src === "string" ? src.replace(/(mzstatic\.com\/image\/thumb\/.+\/)\d+x\d+bb\./, "$11600x1600bb.") : src);
+
 export const CutFrame = forwardRef(({ src, alt = "", corners = {}, className, children, imgPosition, style, ...rest }, ref) => (
   <div
     ref={ref}
@@ -31,7 +34,7 @@ export const CutFrame = forwardRef(({ src, alt = "", corners = {}, className, ch
     style={{ ...Object.fromEntries(KEYS.filter((k) => corners[k]).map((k) => [OUTER[k], 0])), ...style }}
     {...rest}
   >
-    <CoverImage src={src} alt={alt} imgPosition={imgPosition} className="absolute inset-0 h-full w-full" />
+    <CoverImage src={largeArtwork(src)} alt={alt} imgPosition={imgPosition} className="absolute inset-0 h-full w-full" />
     {KEYS.filter((k) => corners[k]).map((k) => (
       <Corner key={k} pos={k} {...corners[k]} />
     ))}
