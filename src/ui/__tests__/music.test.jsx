@@ -1,7 +1,9 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { SongRow, MediaCard, ProgressBar, Slider, formatDuration } from "../index";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { SongRow, MediaCard, ProgressBar, Slider, ArtistLinks, formatDuration } from "../index";
 
+const render = (ui) => rtlRender(ui, { wrapper: MemoryRouter });
 const song = { songId: 1, title: "Bài hát thử", artists: [{ artistName: "A" }], coverImageUrl: "c.jpg", duration: 232, songListens: 50 };
 
 test("formatDuration(232) === '3:52'; formatDuration(0) === '0:00'", () => {
@@ -11,11 +13,11 @@ test("formatDuration(232) === '3:52'; formatDuration(0) === '0:00'", () => {
 test("SongRow tên dài 1 dòng: tiêu đề và nghệ sĩ có class truncate", () => {
   render(<SongRow song={song} onPlay={() => {}} />);
   expect(screen.getByText("Bài hát thử").className).toContain("truncate");
-  expect(screen.getByText("A").className).toContain("truncate");
+  expect(screen.getByRole("link", { name: "A" }).closest(".truncate")).toBeTruthy();
 });
 test("SongRow nhiều nghệ sĩ nối bằng ', '", () => {
   render(<SongRow song={{ ...song, artists: [{ artistName: "A" }, { artistName: "B" }] }} onPlay={() => {}} />);
-  expect(screen.getByText("A, B")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "B" }).closest(".truncate").textContent).toBe("A, B");
 });
 test("SongRow rank=1 hiện '01'", () => {
   render(<SongRow song={song} rank={1} onPlay={() => {}} />);
@@ -59,4 +61,40 @@ test("Slider gọi onChange với số", () => {
   render(<Slider value={0.5} onChange={onChange} label="Âm lượng" />);
   fireEvent.change(screen.getByLabelText("Âm lượng"), { target: { value: "0.7" } });
   expect(onChange).toHaveBeenCalledWith(0.7);
+});
+test("ArtistLinks: mỗi nghệ sĩ một link đã mã hóa tên", () => {
+  const { container } = render(<ArtistLinks artists={[{ artistId: 1, artistName: "Mr. Siro" }, { artistId: 2, artistName: "Tyler, The Creator" }]} />);
+  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/artists/Mr.%20Siro", "/artists/Tyler%2C%20The%20Creator"]);
+  expect(container.textContent).toBe("Mr. Siro, Tyler, The Creator");
+});
+test.each([[[]], [undefined]])("ArtistLinks danh sách %j → không render gì", (artists) => {
+  const { container } = render(<ArtistLinks artists={artists} />);
+  expect(container.innerHTML).toBe("");
+});
+test("ArtistLinks: bấm link không nổi bọt lên phần tử cha", () => {
+  const onClick = jest.fn();
+  render(<div onClick={onClick}><ArtistLinks artists={song.artists} /></div>);
+  fireEvent.click(screen.getByRole("link", { name: "A" }));
+  expect(onClick).not.toHaveBeenCalled();
+});
+test("SongRow: bấm tên ca sĩ không gọi onPlay, không có link nằm trong nút", () => {
+  const onPlay = jest.fn();
+  const { container } = render(<SongRow song={song} onPlay={onPlay} onMenu={() => {}} />);
+  fireEvent.click(screen.getByRole("link", { name: "A" }));
+  expect(onPlay).not.toHaveBeenCalled();
+  expect(container.querySelector("button a")).toBeNull();
+});
+test("SongRow: bấm tên bài vẫn gọi onPlay", () => {
+  const onPlay = jest.fn();
+  render(<SongRow song={song} onPlay={onPlay} />);
+  fireEvent.click(screen.getByText("Bài hát thử"));
+  expect(onPlay).toHaveBeenCalledWith(song);
+});
+test("SongRow showYear hiện ' · 2024' sau tên ca sĩ", () => {
+  render(<SongRow song={{ ...song, releaseDate: "2024-05-01" }} showYear onPlay={() => {}} />);
+  expect(screen.getByRole("link", { name: "A" }).closest(".truncate").textContent).toBe("A · 2024");
+});
+test("SongRow không có nghệ sĩ: chỉ hiện năm, không có dấu ' · ' thừa", () => {
+  render(<SongRow song={{ ...song, artists: [], releaseDate: "2024-05-01" }} showYear onPlay={() => {}} />);
+  expect(screen.getByText("2024").textContent).toBe("2024");
 });

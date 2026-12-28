@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 
 async function playFirstYouTube(page) {
   await page.goto("/top-100-songs");
-  await page.getByRole("button", { name: new RegExp(SONGS[0].title) }).first().click();
+  await page.getByRole("button", { name: new RegExp(SONGS[0].title) }).first().getByText(SONGS[0].title).click();
   const frame = page.getByTestId("youtube-frame");
   await expect(frame).toBeVisible();
   await expect(page.locator("[data-fake-yt]")).toHaveAttribute("data-state", "1");

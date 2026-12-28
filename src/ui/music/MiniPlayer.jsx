@@ -11,24 +11,22 @@ import { formatDuration } from "./SongRow";
 import { usePlayerSettings } from "./usePlayerSettings";
 import { useAudioTime } from "./AudioEngine";
 import { VideoSlot } from "./VideoSlot";
+import { ArtistLinks } from "./ArtistLinks";
+import { CoverTitle } from "./CoverTitle";
 
 // Thứ tự chuyển chế độ lặp giống lvq: tắt (0) → lặp tất cả (2) → lặp một bài (1) → tắt.
 const NEXT_LOOP = { 0: 2, 2: 1, 1: 0 };
 const LOOP_LABEL = { 0: "Lặp: tắt", 2: "Lặp tất cả", 1: "Lặp một bài" };
 
-const artistNames = (song) => (song?.artists || []).map((a) => a.artistName).join(", ");
-
 function SongInfo({ song, size = 56, className, coverClassName, onOpen }) {
-  const Tag = onOpen ? "button" : "div";
-  const props = onOpen ? { type: "button", onClick: onOpen, "aria-label": "Mở trình phát", title: song?.title } : {};
   return (
-    <Tag {...props} className={cn("flex min-w-0 items-center gap-3", onOpen && "cursor-pointer border-0 bg-transparent p-0 text-left", className)}>
-      <CoverImage src={song?.coverImageUrl} alt="" className={cn("shrink-0 rounded-2xl", coverClassName)} style={{ width: size, height: size }} />
-      <div className="min-w-0">
-        <p className="m-0 truncate text-sm font-bold text-ink">{song?.title}</p>
-        <p className="m-0 truncate text-xs text-muted">{artistNames(song)}</p>
-      </div>
-    </Tag>
+    <CoverTitle
+      className={className}
+      buttonProps={onOpen && { onClick: onOpen, "aria-label": "Mở trình phát", title: song?.title }}
+      cover={<CoverImage src={song?.coverImageUrl} alt="" className={cn("block shrink-0 rounded-2xl", coverClassName)} style={{ width: size, height: size }} />}
+      title={<p className="m-0 truncate text-sm font-bold text-ink">{song?.title}</p>}
+      subtitle={<p className="m-0 truncate text-xs text-muted"><ArtistLinks artists={song?.artists} /></p>}
+    />
   );
 }
 
@@ -166,7 +164,7 @@ export function MiniPlayer({
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="m-0 truncate text-base font-bold text-ink">{song?.title}</p>
-            <p className="m-0 truncate text-sm text-muted">{artistNames(song)}</p>
+            <p className="m-0 truncate text-sm text-muted"><ArtistLinks artists={song?.artists} /></p>
           </div>
           {actions}
         </div>

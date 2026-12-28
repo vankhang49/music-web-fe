@@ -1,6 +1,6 @@
 import React from "react";
 import {IoPlay} from "react-icons/io5";
-import {Card, CutFrame, Glass, IconButton, Num, Text} from "../../ui";
+import {ArtistLinks, Card, CutFrame, Glass, IconButton, Num, Text} from "../../ui";
 import {SongRow} from "../../ui";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {totalListens} from "../../utils/listens";
@@ -13,8 +13,6 @@ export function usePlayFromList(songs) {
         changeSongIndex(index);
     };
 }
-
-const artistNames = (song) => (song.artists || []).map((a) => a.artistName).join(", ");
 
 // Bài #1 trong CutFrame: hạng ở góc trên trái, nút phát ở góc dưới phải.
 export function ChartHero({song, onPlay}) {
@@ -39,7 +37,7 @@ export function ChartHero({song, onPlay}) {
                 <Glass className="absolute bottom-4 left-4 right-[126px] z-[1] rounded-[28px] p-4">
                     <h2 className="m-0 truncate text-xl font-black md:text-2xl">{song.title}</h2>
                     <div className="truncate text-sm font-semibold">
-                        {artistNames(song)}{totalListens(song) > 0 && ` · ${totalListens(song).toLocaleString("vi-VN")} lượt nghe`}
+                        <ArtistLinks artists={song.artists}/>{totalListens(song) > 0 && ` · ${totalListens(song).toLocaleString("vi-VN")} lượt nghe`}
                     </div>
                 </Glass>
             </CutFrame>

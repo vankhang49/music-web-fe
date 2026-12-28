@@ -4,6 +4,8 @@ import { cn } from "../cn";
 import { Num } from "../primitives/Typography";
 import { IconButton } from "../primitives/Button";
 import { CoverImage } from "../primitives/Misc";
+import { ArtistLinks } from "./ArtistLinks";
+import { CoverTitle } from "./CoverTitle";
 
 export const formatDuration = (seconds) => {
   const s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -15,7 +17,6 @@ const COVER = { md: 48, lg: 64 };
 export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "md", showListens, maxListens, listens, showYear }) {
   const artists = (song.artists || []).map((a) => a.artistName).join(", ");
   const year = showYear ? song.releaseDate?.slice(0, 4) : null;
-  const subtitle = [artists, year].filter(Boolean).join(" · ");
   const px = COVER[size] || COVER.md;
   const ratio = maxListens > 0 ? Math.min(1, (Number(listens ?? song.songListens) || 0) / maxListens) : 0;
   return (
@@ -25,18 +26,25 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "m
           {String(rank).padStart(2, "0")}
         </Num>
       )}
-      <button type="button" aria-label={`${song.title} - ${artists}`} onClick={() => onPlay && onPlay(song)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left">
-        <span className="relative shrink-0 overflow-hidden rounded-xl" style={{ width: px, height: px }}>
-          <CoverImage src={song.coverImageUrl} alt="" className="h-full w-full" />
-          <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 hover:opacity-100">
-            {active && playing ? <IoPause aria-hidden="true" /> : <IoPlay aria-hidden="true" />}
+      <CoverTitle
+        className="flex-1"
+        buttonProps={{ "aria-label": `${song.title} - ${artists}`, onClick: () => onPlay && onPlay(song) }}
+        cover={
+          <span className="relative block shrink-0 overflow-hidden rounded-xl" style={{ width: px, height: px }}>
+            <CoverImage src={song.coverImageUrl} alt="" className="h-full w-full" />
+            <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white opacity-0 hover:opacity-100">
+              {active && playing ? <IoPause aria-hidden="true" /> : <IoPlay aria-hidden="true" />}
+            </span>
           </span>
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className={cn("block truncate font-bold", active ? "text-acc-text" : "text-ink")}>{song.title}</span>
-          <span className="block truncate text-sm text-muted">{subtitle}</span>
-        </span>
-      </button>
+        }
+        title={<span className={cn("block truncate font-bold", active ? "text-acc-text" : "text-ink")}>{song.title}</span>}
+        subtitle={
+          <span className="block truncate text-sm text-muted">
+            <ArtistLinks artists={song.artists} />
+            {year && (artists ? ` · ${year}` : year)}
+          </span>
+        }
+      />
       {showListens && (
         <span className="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-soft sm:block">
           <span data-listens-bar className="block h-full rounded-full bg-acc" style={{ width: `${ratio * 100}%` }} />

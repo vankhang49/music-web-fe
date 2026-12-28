@@ -121,9 +121,27 @@ test("AudioEngine loop=1 → audio.loop true", () => {
 
 test("MiniPlayer nút phát gọi toggleIsPlayingSong(true) khi đang dừng", () => {
   const ctx = fakeContext({ isPlayingSong: false });
-  render(<MiniPlayer variant="bar" />);
+  render(<MiniPlayer variant="bar" />, { wrapper: MemoryRouter });
   fireEvent.click(screen.getByRole("button", { name: "Phát" }));
   expect(ctx.toggleIsPlayingSong).toHaveBeenCalledWith(true);
+});
+
+test.each([
+  [{ variant: "bar" }],
+  [{ variant: "bar", compact: true }],
+  [{ variant: "floating" }],
+  [{ variant: "card" }],
+])("MiniPlayer %j: tên ca sĩ là link tới trang nghệ sĩ, nằm ngoài nút và không mở trình phát", (props) => {
+  fakeContext();
+  const onOpen = jest.fn();
+  const { container } = render(<MiniPlayer {...props} onOpenNowPlaying={onOpen} />, { wrapper: MemoryRouter });
+  const link = screen.getByRole("link", { name: "Nghệ sĩ A" });
+  expect(link).toHaveAttribute("href", `/artists/${encodeURIComponent("Nghệ sĩ A")}`);
+  expect(container.querySelector("button a")).toBeNull();
+  fireEvent.click(link);
+  expect(onOpen).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Mở trình phát" }));
+  expect(onOpen).toHaveBeenCalled();
 });
 
 const flush = () => act(() => new Promise((r) => setTimeout(r, 0)));

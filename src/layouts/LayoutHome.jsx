@@ -112,9 +112,15 @@ function LayoutHome() {
     }
 
     const currentSong = playSongList[songIndexList];
+    const location = useLocation();
+    // Chuyển trang (vd. bấm tên nghệ sĩ trong hàng chờ) thì đóng màn Đang phát để thấy trang mới.
+    useEffect(() => {
+        closeNowPlaying();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.key]);
     // Cột phải của AppShell chỉ có nội dung ở trang chủ.
     const recentSongs = useRecentlyPlayed(currentSong);
-    const isHome = useLocation().pathname === "/";
+    const isHome = location.pathname === "/";
 
     return (
         <>

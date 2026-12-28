@@ -79,7 +79,7 @@ test.describe("Đang phát", () => {
   test.use({ apiMock: async ({}, use) => use((url) => (url.includes("/songs/top-100-songs") ? [SAMPLE_SONG] : undefined)) });
   test("NowPlaying có 4 tab", async ({ page, pageErrors }) => {
     await page.goto("/top-100-songs");
-    await page.getByRole("button", { name: new RegExp(SAMPLE_SONG.title) }).first().click();
+    await page.getByRole("button", { name: new RegExp(SAMPLE_SONG.title) }).first().getByText(SAMPLE_SONG.title).click();
     await page.getByRole("button", { name: "Mở trình phát" }).click();
     const dialog = page.getByRole("dialog", { name: "Đang phát" });
     await expect(dialog).toBeVisible();
@@ -551,7 +551,7 @@ test.describe("Phát nhạc khi chuyển trang", () => {
     const wav = silentWav(30);
     await page.route("http://media.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: wav }));
     await page.goto("/top-100-songs");
-    await page.getByRole("button", { name: new RegExp(PLAY_SONG.title) }).first().click();
+    await page.getByRole("button", { name: new RegExp(PLAY_SONG.title) }).first().getByText(PLAY_SONG.title).click();
     await expect.poll(() => page.evaluate(() => {
       const a = document.querySelector("audio");
       return Boolean(a && !a.paused && a.currentTime > 0);
@@ -591,7 +591,7 @@ test.describe("Lượt nghe", () => {
     await page.route("http://media.e2e.invalid/**", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: wav }));
     await page.goto("/top-100-songs");
     const listen = page.waitForRequest((r) => r.url().includes("/song-listens"), { timeout: 15_000 });
-    await page.getByRole("button", { name: new RegExp(LISTEN_SONG.title) }).first().click();
+    await page.getByRole("button", { name: new RegExp(LISTEN_SONG.title) }).first().getByText(LISTEN_SONG.title).click();
     const req = await listen;
     expect(req.method()).toBe("PUT");
     expect(new URL(req.url()).searchParams.get("songId")).toBe("702");
@@ -655,7 +655,7 @@ test.describe("Kích thước theo border-box", () => {
     test("NowPlaying nằm gọn trong 1440x900", async ({ page }, testInfo) => {
       test.skip(testInfo.project.name === "mobile", "kiểm tra cỡ desktop");
       await page.goto("/top-100-songs");
-      await page.getByRole("button", { name: new RegExp(SAMPLE_SONG.title) }).first().click();
+      await page.getByRole("button", { name: new RegExp(SAMPLE_SONG.title) }).first().getByText(SAMPLE_SONG.title).click();
       await page.getByRole("button", { name: "Mở trình phát" }).click();
       const dialog = page.getByRole("dialog", { name: "Đang phát" });
       await expect(dialog).toBeVisible();

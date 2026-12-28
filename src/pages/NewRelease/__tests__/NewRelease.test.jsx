@@ -29,8 +29,9 @@ const renderPage = (path = "/new-release/songs") => render(
 
 test("thẻ bài hiện năm phát hành cạnh ca sĩ; không có ngày thì không hiện", async () => {
     renderPage();
-    expect(await screen.findByText("Adele · 2021")).toBeInTheDocument();
-    expect(screen.getByText("Adele")).toBeInTheDocument();
+    await screen.findAllByRole("link", {name: "Adele"});
+    const subtitles = screen.getAllByRole("link", {name: "Adele"}).map((a) => a.closest(".truncate").textContent);
+    expect(subtitles).toEqual(["Adele · 2021", "Adele"]);
 });
 
 test("tab Nhật Bản đứng sau Hàn Quốc và gọi API với \"Nhật Bản\"", async () => {

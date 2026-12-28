@@ -15,6 +15,7 @@ export { Pagination } from "./data/Pagination";
 export { BREAKPOINTS, useBreakpoint, useMediaQuery } from "./hooks/useBreakpoint";
 export { useElementRect } from "./hooks/useElementRect";
 export { SongRow, formatDuration } from "./music/SongRow";
+export { ArtistLinks } from "./music/ArtistLinks";
 export { MediaCard } from "./music/MediaCard";
 export { PlaylistCover } from "./music/PlaylistCover";
 export { ProgressBar } from "./music/ProgressBar";
