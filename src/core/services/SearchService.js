@@ -12,3 +12,13 @@ export const getSearchList = async (keyword) => {
         return [];
     }
 }
+
+export const searchCatalog = async (keyword) => {
+    try {
+        const response = await axios.get(`${BASE_URL}/api/public/search/catalog`, {params: {keyword}});
+        return Array.isArray(response.data) ? response.data : [];
+    } catch (e) {
+        console.log(e)
+        return [];
+    }
+}
