@@ -24,7 +24,7 @@ Mục tiêu: từ một nghệ sĩ, người dùng đi được tới nhiều b�
 2. **Mục "Thêm từ kho nhạc" trên trang nghệ sĩ**, đặt dưới "Bài hát nổi bật".
    - **Nguồn dữ liệu:**
      - BE thêm `GET /api/public/search/catalog/artist?name=` trả `List<CatalogTrackDTO>` (cùng DTO với tìm kho).
-     - Gọi iTunes `searchSongs(name, "VN", USER)` qua cùng cache 10 phút của `CatalogSearchService`.
+     - Gọi iTunes `searchArtistSongs(name, "VN", USER)` (`attribute=artistTerm`, `limit=25`), dùng chung cache 10 phút của `CatalogSearchService` với khoá riêng.
    - **Lọc kết quả:**
      - Chỉ giữ track có tập khoá ca sĩ (`ITunesMatcher.artistKeys`) chứa khoá của `name`. Như vậy bài có nghệ sĩ là ca sĩ khách vẫn được giữ.
      - Áp các bộ lọc sẵn có: bài đã chặn, trùng `itunesTrackId`, trùng bài trong DB.
@@ -54,7 +54,7 @@ Mục tiêu: từ một nghệ sĩ, người dùng đi được tới nhiều b�
 ## Ngoài phạm vi
 
 - Không lấy ảnh nghệ sĩ từ nguồn ngoài, vì iTunes không có ảnh nghệ sĩ.
-- Không phân trang mục kho. Mỗi lần lấy tối đa 10 bài, theo giới hạn hiện có của iTunes.
+- Không phân trang mục kho. Trang nghệ sĩ lấy tối đa 25 bài một lần (trước khi lọc); tìm theo từ khoá vẫn 10 bài.
 - Không đổi tìm kiếm DB ở BE.
 
 ## Ràng buộc
@@ -68,7 +68,7 @@ Mục tiêu: từ một nghệ sĩ, người dùng đi được tới nhiều b�
 ## Các cách đã cân nhắc
 
 - **Lọc theo nghệ sĩ ở FE:** gọi `/search/catalog?keyword=<tên>` rồi tự lọc. Bị loại vì FE không có hàm tạo khoá ca sĩ giống BE, sẽ lọc lệch.
-- **Dùng iTunes `attribute=artistTerm`:** chính xác hơn nhưng cần thêm một kiểu gọi và một khoá cache riêng. Hiện chưa cần.
+- **Dùng iTunes `attribute=artistTerm`:** chính xác hơn, cần thêm một kiểu gọi và một khoá cache riêng. Đã dùng cho endpoint nghệ sĩ, để không chỉ ra vài bài.
 - **Đã chọn:** endpoint riêng ở BE, dùng lại cache và bộ lọc của `CatalogSearchService`.
 
 ## Quyết định của người làm (kiểm tra lại)
