@@ -8,14 +8,7 @@ import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {Link, useNavigate} from "react-router-dom";
 import {toast} from "react-toastify";
 import {CoverImage, Modal, SearchInput, cn} from "../../ui";
-
-const LOGIN_MESSAGE = "Đăng nhập để nghe bài này";
-const PLAY_FAILED_MESSAGE = "Không phát được bài này, thử lại sau";
-const ADD_ERRORS = {
-    401: LOGIN_MESSAGE,
-    404: "Chưa tìm được bản phát cho bài này",
-    429: "Hôm nay đã hết lượt thêm bài mới, thử lại ngày mai",
-};
+import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
 
 const ROW = "flex w-full items-center gap-3 rounded-card border-0 bg-transparent px-2 py-2 text-left font-[inherit] text-ink no-underline enabled:cursor-pointer enabled:hover:bg-soft";
 
@@ -148,7 +141,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
             if (song?.songId) playSong(song);
             else toast.error(PLAY_FAILED_MESSAGE);
         } catch (e) {
-            toast.error(ADD_ERRORS[e?.response?.status] || PLAY_FAILED_MESSAGE);
+            toast.error(addTrackErrorMessage(e));
         } finally {
             busyRef.current = false;
             setBusy(null);

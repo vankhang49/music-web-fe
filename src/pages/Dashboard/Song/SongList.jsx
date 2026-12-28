@@ -3,11 +3,78 @@ import { useNavigate } from 'react-router-dom';
 import { CiEdit } from "react-icons/ci";
 import { IoTrashOutline } from "react-icons/io5";
 import { toast } from "react-toastify";
-import { Button, Card, Container, IconButton, Modal, Pagination, SearchInput, Select, Table } from "../../../ui";
+import { Button, Card, Container, CoverImage, IconButton, Modal, Pagination, SearchInput, Select, Table } from "../../../ui";
 import { PageHeader, RowActions } from "../DashboardParts";
 import * as songService from "../../../core/services/SongService";
 import {sourceLabel} from "../../../utils/sourceLabel";
-import {useForm} from "react-hook-form";
+import {useForm, useWatch} from "react-hook-form";
+import useDebounce from "../../../hooks/UseDebounce";
+import * as searchService from "../../../core/services/SearchService";
+import * as catalogService from "../../../core/services/CatalogService";
+import {addTrackErrorMessage, PLAY_FAILED_MESSAGE} from "../../../utils/catalogErrors";
+
+/** "Thêm từ kho nhạc": kết quả iTunes theo chữ trong ô tìm; thêm xong thì gọi onAdded. */
+function CatalogSection({keyword, onAdded}) {
+    const debounced = useDebounce(keyword, 600);
+    const [items, setItems] = useState([]);
+    const [adding, setAdding] = useState([]);
+    const [added, setAdded] = useState([]);
+
+    useEffect(() => {
+        setItems([]);
+        if (debounced.length < 2) return undefined;
+        let stale = false;
+        searchService.searchCatalog(debounced).then((result) => {
+            if (!stale) setItems(result);
+        });
+        return () => {
+            stale = true;
+        };
+    }, [debounced]);
+
+    const add = async (itunesTrackId) => {
+        setAdding((ids) => [...ids, itunesTrackId]);
+        try {
+            const song = await catalogService.addTrack(itunesTrackId);
+            if (song?.songId) {
+                setAdded((ids) => [...ids, itunesTrackId]);
+                onAdded();
+            } else {
+                toast.error(PLAY_FAILED_MESSAGE);
+            }
+        } catch (error) {
+            toast.error(addTrackErrorMessage(error));
+        } finally {
+            setAdding((ids) => ids.filter((id) => id !== itunesTrackId));
+        }
+    };
+
+    if (keyword.length < 2 || items.length === 0) return null;
+
+    return (
+        <section className="border-0 border-t border-solid border-line pt-4">
+            <h2 className="m-0 text-sm font-bold text-ink">Thêm từ kho nhạc</h2>
+            <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+                {items.map((track) => (
+                    <li key={track.itunesTrackId} className="flex items-center gap-3 px-2 py-2">
+                        <CoverImage src={track.artworkUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl"/>
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold">{track.title}</span>
+                            <span className="block truncate text-xs text-muted">{track.artistName}</span>
+                            <span className="block truncate text-xs text-muted">
+                                {[track.albumTitle, track.releaseYear].filter(Boolean).join(" · ")}
+                            </span>
+                        </span>
+                        <Button variant="soft" onClick={() => add(track.itunesTrackId)}
+                                disabled={adding.includes(track.itunesTrackId) || added.includes(track.itunesTrackId)}>
+                            {added.includes(track.itunesTrackId) ? "Đã thêm" : "Thêm vào hệ thống"}
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
 
 function SongList() {
 
@@ -19,9 +86,12 @@ function SongList() {
     const [sourceFilter, setSourceFilter] = useState("");
     const [pendingDelete, setPendingDelete] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    // Tăng sau khi thêm bài từ kho nhạc: tải lại bảng theo trang/từ khoá hiện tại.
+    const [reloadKey, setReloadKey] = useState(0);
     const {register, handleSubmit, formState: {errors}, setValue, control} = useForm({
 
     });
+    const typed = useWatch({control, name: "contentSearch", defaultValue: ""});
 
     useEffect(() => {
 
@@ -29,7 +99,7 @@ function SongList() {
             await getSongsList(contentSearch, currentPage);
         }
         fetchProducts().then().catch(console.error);
-    }, [contentSearch, currentPage]);
+    }, [contentSearch, currentPage, reloadKey]);
 
     const getSongsList = async (contentSearch, currentPage) => {
         const temp = await songService.getAllSongsWithPage(contentSearch, currentPage);
@@ -137,6 +207,7 @@ function SongList() {
                 </div>
                 <Table columns={columns} data={visibleSongs} rowKey="songId" />
                 <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
+                <CatalogSection keyword={(typed || "").trim()} onAdded={() => setReloadKey((key) => key + 1)} />
             </Card>
             <Modal open={Boolean(pendingDelete)} onClose={closeConfirm} title="Xoá bài hát">
                 <p>Xoá bài này? Lượt nghe, yêu thích và bình luận của bài cũng bị xoá.</p>

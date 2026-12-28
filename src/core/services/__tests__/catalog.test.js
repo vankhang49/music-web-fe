@@ -1,10 +1,10 @@
 import axios from "axios";
 import axiosClient from "../../../utils/axiosClient";
 import {searchCatalog} from "../SearchService";
-import {addTrack} from "../CatalogService";
+import {addTrack, getBlocked, unblock} from "../CatalogService";
 
 jest.mock("axios", () => ({__esModule: true, default: {get: jest.fn()}}));
-jest.mock("../../../utils/axiosClient", () => ({__esModule: true, default: {post: jest.fn()}}));
+jest.mock("../../../utils/axiosClient", () => ({__esModule: true, default: {get: jest.fn(), post: jest.fn(), delete: jest.fn()}}));
 
 beforeEach(() => jest.spyOn(console, "log").mockImplementation(() => {}));
 afterEach(() => jest.restoreAllMocks());
@@ -28,4 +28,22 @@ test("addTrack POST qua axiosClient, trả SongDTO, lỗi thì ném ra", async (
     const error = {response: {status: 429}};
     axiosClient.post.mockRejectedValueOnce(error);
     await expect(addTrack(42)).rejects.toBe(error);
+});
+
+test("getBlocked GET qua axiosClient, trả mảng, lỗi thì ném ra", async () => {
+    axiosClient.get.mockResolvedValueOnce({data: [{itunesTrackId: 1}]});
+    await expect(getBlocked()).resolves.toEqual([{itunesTrackId: 1}]);
+    expect(axiosClient.get).toHaveBeenCalledWith("catalog/blocked");
+    const error = {response: {status: 500}};
+    axiosClient.get.mockRejectedValueOnce(error);
+    await expect(getBlocked()).rejects.toBe(error);
+});
+
+test("unblock DELETE qua axiosClient, lỗi thì ném ra", async () => {
+    axiosClient.delete.mockResolvedValueOnce({status: 204});
+    await unblock("123");
+    expect(axiosClient.delete).toHaveBeenCalledWith("catalog/blocked/123");
+    const error = {response: {status: 404}};
+    axiosClient.delete.mockRejectedValueOnce(error);
+    await expect(unblock("123")).rejects.toBe(error);
 });

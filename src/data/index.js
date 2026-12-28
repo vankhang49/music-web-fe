@@ -16,7 +16,7 @@ import { ReactComponent as LoveSong } from '../assets/icons/love.svg'
 import { FaPeopleGroup } from "react-icons/fa6";
 import { CiLogout } from "react-icons/ci";
 import { MdOutlineDashboard } from "react-icons/md";
-import { IoHeartOutline, IoHomeOutline, IoCloudDownloadOutline, IoLibraryOutline, IoMusicalNotes, IoSparklesOutline, IoStatsChartOutline, IoSyncOutline } from "react-icons/io5";
+import { IoBanOutline, IoHeartOutline, IoHomeOutline, IoCloudDownloadOutline, IoLibraryOutline, IoMusicalNotes, IoSparklesOutline, IoStatsChartOutline, IoSyncOutline } from "react-icons/io5";
 import { GiMicrophone } from "react-icons/gi";
 import { BiSolidAlbum } from "react-icons/bi";
 import { RiPlayList2Line } from "react-icons/ri";
@@ -119,6 +119,7 @@ export const navigationDashboardItems1 = [
     { id: 'dashboard', label: 'Dashboard', link: '/dashboard', icon: <MdOutlineDashboard size={22} />, iconPosition: 'left' },
     { id: 'collaborators', label: 'Cộng tác viên', link: '/dashboard/collaborators', icon: <FaPeopleGroup size={22} />, iconPosition: 'left' },
     { id: 'songs', label: 'Bài hát', link: '/dashboard/songs', icon: <IoMusicalNotes size={22} />, iconPosition: 'left' },
+    { id: 'blocked-tracks', label: 'Bài đã chặn', link: '/dashboard/blocked-tracks', icon: <IoBanOutline size={22} />, iconPosition: 'left' },
     { id: 'import-jamendo', label: 'Nhập từ Jamendo', link: '/dashboard/import-jamendo', icon: <IoCloudDownloadOutline size={22} />, iconPosition: 'left' },
     { id: 'feed-sources', label: 'Nguồn tự động', link: '/dashboard/feed-sources', icon: <IoSyncOutline size={22} />, iconPosition: 'left' },
     { id: 'artists', label: 'Nghệ sĩ', link: '/dashboard/artists', icon: <GiMicrophone size={22} />, iconPosition: 'left' },

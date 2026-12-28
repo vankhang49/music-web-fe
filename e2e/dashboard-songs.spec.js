@@ -210,4 +210,56 @@ test.describe("bài hát (quản trị)", () => {
     expect(calls.deletes).toEqual(["/api/auth/songs/901"]);
     expect(pageErrors).toEqual([]);
   });
+
+  test("thêm bài từ kho nhạc ngay ở danh sách bài hát", async ({ page, baseURL, pageErrors }) => {
+    const calls = await mockApi(page, baseURL);
+    const cors = {
+      "access-control-allow-origin": new URL(baseURL).origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "authorization, content-type, userid",
+    };
+    const adds = [];
+    await page.route(/\/api\/(public\/search\/catalog|auth\/catalog\/tracks\/)/, (route) => {
+      const req = route.request();
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      if (req.method() === "POST") adds.push(new URL(req.url()).pathname);
+      const body = req.method() === "POST" ? song(950, "Bài kho thử", "YOUTUBE")
+        : [{ itunesTrackId: 111, title: "Bài kho thử", artistName: "Nghệ sĩ kho", artworkUrl: "", releaseYear: 2020 }];
+      return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
+    });
+    await page.goto("/dashboard/songs");
+    await page.getByRole("searchbox", { name: "Tìm kiếm bài hát" }).fill("bài kho");
+    await page.getByRole("button", { name: "Thêm vào hệ thống" }).click();
+    await expect(page.getByRole("button", { name: "Đã thêm" })).toBeDisabled();
+    expect(adds).toEqual(["/api/auth/catalog/tracks/111"]);
+    expect(calls.creates).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("trang Bài đã chặn: mở từ menu, bỏ chặn sau khi xác nhận", async ({ page, baseURL, pageErrors }) => {
+    const calls = await mockApi(page, baseURL);
+    const cors = {
+      "access-control-allow-origin": new URL(baseURL).origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "authorization, content-type, userid",
+      "access-control-allow-methods": "GET, DELETE, OPTIONS",
+    };
+    await page.route(/\/api\/auth\/catalog\/blocked$/, (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 204, headers: cors })
+        : route.fulfill({
+          status: 200, headers: cors, contentType: "application/json",
+          body: JSON.stringify([{ itunesTrackId: 123, title: "Bài chặn thử", artistName: "Nghệ sĩ kho", blockedAt: "2026-12-28T10:15:30" }]),
+        }));
+    await page.goto("/dashboard/songs");
+    await page.getByRole("navigation", { name: "Quản trị" }).getByRole("link", { name: "Bài đã chặn" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Bài đã chặn" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "28/12/2026" })).toBeVisible();
+    await page.getByRole("button", { name: "Bỏ chặn Bài chặn thử" }).click();
+    expect(calls.deletes).toEqual([]);
+    await page.getByRole("dialog").getByRole("button", { name: "Bỏ chặn" }).click();
+    await expect(page.getByText("Chưa có bài nào bị chặn")).toBeVisible();
+    expect(calls.deletes).toEqual(["/api/auth/catalog/blocked/123"]);
+    expect(pageErrors).toEqual([]);
+  });
 });

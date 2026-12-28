@@ -10,6 +10,7 @@ import PlayList from "../pages/Dashboard/PlayList/PlayList";
 import ArtistList from "../pages/Dashboard/Artist/ArtistList";
 import SongList from "../pages/Dashboard/Song/SongList";
 import SongCreate from "../pages/Dashboard/Song/SongCreate";
+import BlockedTracks from "../pages/Dashboard/Song/BlockedTracks";
 import {AlbumCreate} from "../pages/Dashboard/Album/AlbumCreate";
 import {ArtistCreate} from "../pages/Dashboard/Artist/ArtistCreate";
 import {Album} from "../pages/Album/Album";
@@ -96,6 +97,11 @@ export const adminRoutes = [
   {
     path: '/dashboard/song-update/:id',
     component: <SongCreate />,
+    private: true,
+  },
+  {
+    path: '/dashboard/blocked-tracks',
+    component: <BlockedTracks />,
     private: true,
   },
   {
