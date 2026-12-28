@@ -113,3 +113,34 @@ test.each([
     render(<EventPopup/>);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+describe("ảnh nền thu nhỏ", () => {
+    const withBackground = (backgroundUrl) => useAppearance.mockReturnValue({
+        event: {...EVENT, backgroundUrl}, popupDue: true, markSeen, setEventDisabled,
+    });
+    const thumbnail = () => screen.getByRole("dialog").querySelector("img");
+
+    test("có backgroundUrl thì hiện ảnh trang trí", () => {
+        withBackground("https://cdn/bg.jpg");
+        render(<EventPopup/>);
+        expect(thumbnail()).toHaveAttribute("src", "https://cdn/bg.jpg");
+        expect(thumbnail()).toHaveAttribute("alt", "");
+        expect(thumbnail()).toHaveClass("aspect-video", "w-full", "object-cover", "rounded-card");
+    });
+
+    test("không có backgroundUrl thì không có ảnh", () => {
+        withBackground(null);
+        render(<EventPopup/>);
+        expect(thumbnail()).toBeNull();
+    });
+
+    test("ảnh lỗi thì ẩn, gói khác có ảnh khác vẫn hiện", () => {
+        withBackground("https://cdn/hong.jpg");
+        const {rerender} = render(<EventPopup/>);
+        fireEvent.error(thumbnail());
+        expect(thumbnail()).toBeNull();
+        withBackground("https://cdn/moi.jpg");
+        rerender(<EventPopup/>);
+        expect(thumbnail()).toHaveAttribute("src", "https://cdn/moi.jpg");
+    });
+});

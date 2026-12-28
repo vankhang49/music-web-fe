@@ -47,7 +47,8 @@ export function useEventSong() {
         const {songId} = waiting.song;
         if (currentId === songId) {
             forget();
-        } else if (!playSongList.some((s) => s.songId === songId)) {
+        } else if (playSongList.length > 0 && !playSongList.some((s) => s.songId === songId)) {
+            // Danh sách rỗng thì chờ tiếp: chèn vào đó sẽ tự phát nhạc.
             forget();
             if (latest.current.eventActive) latest.current.insertNext(waiting.song);
         }
@@ -62,11 +63,11 @@ export function useEventSong() {
             if (handled.current === now.event) return;
             handled.current = now.event;
             const song = toPlayable(now.event.song);
+            forget();
             if (now.insertNext(song) !== "skipped") {
                 toast("Đã thêm bài của sự kiện vào danh sách phát");
+                pending.current = {song, timer: setTimeout(forget, REINSERT_WINDOW)};
             }
-            forget();
-            pending.current = {song, timer: setTimeout(forget, REINSERT_WINDOW)};
             now.markSeen({song: true});
         };
         // Chờ hết nhịp hiện tại để thấy danh sách phát sau khi cú bấm đã xử lý xong.

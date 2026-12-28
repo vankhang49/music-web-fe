@@ -266,4 +266,25 @@ describe("danh sách bị thay ngay sau khi chèn", () => {
         await replace([C]);
         expect(ids()).toEqual([7]);
     });
+
+    test("danh sách bị thay bằng rỗng: không tự chèn và phát; có danh sách mới thì mới chèn lại", async () => {
+        await inserted();
+        act(() => play.toggleIsPlayingSong(false));
+        await act(async () => { play.addSongList([]); });
+        expect(play.playSongList).toEqual([]);
+        expect(play.isPlayingSong).toBe(false);
+        await replace([C]);
+        expect(ids()).toEqual([7, 50]);
+    });
+
+    test.each([
+        ["đang là bài hiện tại", [SONG, A]],
+        ["đã nằm ngay sau", [A, SONG]],
+    ])("bài sự kiện %s (không chèn thêm): thay danh sách thì không chèn lại", async (_, list) => {
+        await mount();
+        act(() => play.addSongList(list));
+        await clickBlank();
+        await replace([C]);
+        expect(ids()).toEqual([7]);
+    });
 });
