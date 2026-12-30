@@ -11,6 +11,7 @@ import {toast} from "react-toastify";
 import {CoverImage, Modal, SearchInput, cn} from "../../ui";
 import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
 import {playSongNow} from "../../utils/playSongNow";
+import {setContinuation} from "../../core/player/catalogAutofill";
 import {totalListens} from "../../utils/listens";
 import CatalogTrackList, {CatalogSkeleton, ROW, RowSpinner} from "../Catalog/CatalogTrackList";
 
@@ -56,6 +57,8 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     const playRef = useRef(null);
     playRef.current = usePlayMusic();
     const topSongsRef = useRef([]);
+    // Các bài "Thêm từ kho nhạc" đang hiện, để tự nối vào hàng đợi khi sắp hết.
+    const catalogItemsRef = useRef([]);
     const navigate = useNavigate();
 
     const debouncedSearchTerm = useDebounce(searchTerm, 600);
@@ -127,13 +130,14 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
         onClose(false);
     }
 
-    const playSong = (song) => {
+    const playSong = (song, itunesTrackId = null) => {
         // Xếp tiếp các bài của nghệ sĩ đang hiện trong kết quả (nếu có) sau bài được bấm.
-        playSongNow(playRef.current, song, topSongsRef.current);
+        const queue = playSongNow(playRef.current, song, topSongsRef.current);
+        if (queue) setContinuation(queue, catalogItemsRef.current.filter((t) => t.itunesTrackId !== itunesTrackId));
         handleClose();
     };
 
-    const fetchAndPlay = async (key, fetchSong) => {
+    const fetchAndPlay = async (key, fetchSong, itunesTrackId = null) => {
         if (busyRef.current) return;
         busyRef.current = true;
         setBusy(key);
@@ -141,7 +145,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
         try {
             const song = await fetchSong();
             if (session !== sessionRef.current) return;
-            if (song?.songId) playSong(song);
+            if (song?.songId) playSong(song, itunesTrackId);
             else toast.error(PLAY_FAILED_MESSAGE);
         } catch (e) {
             toast.error(addTrackErrorMessage(e));
@@ -164,11 +168,12 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
             navigate("/login");
             return;
         }
-        fetchAndPlay(`it-${itunesTrackId}`, () => catalogService.addTrack(itunesTrackId));
+        fetchAndPlay(`it-${itunesTrackId}`, () => catalogService.addTrack(itunesTrackId), itunesTrackId);
     };
 
     const topSongs = artistName && artistSongs.name === artistName ? artistSongs.songs : [];
     topSongsRef.current = topSongs;
+    catalogItemsRef.current = catalog.items;
     const showCatalog = searchTerm.trim().length >= 2 && (catalog.loading || catalog.items.length > 0);
 
     return (

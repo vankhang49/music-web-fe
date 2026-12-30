@@ -23,6 +23,7 @@ import {useEventSong} from "../core/appearance/useEventSong";
 import {useAuth} from "../core/contexts/AuthContext";
 import {canAccessDashboard} from "../utils/useAdminAccess";
 import defaultBackdrop from "../assets/images/bg-st.jpg";
+import {useCatalogAutofill} from "../core/player/catalogAutofill";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
@@ -43,6 +44,7 @@ function LayoutHome() {
     const isLoggedIn = authStatus === "authenticated";
     const {backgroundUrl, frameUrl} = useAppearance();
     useEventSong();
+    useCatalogAutofill();
     // Lối vào /dashboard theo vai trò trong get-profile.
     const isAdmin = isLoggedIn && canAccessDashboard(user?.roles);
 

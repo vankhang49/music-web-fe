@@ -10,6 +10,7 @@ import * as songService from "../../../core/services/SongService";
 import * as artistService from "../../../core/services/ArtistService";
 import {usePlayMusic} from "../../../core/contexts/PlayMusicContext";
 import {useAuth} from "../../../core/contexts/AuthContext";
+import {getContinuation} from "../../../core/player/catalogAutofill";
 
 jest.mock("react-toastify", () => ({toast: {error: jest.fn(), info: jest.fn()}}));
 jest.mock("../../../core/services/SearchService", () => ({getSearchList: jest.fn(), searchCatalog: jest.fn()}));
@@ -150,6 +151,9 @@ test("đã đăng nhập: thêm bài, khoá các dòng khi chờ, rồi phát v�
     expect(screen.getByRole("status", {name: "Đang thêm bài"})).toBeInTheDocument();
     await act(async () => resolve(SONG));
     expect(play.addSongList).toHaveBeenCalledWith([SONG]);
+    // Ghi nhớ các bài kho nhạc còn lại để tự nối vào hàng đợi khi sắp hết.
+    expect(getContinuation().queue).toBe(play.addSongList.mock.calls[0][0]);
+    expect(getContinuation().tracks.map((t) => t.itunesTrackId)).toEqual([2]);
     expect(play.changeSongIndex).toHaveBeenCalledWith(0);
     expect(play.setAlbumPlaylistId).toHaveBeenCalledWith(null);
     expect(onClose).toHaveBeenCalledWith(false);

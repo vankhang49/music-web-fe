@@ -40,3 +40,11 @@ test("đúng bài đang phát thì chỉ bật phát, không đổi hàng đợi
     expect(play.toggleIsPlayingSong).toHaveBeenCalledWith(true);
     expect(play.addSongList).not.toHaveBeenCalled();
 });
+
+test("trả về đúng mảng đã nạp vào hàng đợi; chỉ bật phát lại thì trả null", () => {
+    const play = makePlay();
+    const queue = playSongNow(play, s(1), [s(2)]);
+    expect(queue).toBe(play.addSongList.mock.calls[0][0]);
+    const again = makePlay({playSongList: [s(1)], songIndexList: 0});
+    expect(playSongNow(again, s(1))).toBeNull();
+});

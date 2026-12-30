@@ -9,6 +9,7 @@ import * as searchService from "../../../core/services/SearchService";
 import * as catalogService from "../../../core/services/CatalogService";
 import {usePlayMusic} from "../../../core/contexts/PlayMusicContext";
 import {useAuth} from "../../../core/contexts/AuthContext";
+import {getContinuation} from "../../../core/player/catalogAutofill";
 
 jest.mock("react-toastify", () => ({toast: {error: jest.fn(), info: jest.fn()}}));
 jest.mock("../../../core/services/ArtistService", () => ({getArtistByArtistName: jest.fn()}));
@@ -121,6 +122,9 @@ test("đã đăng nhập: thêm, phát, bỏ dòng và tải lại nghệ sĩ", 
     await act(async () => resolve(SONG));
     // Bài vừa thêm phát trước, các bài của nghệ sĩ đã có trong kho xếp tiếp trong hàng đợi.
     expect(play.addSongList).toHaveBeenCalledWith([SONG, ARTIST.songs[0]]);
+    // Ghi nhớ các bài kho nhạc còn lại để tự nối vào hàng đợi khi sắp hết.
+    expect(getContinuation().queue).toBe(play.addSongList.mock.calls[0][0]);
+    expect(getContinuation().tracks.map((t) => t.itunesTrackId)).toEqual([2]);
     expect(play.changeSongIndex).toHaveBeenCalledWith(0);
     expect(play.setAlbumPlaylistId).toHaveBeenCalledWith(null);
     expect(screen.queryByRole("button", {name: /Bài kho 1/})).not.toBeInTheDocument();

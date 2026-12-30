@@ -100,6 +100,16 @@ export const PlayMusicProvider = ({ children }) => {
         return "inserted";
     }, []);
 
+    /** Nối bài vào cuối hàng đợi, giữ bài đang phát và danh sách nguồn. Đã có bài đó thì trả false. */
+    const appendSong = useCallback((song) => {
+        const list = latest.current.playSongList || [];
+        if (!song || list.some((s) => s?.songId === song.songId)) return false;
+        const next = [...list, song];
+        latest.current.playSongList = next;
+        setPlaySongList(next);
+        return true;
+    }, []);
+
     // Chọn bài không có nguồn (qua changeSongIndex) thì cũng báo lỗi.
     useEffect(() => {
         if (isPlayingSong && currentSong && !hasSource(currentSong)) failPlayback();
@@ -144,6 +154,7 @@ export const PlayMusicProvider = ({ children }) => {
             toggleIsPlayingSong,
             changeSongIndex,
             insertNext,
+            appendSong,
             isPlayingFrom,
             setAlbumPlaylistId
         }}>

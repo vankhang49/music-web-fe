@@ -281,3 +281,28 @@ describe("danh sách nguồn (isPlayingFrom)", () => {
     expect(ctx.isPlayingFrom(ctx.playSongList)).toBe(true);
   });
 });
+
+describe("appendSong", () => {
+  const s = (songId) => ({ songId, songUrl: `/${songId}.mp3` });
+
+  test("thêm vào cuối, không đổi bài đang phát, giữ danh sách nguồn → true", () => {
+    const list = [s(1), s(2)];
+    setup(undefined, list);
+    act(() => ctx.changeSongIndex(1));
+    let ok;
+    act(() => { ok = ctx.appendSong(s(9)); });
+    expect(ok).toBe(true);
+    expect(ctx.playSongList.map((x) => x.songId)).toEqual([1, 2, 9]);
+    expect(ctx.songIndexList).toBe(1);
+    expect(ctx.isPlayingFrom(list)).toBe(true);
+    expect(list).toHaveLength(2);
+  });
+
+  test("bài đã có trong hàng đợi → false, không thêm", () => {
+    setup(undefined, [s(1), s(2)]);
+    let ok;
+    act(() => { ok = ctx.appendSong(s(1)); });
+    expect(ok).toBe(false);
+    expect(ctx.playSongList).toHaveLength(2);
+  });
+});
