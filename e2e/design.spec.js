@@ -94,6 +94,36 @@ test.describe("Đang phát", () => {
   });
 });
 
+// Bài chưa có lời trong DB: lấy từ LRCLIB (giả lập), dòng có mốc thời gian, ghi nguồn.
+const NO_LYRICS_SONG = { ...SAMPLE_SONG, songId: 102, title: "Bài chưa có lời", lyrics: null };
+const LRCLIB_RESULT = [{
+  id: 1, trackName: "Bài chưa có lời", artistName: "Nghệ sĩ mẫu", duration: 200, instrumental: false,
+  plainLyrics: "Dòng mẫu từ kho lời", syncedLyrics: "[00:00.00]Dòng mẫu từ kho lời",
+}];
+
+test.describe("Đang phát: lời từ LRCLIB", () => {
+  test.use({
+    // eslint-disable-next-line no-empty-pattern
+    apiMock: async ({}, use) =>
+      use((url) => {
+        if (url.includes("/songs/top-100-songs")) return [NO_LYRICS_SONG];
+        if (url.startsWith("https://lrclib.net/api/search")) return LRCLIB_RESULT;
+        return undefined;
+      }),
+  });
+  test("tab Lời bài hát hiện lời tìm được và ghi nguồn LRCLIB", async ({ page, pageErrors }) => {
+    const search = page.waitForRequest((r) => r.url().startsWith("https://lrclib.net/api/search"));
+    await page.goto("/top-100-songs");
+    await page.getByRole("button", { name: new RegExp(NO_LYRICS_SONG.title) }).first().getByText(NO_LYRICS_SONG.title).click();
+    await page.getByRole("button", { name: "Mở trình phát" }).click();
+    const dialog = page.getByRole("dialog", { name: "Đang phát" });
+    await expect(dialog.getByRole("tabpanel")).toContainText("Dòng mẫu từ kho lời");
+    await expect(dialog.getByRole("link", { name: "LRCLIB" })).toHaveAttribute("href", "https://lrclib.net");
+    expect(new URL((await search).url()).searchParams.get("q")).toBe("Bai chua co loi Nghe si mau");
+    expect(pageErrors.map((e) => e.message)).toEqual([]);
+  });
+});
+
 // Trang chủ: API trả đúng 1 phần tử cho mỗi nguồn dữ liệu, để mọi khối đều có nội dung.
 const HOME_SONG = {
   songId: 201,
