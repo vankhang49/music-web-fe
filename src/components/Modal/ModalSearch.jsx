@@ -55,6 +55,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     // Đọc qua ref: sau await phải thấy hàng đợi và bộ phát của lần render mới nhất.
     const playRef = useRef(null);
     playRef.current = usePlayMusic();
+    const topSongsRef = useRef([]);
     const navigate = useNavigate();
 
     const debouncedSearchTerm = useDebounce(searchTerm, 600);
@@ -127,7 +128,8 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     }
 
     const playSong = (song) => {
-        playSongNow(playRef.current, song);
+        // Xếp tiếp các bài của nghệ sĩ đang hiện trong kết quả (nếu có) sau bài được bấm.
+        playSongNow(playRef.current, song, topSongsRef.current);
         handleClose();
     };
 
@@ -166,6 +168,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     };
 
     const topSongs = artistName && artistSongs.name === artistName ? artistSongs.songs : [];
+    topSongsRef.current = topSongs;
     const showCatalog = searchTerm.trim().length >= 2 && (catalog.loading || catalog.items.length > 0);
 
     return (

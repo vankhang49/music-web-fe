@@ -30,6 +30,9 @@ export function Artist() {
     // Đọc qua ref: sau await phải thấy hàng đợi và bộ phát của lần render mới nhất.
     const playRef = useRef(null);
     playRef.current = usePlayMusic();
+    // Bài của nghệ sĩ (trong kho) mới nhất, để xếp tiếp sau bài vừa thêm.
+    const artistSongsRef = useRef([]);
+    artistSongsRef.current = Array.isArray(artist.songs) ? artist.songs : [];
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -76,7 +79,7 @@ export function Artist() {
                 return;
             }
             setCatalog((c) => ({...c, items: c.items.filter((t) => t.itunesTrackId !== itunesTrackId)}));
-            playSongNow(playRef.current, song);
+            playSongNow(playRef.current, song, artistSongsRef.current);
             // Tải lại để bài vừa thêm lên "Bài hát nổi bật"; lỗi (trả {}) thì giữ dữ liệu đang có.
             const fresh = await artistService.getArtistByArtistName(artistName);
             if (session === sessionRef.current && fresh?.artistName) setArtist(fresh);

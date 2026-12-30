@@ -119,7 +119,8 @@ test("đã đăng nhập: thêm, phát, bỏ dòng và tải lại nghệ sĩ", 
     expect(row(2)).toBeDisabled();
     expect(row(1)).toContainElement(screen.getByRole("status", {name: "Đang thêm bài"}));
     await act(async () => resolve(SONG));
-    expect(play.addSongList).toHaveBeenCalledWith([SONG]);
+    // Bài vừa thêm phát trước, các bài của nghệ sĩ đã có trong kho xếp tiếp trong hàng đợi.
+    expect(play.addSongList).toHaveBeenCalledWith([SONG, ARTIST.songs[0]]);
     expect(play.changeSongIndex).toHaveBeenCalledWith(0);
     expect(play.setAlbumPlaylistId).toHaveBeenCalledWith(null);
     expect(screen.queryByRole("button", {name: /Bài kho 1/})).not.toBeInTheDocument();

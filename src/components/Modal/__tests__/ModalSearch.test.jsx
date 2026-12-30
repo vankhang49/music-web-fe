@@ -317,7 +317,10 @@ test("bấm bài của nghệ sĩ: phát theo đường bài có sẵn, không �
     await search("siro");
     await click(within(section()).getByRole("button", {name: /Bài nghệ sĩ 4/}));
     expect(songService.getSongById).toHaveBeenCalledWith(104);
-    expect(play.addSongList).toHaveBeenCalledWith([SONG]);
+    // Bài được bấm phát trước, các bài khác của nghệ sĩ đang hiện xếp tiếp trong hàng đợi.
+    const queue = play.addSongList.mock.calls[0][0];
+    expect(queue[0]).toBe(SONG);
+    expect(queue.slice(1).map((s) => s.songId)).toEqual([104, 107, 102, 106, 101]);
     expect(onClose).toHaveBeenCalledWith(false);
     expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
 });
