@@ -1,8 +1,8 @@
-import {Button, Card, Container, Flex, Form, Group, Input, Pagination, Table, Typography} from "lvq";
-import {Link, useNavigate} from "react-router-dom";
+import {Card, Container, IconButton, Pagination, SearchInput, Table} from "../../../ui";
+import {PageHeader, RowActions} from "../DashboardParts";
+import {useNavigate} from "react-router-dom";
 import React, {useEffect, useState} from "react";
 import {CiEdit} from "react-icons/ci";
-import {MdDelete} from "react-icons/md";
 import Moment from "moment";
 import * as albumService from "../../../core/services/AlbumService";
 import {useForm} from "react-hook-form";
@@ -38,31 +38,29 @@ function AlbumsList() {
     const columns = [
         {
             key: 'album',
-            header: 'Tên album',
+            title: 'Tên album',
             render: (row) => row.title,
         },
         {
             key: 'dateCreate',
-            header: 'Ngày phát hành',
+            title: 'Ngày phát hành',
             render: (row) => Moment(row.dateCreate).format("DD/MM/yyyy"),
         },
         {
             key: 'artist',
-            header: 'Nghệ sĩ thực hiện',
-            render: (row) => row.artists.map(artist => (
-                <Link to={"/dashboard/albums"} key={artist.artistId}
-                      style={{color: "#ec1ea4"}}>{artist.artistName}, </Link>
-            )),
+            title: 'Nghệ sĩ thực hiện',
+            render: (row) => row.artists.map(artist => artist.artistName).join(", "),
         },
         {
             key: 'action',
-            header: '',
+            title: '',
+            align: 'center',
             render: (row) => (
-                <Flex justifyContent='center'>
-                    <Button theme='reset' text='' onClick={() => navigate(`/dashboard/album-update/${row.albumId}`)}
-                            icon={<CiEdit size={22} color='#eab308' />} />
-                    <Button theme='reset' text='' icon={<MdDelete size={22} color='red' />} />
-                </Flex>
+                <RowActions>
+                    <IconButton label={`Sửa ${row.title}`} title="Sửa" size={36} onClick={() => navigate(`/dashboard/album-update/${row.albumId}`)}>
+                        <CiEdit size={20} aria-hidden="true" />
+                    </IconButton>
+                </RowActions>
             ),
         },
     ];
@@ -73,19 +71,14 @@ function AlbumsList() {
     }
     return (
         <Container>
-            <Flex justifyContent='between'>
-                <Typography tag="h1">Danh sách Albums</Typography>
-                <Button text='Thêm mới' onClick={() => navigate("/dashboard/album-create")} />
-            </Flex>
-            <Group className=''>
-                <Form className={'bg-transparent'} onSubmit={handleSubmit(onSubmit)} >
-                    <Input type="text" gd={{ maxWidth: "400px" }} {...register("contentSearch")}
-                           placeholder='Tìm kiếm bài hát ...' />
-                    <Button type={"submit"} text='Tìm kiếm' gd={{display: "none"}}/>
-                </Form>
-                <Table border={false} columns={columns} data={albums} rowKey={"id"} />
-                <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
-            </Group>
+            <PageHeader title="Danh sách Albums" actionLabel="Thêm mới" onAction={() => navigate("/dashboard/album-create")} />
+            <Card className="flex flex-col gap-5">
+                <form onSubmit={handleSubmit(onSubmit)} role="search" className="max-w-[400px]">
+                    <SearchInput wrapperClassName="bg-soft" aria-label="Tìm kiếm album" placeholder="Tìm kiếm album ..." {...register("contentSearch")} />
+                </form>
+                <Table columns={columns} data={albums} rowKey="albumId" />
+                <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
+            </Card>
         </Container>
     );
 }

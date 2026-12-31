@@ -1,33 +1,35 @@
-import {
-    Avatar,
-    Button,
-    Container,
-    Editor,
-    ErrorMessage,
-    Flex,
-    Form,
-    Grid,
-    Group,
-    Input,
-    Label,
-    Option,
-    Select,
-    Typography
-} from "lvq";
+import {Button, Container, Field, FieldError, Input, Pill, Select, Textarea, formatDuration} from "../../../ui";
+import {BackIcon, Chip, ChipList, FormGrid, ImageLinkField, PageHeader, Panel} from "../DashboardParts";
 import {useForm} from "react-hook-form"
-import {useNavigate, useParams} from "react-router-dom";
-import {IoArrowBackSharp} from "react-icons/io5";
+import {Link, useNavigate, useParams} from "react-router-dom";
 import {IoMdAdd} from "react-icons/io";
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import * as genreService from "../../../core/services/GenreService";
 import * as artistService from "../../../core/services/ArtistService";
 import * as albumService from "../../../core/services/AlbumService";
 import {toast} from "react-toastify";
-import {UploadOneImage} from "../../../firebase/UploadImage";
-import {UploadMp3} from "../../../firebase/UploadMp3";
+import {htmlToText, textToHtml} from "../../../utils/richText";
 import * as songService from "../../../core/services/SongService";
+import * as importService from "../../../core/services/ImportService";
+import {sourceLabel} from "../../../utils/sourceLabel";
 
-function SongCreate() {
+const TABS = [["YOUTUBE", "YouTube"], ["JAMENDO", "Jamendo"]];
+
+/** Thông tin lấy từ YouTube, chỉ đọc: ảnh, tên, thời lượng, kênh. */
+function VideoCard({image, title, duration, channel}) {
+    return (
+        <div data-testid="youtube-preview" className="flex items-center gap-4 rounded-[20px] bg-soft p-3">
+            {image && <img src={image} alt="" className="h-[90px] w-[160px] shrink-0 rounded-[14px] object-cover"/>}
+            <div className="flex min-w-0 flex-col gap-1 text-sm">
+                <span className="font-semibold text-ink">{title}</span>
+                <span className="tabular-nums text-muted">{formatDuration(duration)}</span>
+                {channel && <span className="text-muted">{channel}</span>}
+            </div>
+        </div>
+    );
+}
+
+function SongForm() {
     const navigate = useNavigate();
     const {id} = useParams();
     const [song, setSong] = useState({});
@@ -39,9 +41,19 @@ function SongCreate() {
     const [addGenres, setAddGenres] = useState([]);
     const [validateError, setValidateError] = useState([]);
     const [coverImageUrl, setCoverImageUrl] = useState(null);
-    const [mp3Url, setMp3Url] = useState(null);
     const [addArtists, setAddArtists] = useState([]);
-    const {register, handleSubmit, formState: {errors}, setValue, control} = useForm({
+    const [tab, setTab] = useState("YOUTUBE");
+    const [link, setLink] = useState("");
+    const [preview, setPreview] = useState(null);
+    const [previewError, setPreviewError] = useState(null);
+    const [previewing, setPreviewing] = useState(false);
+    const [channelAsArtist, setChannelAsArtist] = useState(false);
+    const [saveError, setSaveError] = useState(null);
+    // Chỉ nhận kết quả của lần xem trước mới nhất và đúng với link đang nhập.
+    const previewRequest = useRef(0);
+    const isEdit = id !== undefined;
+    const isYouTube = isEdit ? song.source === "YOUTUBE" : true;
+    const {register, handleSubmit, formState: {errors, isSubmitting}, setValue, control} = useForm({
 
     });
 
@@ -79,10 +91,8 @@ function SongCreate() {
             setValue("genres", temp.genres);
             setAddArtists(temp.artists);
             setAddGenres(temp.genres);
-            setLyrics(temp.lyrics);
+            setLyrics(htmlToText(temp.lyrics));
             setCoverImageUrl(temp.coverImageUrl);
-            setMp3Url(temp.songUrl);
-
         }
     }
 
@@ -101,20 +111,39 @@ function SongCreate() {
         setAlbums(temp);
     }
 
-    const handleOneImageUrlChange = async (uploadedImageUrl) => {
-        setCoverImageUrl(uploadedImageUrl);
+    const handleLinkChange = (value) => {
+        previewRequest.current += 1;
+        setLink(value);
+        setPreview(null);
+        setPreviewError(null);
+        setPreviewing(false);
+        setSaveError(null);
     }
 
-    const handleRemoveImg = () => {
-        setCoverImageUrl(null);
+    const handlePreview = async () => {
+        if (!link.trim()) return;
+        const request = ++previewRequest.current;
+        setPreview(null);
+        setPreviewError(null);
+        setSaveError(null);
+        setPreviewing(true);
+        try {
+            const result = await importService.previewYouTube(link.trim());
+            if (request !== previewRequest.current) return;
+            setPreview(result);
+            setValue("title", result.title);
+        } catch (e) {
+            if (request !== previewRequest.current) return;
+            setPreviewError(e.message);
+        }
+        setPreviewing(false);
     }
 
-    const handleOneMp3UrlChange = async (uploadedMp3Url) => {
-        setMp3Url(uploadedMp3Url);
-    }
-
-    const handleRemoveMp3 = () => {
-        setMp3Url(null);
+    const handleLinkKeyDown = (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            handlePreview();
+        }
     }
 
     const handleAddArtists = (event) => {
@@ -135,25 +164,31 @@ function SongCreate() {
     const onSubmit = async (data) => {
         data.genres = addGenres;
         data.artists = addArtists;
-        data.lyrics = lyrics;
+        data.lyrics = textToHtml(lyrics);
         data.coverImageUrl = coverImageUrl;
-        data.songUrl = mp3Url;
         if (data.album === '') {
             data.album = null;
         } else {
             data.album = JSON.parse(data.album)
         }
-        console.log(data);
+        setSaveError(null);
+        setValidateError([]);
         try {
-            if (id !== undefined) {
+            if (isEdit) {
                 await songService.updateSong(data);
             } else {
-                await songService.saveSong(data);
+                // BE tự lấy thời lượng, ảnh bìa và link từ YouTube theo externalId.
+                data.source = "YOUTUBE";
+                data.externalId = preview?.videoId;
+                await songService.createSong(data, {channelAsArtist});
             }
             toast.success("Thêm mới bài hát thành công!");
         } catch (e) {
-            setValidateError(e.errorMessage);
-            if(validateError) return toast.warn("Kiểm tra lại việc nhập!");
+            if (e?.errorMessage) {
+                setValidateError(e.errorMessage);
+                return toast.warn("Kiểm tra lại việc nhập!");
+            }
+            if (e?.message) return setSaveError(e.message);
             toast.error("Thêm mới thất bại!");
         }
     }
@@ -179,207 +214,135 @@ function SongCreate() {
 
     return (
         <Container>
-            <Flex justifyContent='between'>
-                <Typography tag="h1">Thêm mới bài hát</Typography>
-                <Button text='Về danh sách' icon={<IoArrowBackSharp />} gap={1} onClick={() => navigate("/dashboard/songs")} />
-            </Flex>
-            <Group className='overflow-hidden'>
-                <Form onSubmit={handleSubmit(onSubmit)}>
-                    <Grid md={2} gap={4}>
-                        <Label>
-                            <Typography>Tên bài hát</Typography>
-                            <Input size={4} placeholder="Tên bài hát"
+            <PageHeader title="Thêm mới bài hát" actionLabel="Về danh sách" actionIcon={BackIcon} onAction={() => navigate("/dashboard/songs")} />
+            <Panel>
+                {!isEdit && (
+                    <div role="tablist" aria-label="Nguồn bài hát" className="mb-6 flex gap-2">
+                        {TABS.map(([value, label]) => (
+                            <Pill key={value} as="button" type="button" role="tab" aria-selected={tab === value}
+                                  variant={tab === value ? "accent" : "soft"} className="cursor-pointer border-0"
+                                  onClick={() => setTab(value)}>
+                                {label}
+                            </Pill>
+                        ))}
+                    </div>
+                )}
+                {!isEdit && tab === "JAMENDO" ? (
+                    <p role="tabpanel" className="text-sm text-ink">
+                        Bài Jamendo được thêm ở trang <Link to="/dashboard/import-jamendo" className="font-semibold text-acc-text">Nhập từ Jamendo</Link>
+                    </p>
+                ) : (
+                <form onSubmit={handleSubmit(onSubmit)} noValidate>
+                    {isEdit && song.songId && (
+                        <p data-testid="song-source" className="mb-6 text-sm font-semibold text-ink">Nguồn: {sourceLabel(song.source)}</p>
+                    )}
+                    {!isEdit && (
+                        <div className="mb-6 flex flex-col gap-3">
+                            <Field label="Link YouTube" htmlFor="song-link">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <Input wrapperClassName="bg-soft min-w-0 flex-1" id="song-link" type="url" placeholder="https://youtu.be/..."
+                                           value={link} onChange={(e) => handleLinkChange(e.target.value)} onKeyDown={handleLinkKeyDown}/>
+                                    <Button type="button" variant="soft" disabled={previewing || !link.trim()} onClick={handlePreview}>Xem trước</Button>
+                                </div>
+                            </Field>
+                            {previewError && <FieldError className="text-sm">{previewError}</FieldError>}
+                            {preview && (
+                                <>
+                                    <VideoCard image={preview.thumbnailUrl} title={preview.title}
+                                               duration={preview.durationSec} channel={preview.channelTitle}/>
+                                    {preview.alreadyImportedSongId !== null && preview.alreadyImportedSongId !== undefined && (
+                                        <p className="text-sm text-down">
+                                            <span>Bài này đã có</span>{" · "}
+                                            <Link to={`/dashboard/song-update/${preview.alreadyImportedSongId}`} className="font-semibold text-acc-text">Sửa bài này</Link>
+                                        </p>
+                                    )}
+                                </>
+                            )}
+                            <label className="flex w-max cursor-pointer items-center gap-2 text-sm text-ink">
+                                <input type="checkbox" checked={channelAsArtist} onChange={(e) => setChannelAsArtist(e.target.checked)}/>
+                                Dùng kênh làm nghệ sĩ
+                            </label>
+                        </div>
+                    )}
+                    {isEdit && isYouTube && (
+                        <div className="mb-6">
+                            <VideoCard image={song.coverImageUrl} title={song.title} duration={song.duration}/>
+                        </div>
+                    )}
+                    <FormGrid>
+                        <Field label="Tên bài hát" htmlFor="song-title" error={validateError?.title}>
+                            <Input wrapperClassName="bg-soft" id="song-title" placeholder="Tên bài hát"
+                                   invalid={Boolean(validateError?.title)}
                                    {...register("title", {
                                        //    required: "Không được để trống!"
                                    })}
                             />
-                            <ErrorMessage condition={validateError} message={validateError?.title}/>
-                        </Label>
-                        <Label>
-                            <Typography>Nghệ sĩ thực hiện</Typography>
-                            <Flex>
-                                <Select size={4} onChange={(e) => handleAddArtists(e)}>
-                                    <Option value="" text="-- Chọn nghệ sĩ --"></Option>
-                                    {artists && artists.map((artist) => (
-                                        <Option key={artist.artistId}
-                                                value={JSON.stringify(artist)} text={artist.artistName}></Option>
-                                    ))}
-                                </Select>
-                                <ErrorMessage />
-                            </Flex>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {addArtists && addArtists.map((artist, index) => (
-                                    <Flex justifyContent="start" alignItems="center" key={artist.artistId}
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 40,
-                                              borderRadius: 10,
-                                              border: "1px solid #9b4de0",
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Typography>{artist.artistName}</Typography>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={() => handlePopArtist(JSON.stringify(artist))}
-                                                text={"X"}>
-                                        </Button>
-                                    </Flex>
-                                ))}
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Hình ảnh bìa</Typography>
-                            <Flex>
-                                <UploadOneImage className='form-label-child'
-                                                onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.coverImageUrl}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" flexWrap="wrap">
-                                {coverImageUrl &&
-                                    <Flex justifyContent="start" alignItems="center"
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 150,
-                                              borderRadius: 10,
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Avatar shape={'square'} size={150} src={coverImageUrl} alt={coverImageUrl}
-                                                gd={{borderRadius: 10}}/>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={handleRemoveImg}
-                                                text={"X"}>
-                                        </Button>
-                                    </Flex>
-                                }
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Thể loại</Typography>
-                            <Flex>
-                                <Select size={4} onChange={(e) => handleAddGenre(e)}>
-                                    <Option value="" text="-- Thể loại --"></Option>
-                                    {genres && genres.map((genre) => (
-                                        <Option key={genre.genreId}
-                                                value={JSON.stringify(genre)} text={genre.genreName}></Option>
-                                    ))}
-                                </Select>
-                                <ErrorMessage />
-                            </Flex>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {addGenres && addGenres.map((genre, index) => (
-                                    <Flex justifyContent="start" alignItems="center" key={genre.genreId}
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 40,
-                                              borderRadius: 10,
-                                              border: "1px solid #9b4de0",
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Typography>{genre.genreName}</Typography>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={() => handlePopGenre(JSON.stringify(genre))}
-                                                text={"X"}>
-
-                                        </Button>
-                                    </Flex>
-                                ))}
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Bài hát</Typography>
-                            <Flex>
-                                <UploadMp3 className='form-label-child'
-                                           onMp3UrlChange={(url) => handleOneMp3UrlChange(url)}/>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.songUrl}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {mp3Url &&
-                                    <Flex justifyContent="start" alignItems="center" key={genre.genreId}
-                                          gd={{
-                                              position: "relative",
-                                              width: 300,
-                                              height: 40,
-                                              borderRadius: 10,
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <audio src={mp3Url} autoPlay={false} controls={true}/>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={handleRemoveMp3}
-                                                text={"X"}>X</Button>
-                                    </Flex>
-                                }
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Thời lượng</Typography>
-                            <Input size={4} placeholder="Thời lượng bài hát" type="number"
-                                   {...register("duration", {
-                                       //    required: "Không được để trống!"
-                                   })}
-                            />
-                            <ErrorMessage />
-                        </Label>
-                        <Label>
-                            <Typography>Lời bài hát</Typography>
-                            <Editor value={lyrics} onChange={handleChangeLyrics}/>
-                        </Label>
-                        <Label>
-                            <Typography>Album</Typography>
-                            <Select size={4} {...register("album")}>
-                                <Option value="" text="-- Chọn Album --"></Option>
-                                {albums && albums.map((album) => (
-                                    <Option key={album.albumId} value={JSON.stringify(album)}
-                                            text={album.title}></Option>
+                        </Field>
+                        <Field label="Nghệ sĩ thực hiện" htmlFor="song-artist">
+                            <Select wrapperClassName="bg-soft" id="song-artist" value="" onChange={(e) => handleAddArtists(e)}>
+                                <option value="">-- Chọn nghệ sĩ --</option>
+                                {artists && artists.map((artist) => (
+                                    <option key={artist.artistId} value={JSON.stringify(artist)}>{artist.artistName}</option>
                                 ))}
                             </Select>
-                            <ErrorMessage />
-                        </Label>
-                    </Grid>
-                    <Flex className="form-btn-mt">
-                        <Button type="submit" text="Thêm mới" size={4} icon={<IoMdAdd />} gap={1}/>
-                    </Flex>
-                </Form>
-            </Group>
+                            <ChipList>
+                                {addArtists && addArtists.map((artist) => (
+                                    <Chip key={artist.artistId} onRemove={() => handlePopArtist(JSON.stringify(artist))}>{artist.artistName}</Chip>
+                                ))}
+                            </ChipList>
+                        </Field>
+                        {!isYouTube && (
+                            <ImageLinkField id="song-cover" value={coverImageUrl} onChange={setCoverImageUrl} error={validateError?.coverImageUrl} />
+                        )}
+                        <Field label="Thể loại" htmlFor="song-genre">
+                            <Select wrapperClassName="bg-soft" id="song-genre" value="" onChange={(e) => handleAddGenre(e)}>
+                                <option value="">-- Thể loại --</option>
+                                {genres && genres.map((genre) => (
+                                    <option key={genre.genreId} value={JSON.stringify(genre)}>{genre.genreName}</option>
+                                ))}
+                            </Select>
+                            <ChipList>
+                                {addGenres && addGenres.map((genre) => (
+                                    <Chip key={genre.genreId} onRemove={() => handlePopGenre(JSON.stringify(genre))}>{genre.genreName}</Chip>
+                                ))}
+                            </ChipList>
+                        </Field>
+                        {!isYouTube && (
+                            <Field label="Thời lượng" htmlFor="song-duration">
+                                <Input wrapperClassName="bg-soft" id="song-duration" placeholder="Thời lượng bài hát" type="number"
+                                       {...register("duration", {
+                                           //    required: "Không được để trống!"
+                                       })}
+                                />
+                            </Field>
+                        )}
+                        <Field label="Lời bài hát" htmlFor="song-lyrics">
+                            <Textarea className="bg-soft" id="song-lyrics" value={lyrics} onChange={(e) => handleChangeLyrics(e.target.value)} />
+                        </Field>
+                        <Field label="Album" htmlFor="song-album">
+                            <Select wrapperClassName="bg-soft" id="song-album" {...register("album")}>
+                                <option value="">-- Chọn Album --</option>
+                                {albums && albums.map((album) => (
+                                    <option key={album.albumId} value={JSON.stringify(album)}>{album.title}</option>
+                                ))}
+                            </Select>
+                        </Field>
+                    </FormGrid>
+                    {saveError && <FieldError className="mt-6 text-sm">{saveError}</FieldError>}
+                    <div className="mt-8">
+                        <Button type="submit" size="lg" disabled={isSubmitting} icon={<IoMdAdd aria-hidden="true" />}>Lưu</Button>
+                    </div>
+                </form>
+                )}
+            </Panel>
         </Container>
     );
+}
+
+// Tạo và sửa dùng chung form: đổi bài (vd. bấm "Sửa bài này") thì dựng lại từ đầu.
+function SongCreate() {
+    const {id} = useParams();
+    return <SongForm key={id ?? "new"}/>;
 }
 
 export default SongCreate;

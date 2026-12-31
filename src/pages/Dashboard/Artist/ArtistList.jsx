@@ -1,8 +1,8 @@
 import React, {useEffect, useState} from 'react';
-import {Button, Container, Flex, Form, Group, Input, Pagination, Table, Typography} from 'lvq';
+import {Card, Container, IconButton, Pagination, SearchInput, Table} from "../../../ui";
+import {PageHeader, RowActions} from "../DashboardParts";
 import {useNavigate} from "react-router-dom";
 import {CiEdit} from "react-icons/ci";
-import {MdDelete} from "react-icons/md";
 import * as artistService from "../../../core/services/ArtistService";
 import {useForm} from "react-hook-form";
 
@@ -40,51 +40,43 @@ function ArtistList() {
     const columns = [
         {
             key: 'artist',
-            header: 'Tên nghệ sĩ',
+            title: 'Tên nghệ sĩ',
             render: (row) => row.artistName,
         },
         {
             key: 'genre',
-            header: 'Thể loại',
-            render: (row) => row.genres.map(genre => (
-                <a href={"#"} key={genre.genreId}>{genre.genreName}, </a>
-            )),
+            title: 'Thể loại',
+            render: (row) => row.genres.map(genre => genre.genreName).join(", "),
         },
         {
             key: 'album',
-            header: 'Albums',
-            render: (row) => row.albums.map(album => (
-                <a href={"#"} key={album.albumId}>{album.title}, </a>
-            )),
+            title: 'Albums',
+            render: (row) => row.albums.map(album => album.title).join(", "),
         },
         {
             key: 'action',
-            header: '',
+            title: '',
+            align: 'center',
             render: (row) => (
-                <Flex justifyContent='center'>
-                    <Button theme='reset' text='' onClick={()=> navigate(`/dashboard/artist-update/${row.artistId}`)}
-                            icon={<CiEdit size={22} color='#eab308' />} />
-                    <Button theme='reset' text='' icon={<MdDelete size={22} color='red' />} />
-                </Flex>
+                <RowActions>
+                    <IconButton label={`Sửa ${row.artistName}`} title="Sửa" size={36} onClick={() => navigate(`/dashboard/artist-update/${row.artistId}`)}>
+                        <CiEdit size={20} aria-hidden="true" />
+                    </IconButton>
+                </RowActions>
             ),
         },
     ];
 
     return (
         <Container>
-            <Flex justifyContent='between'>
-                <Typography tag="h1">Danh sách nghệ sĩ</Typography>
-                <Button text='Thêm mới' onClick={() => navigate("/dashboard/artist-create")} />
-            </Flex>
-            <Group className=''>
-                <Form className={'bg-transparent'} onSubmit={handleSubmit(onSubmit)} >
-                    <Input type="text" gd={{ maxWidth: "400px" }} {...register("contentSearch")}
-                           placeholder='Tìm kiếm nghệ sĩ ...' />
-                    <Button type={"submit"} text='Tìm kiếm' gd={{display: "none"}}/>
-                </Form>
-                <Table border={false} columns={columns} data={artists} rowKey={"id"} />
-                <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
-            </Group>
+            <PageHeader title="Danh sách nghệ sĩ" actionLabel="Thêm mới" onAction={() => navigate("/dashboard/artist-create")} />
+            <Card className="flex flex-col gap-5">
+                <form onSubmit={handleSubmit(onSubmit)} role="search" className="max-w-[400px]">
+                    <SearchInput wrapperClassName="bg-soft" aria-label="Tìm kiếm nghệ sĩ" placeholder="Tìm kiếm nghệ sĩ ..." {...register("contentSearch")} />
+                </form>
+                <Table columns={columns} data={artists} rowKey="artistId" />
+                <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
+            </Card>
         </Container>
     );
 }

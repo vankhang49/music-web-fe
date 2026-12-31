@@ -1,42 +1,25 @@
-import {Avatar, Button, Card, Grid, Modal, Typography} from 'lvq';
 import React from 'react';
 import {toast} from "react-toastify";
 import {CiLogout} from "react-icons/ci";
 import * as authenticationService from "../../core/services/AuthenticationService";
+import {Avatar, Button, Modal} from "../../ui";
 
-export const ModalMenuHeader = ({isOpen, onClose, avatar, fullName}) => {
+export const ModalMenuHeader = ({isOpen, onClose, avatar, fullName, frameUrl}) => {
     const handleLogout = async () => {
-        authenticationService.logout();
+        // logout luôn xoá phiên trong bộ nhớ và về trang chủ, kể cả khi BE lỗi.
+        authenticationService.logout().catch((e) => console.error(e));
         toast.success("Đăng xuất thành công");
     }
 
     return (
-            <Modal isOpen={isOpen} onClose={onClose}
-                   displayCoat={false}
-                   idControl="avatar_active_modal_sigup"
-                   position="relative" gd={{width: "20%", height: '60%', top: '9%', right: '1%', borderRadius: '10px'}}>
-
-                <Grid gd={{maxWidth: "400px", display: "flex"}}>
-                    <Avatar src={avatar} size={50}/>
-                    <Typography center={true} gd={{textAlign: 'center'}} tag={"h4"}>{fullName}</Typography>
-                </Grid>
-                <Grid gd={{
-                    display: "flex",
-                    justifyContent: "space-around",
-                    alignItems: "center",
-                    border: "2px solid white",
-                    borderRadius: "10px",
-                    height: '40px',
-                    position: 'absolute',
-                    bottom: '10px',
-                    width: "90%",
-                    cursor: "pointer"
-                }}
-                >
-                    <Button text="Đăng xuất" gap={2} theme="log_out" icon={<CiLogout size={22}/>}
-                            gd={{marginTop: "auto"}} onClick={handleLogout}/>
-                </Grid>
-            </Modal>
-
+        <Modal open={isOpen} onClose={onClose} title="Tài khoản" className="max-w-sm">
+            <div className="flex items-center gap-3">
+                <Avatar src={avatar} name={fullName} size={50} alt="" frameUrl={frameUrl}/>
+                <h4 className="m-0 text-base font-bold text-ink">{fullName}</h4>
+            </div>
+            <Button variant="soft" className="mt-6 w-full" icon={<CiLogout size={22}/>} onClick={handleLogout}>
+                Đăng xuất
+            </Button>
+        </Modal>
     );
 };

@@ -1,6 +1,8 @@
 import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
 import { toast } from "react-toastify";
+import { readUser } from "../../utils/readUser";
+import { clearAuth, getAuthState } from "../auth/authStore";
 
 const baseURL = process.env.REACT_APP_API_URL;
 
@@ -9,11 +11,12 @@ axios.defaults.withCredentials = true;
 export const login = async (data) => {
     try {
         const response = await axios.post(`${baseURL}/api/auth/authenticate`, data)
-        console.log(response.data);
         return response.data;
     } catch (error) {
-        toast.error(error.response.data.message);
-        return error;
+        toast.error(error.response
+            ? error.response.data?.message || "Đăng nhập thất bại"
+            : "Lỗi mạng, vui lòng thử lại");
+        throw error;
     }
 }
 
@@ -26,19 +29,18 @@ export const register = async (userData) => {
     }
 }
 
-export const getYourProfile = async (token) => {
-    try{
-        const response = await axiosClient.get(`get-profile`);
-        console.log(response.data)
-        return response.data;
-    }catch(err){
-        console.log(err);
-    }
+/** Hồ sơ người đang đăng nhập theo cookie (kèm roles). Lỗi (401 khách, mạng, 5xx) được ném ra để AuthContext phân biệt. */
+export const getProfile = async () => {
+    const response = await axiosClient.get(`get-profile`);
+    return response.data;
 }
 
 export const updatePasswordUser = async (userData, token) => {
+    const userId = readUser()?.userId;
+    if (userId === undefined || userId === null) {
+        throw new Error("Bạn chưa đăng nhập, không thể đổi mật khẩu");
+    }
     try{
-        const userId = localStorage.getItem("id");
         const response = await axiosClient.put(`update-password/${userId}`, userData);
         console.log(response)
         return response.data;
@@ -50,47 +52,15 @@ export const updatePasswordUser = async (userData, token) => {
 }
 
 /**AUTHENTICATION CHECKER */
+/** Luôn gọi BE để xoá cookie (kể cả khi FE đang coi là khách); dù BE lỗi vẫn xoá phiên trong bộ nhớ và về trang chủ. */
 export const logout = async() => {
     try {
-        const userId = JSON.parse(localStorage.getItem("user")).userId || JSON.parse(localStorage.getItem("user")).uid ;
-        await axios.post(` http://localhost:8080/api/auth/logout?userId=${userId}`);
-        localStorage.removeItem("user");
+        await axiosClient.post(`logout`);
+    } finally {
+        clearAuth();
         window.location.href = "/";
-    } catch (e) {
-        throw e;
     }
 }
 
-export const isAuthenticated = () =>{
-    const user=JSON.parse(localStorage.getItem("user"));
-    const token=user?.token;
-    return !!token
-}
-export const getRoles = async () => {
-    try {
-        const response = await axiosClient.get(`${baseURL}/api/auth/user-role`)
-        return response.data;
-    } catch (e) {
-        return [];
-    }
-}
-export const isAdmin = async() =>{
-    const roles = await getRoles();
-    return roles.some(role => role.roleName === 'ROLE_ADMIN');
-
-}
-export const isAssistant = async() =>{
-    const roles = await getRoles();
-    return roles.some(role => role.roleName === 'ROLE_ASSISTANT');
-
-}
-export const isListener = async() =>{
-    const roles = await getRoles();
-    return roles.some(role => role.roleName === 'ROLE_LISTENER');
-
-}
-
-
-export const adminOnly = () =>{
-    return this.isAuthenticated() && this.isAdmin();
-}
+/** Theo trạng thái trong bộ nhớ (lấy từ get-profile). Trong component nên dùng useAuth() để tự cập nhật. */
+export const isAuthenticated = () => getAuthState().status === "authenticated";

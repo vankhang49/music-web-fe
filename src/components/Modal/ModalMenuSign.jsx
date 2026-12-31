@@ -1,77 +1,121 @@
-import {useState} from "react";
-import {Button, Grid, Modal, Typography, Input, Label, Flex, Form, ErrorMessage, RenderIf} from "lvq";
+import {useEffect, useState} from "react";
+import {Button, FieldError, IconButton, Input, Modal} from "../../ui";
 import {CiUser} from "react-icons/ci";
 import {ReactComponent as Google} from "../../assets/icons/icons8-google.svg";
 import {ReactComponent as Facebook} from "../../assets/icons/icons8-facebook.svg";
 import {useForm} from "react-hook-form";
-import {jwtDecode} from "jwt-decode";
 import {toast} from "react-toastify";
 import * as authenticationService from "../../core/services/AuthenticationService";
-import {useNavigate} from "react-router-dom";
 import {FaArrowLeftLong} from "react-icons/fa6";
 import {IoMdClose} from "react-icons/io";
-import {doSignInWithEmailAndPassword, doSignInWithFacebook, doSignInWithGoogle, useAuth} from '../../firebase'
-import {IoIosWarning} from "react-icons/io";
+import {doSignInWithFacebook, doSignInWithGoogle} from '../../firebase'
+import {useAuth} from "../../core/contexts/AuthContext";
+import {ForgotPasswordView} from "./ForgotPasswordView";
 
-const ModalMenuSignUp = ({isOpen, onClose}) => {
+const NETWORK_MESSAGE = "Lỗi mạng, vui lòng thử lại";
+// Đăng nhập 200 nhưng get-profile ngay sau đó không xác nhận phiên.
+const SESSION_NOT_STORED = "SESSION_NOT_STORED";
+const PROFILE_UNAVAILABLE = "PROFILE_UNAVAILABLE";
+const AFTER_LOGIN_MESSAGES = {
+    [SESSION_NOT_STORED]: "Đăng nhập thành công nhưng trình duyệt không lưu được phiên, hãy kiểm tra chặn cookie",
+    [PROFILE_UNAVAILABLE]: "Không tải được thông tin tài khoản, vui lòng thử lại",
+};
+const afterLoginError = (code) => Object.assign(new Error(AFTER_LOGIN_MESSAGES[code]), {code});
+const SILENT_SOCIAL_CODES = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
+const SOCIAL_CODE_MESSAGES = {
+    "auth/popup-blocked": "Trình duyệt đã chặn cửa sổ đăng nhập, hãy cho phép popup rồi thử lại",
+    "auth/network-request-failed": NETWORK_MESSAGE,
+    "auth/account-exists-with-different-credential": "Email này đã đăng ký bằng phương thức khác",
+};
+
+const ModalMenuSignUp = ({isOpen, onClose, initialView}) => {
 
     const [isSignIn, setIsSignIn] = useState(false);
-    const [isSignUp, setIsSignUp] = useState(false);
-    const isAuthenticated = authenticationService.isAuthenticated();
+    const [isSignUp, setIsSignUp] = useState(initialView === "signup");
+    const [isForgot, setIsForgot] = useState(false);
+    const [notice, setNotice] = useState("");
+    const {refresh} = useAuth();
     const {
         register,
         handleSubmit,
         formState: {errors},
         reset,
+        setFocus,
     } = useForm({criteriaMode: "all"});
-    const navigate = useNavigate();
 
     const [validateError, setValidateError] = useState([]);
+
+    // Vào màn đăng nhập (từ quên mật khẩu, đăng ký...): đưa focus vào ô email vì nút vừa bấm đã bị gỡ.
+    useEffect(() => {
+        if (isSignIn) setFocus("email");
+    }, [isSignIn, setFocus]);
 
     const showSignIn = () => {
         setIsSignIn(true);
         setIsSignUp(false);
+        setIsForgot(false);
+        setNotice("");
         reset();
+    };
+
+    const showForgot = () => {
+        setIsForgot(true);
+        setIsSignIn(false);
+        setIsSignUp(false);
+        setNotice("");
+    };
+
+    // Đặt lại mật khẩu xong: về màn đăng nhập, điền sẵn email.
+    const handleResetDone = (email) => {
+        setIsForgot(false);
+        setIsSignIn(true);
+        setNotice("Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.");
+        reset({email, password: ""});
     };
 
     const showSignUp = () => {
         setIsSignUp(true);
         setIsSignIn(false);
+        setIsForgot(false);
+        setNotice("");
         reset();
     };
     const handleBackClick = () => {
         setIsSignIn(false);
         setIsSignUp(false);
+        setIsForgot(false);
+        setNotice("");
         reset();
         setValidateError([]);
     };
+    // JWT nằm trong cookie httpOnly do máy chủ đặt; thông tin người dùng lấy lại từ get-profile
+    // và chỉ giữ trong bộ nhớ (không ghi localStorage/sessionStorage).
+    const completeLogin = async (data, successMessage) => {
+        const okStatus = data?.statusCode === undefined || data.statusCode === 200;
+        if (!okStatus || data.userId === undefined || data.userId === null) {
+            throw new Error("Phản hồi đăng nhập không hợp lệ");
+        }
+        // Xác định trước khi refresh(): trang /login (LoginPage) tự chuyển đi khi trạng thái thành authenticated,
+        // nên ở đó hộp thoại không tự đóng hay navigate.
+        const onLogin = window.location.pathname === "/login";
+        const {status} = await refresh();
+        // get-profile 401 sau khi BE đã đặt cookie → trình duyệt không lưu/gửi cookie; 5xx/mạng → error.
+        if (status === "guest") throw afterLoginError(SESSION_NOT_STORED);
+        if (status !== "authenticated") throw afterLoginError(PROFILE_UNAVAILABLE);
+        if (!onLogin) onClose?.();
+        toast.success(successMessage);
+    };
+
     const handleSignInSubmit = async (data) => {
         try {
             const userData = await authenticationService.login(data);
-            const user = {
-                token: userData.token,
-                fullName: userData.fullName,
-                avatar: userData.avatar,
-                userId: userData.userId,
-            };
-            if (user) {
-                localStorage.setItem("user", JSON.stringify(user));
-                const decodedToken = jwtDecode(userData.token);
-                if (decodedToken && window.location.pathname !== "/login") {
-                    onClose()
-                    toast.success("Đăng nhập thành công!");
-                }
-                if (window.location.pathname == "/login") {
-                    toast.success("Đăng nhập thành công!");
-                    navigate("/dashboard");
-                }
-            }
+            await completeLogin(userData, "Đăng nhập thành công!");
             reset();
         } catch (error) {
-            console.log('Error la :', error);
-
             setValidateError(error);
-            toast.error("Đăng nhập thất bại");
+            // Lỗi từ máy chủ/mạng đã được login() báo; chỉ báo thêm cho lỗi khác.
+            if (AFTER_LOGIN_MESSAGES[error.code]) toast.error(error.message);
+            else if (!error.isAxiosError) toast.error("Đăng nhập thất bại");
         }
     };
     const handleSignUpSubmit = async (data) => {
@@ -94,235 +138,163 @@ const ModalMenuSignUp = ({isOpen, onClose}) => {
         }
     };
 
-    const logIn = (userData) => {
+    const logIn = async (userData) => {
         if (userData.data.statusCode === 200) {
-            const user = {
-                token: userData.data.token,
-                fullName: userData.data.fullName,
-                avatar: userData.data.avatar,
-                userId: userData.data.userId
-            };
-            if (user) {
-                localStorage.setItem("user", JSON.stringify(user));
-                const decodedToken = jwtDecode(userData.data.token);
-                if (decodedToken && window.location.pathname !== "/login") {
-                    onClose()
-                    toast.success(userData.data.message);
-                }
-                if (window.location.pathname == "/login") {
-                    toast.success(userData.data.message);
-                    navigate("/dashboard");
-                }
-            }
+            await completeLogin(userData.data, userData.data.message);
             reset();
         }
     }
-    const onGoogleSignIn = async (e) => {
+
+    // Lỗi đăng nhập Google/Facebook. Người dùng tự đóng popup/từ chối thì không coi là lỗi.
+    const handleSocialError = (error) => {
+        if (SILENT_SOCIAL_CODES.includes(error.code)) return;
+        if (AFTER_LOGIN_MESSAGES[error.code]) {
+            toast.error(error.message);
+            return;
+        }
+        const known = error.response?.data?.message
+            || (error.isAxiosError && !error.response ? NETWORK_MESSAGE : SOCIAL_CODE_MESSAGES[error.code]);
+        if (!known) console.error(error);
+        toast.error(known || "Đăng nhập thất bại, thử lại sau");
+    };
+
+    const onGoogleSignIn = async () => {
         try {
-            const userData = await doSignInWithGoogle();
-            logIn(userData);
+            await logIn(await doSignInWithGoogle());
         } catch (error) {
-            const message = error.duplicateEmail
-                ? `Email ${error.duplicateEmail} đã được sử dụng bởi tài khoản khác. Vui lòng thử lại với tài khoản khác.`
-                : "Đăng nhập thất bại do lỗi từ hệ thống!";
-            toast.error(message);
-            setValidateError(error);
-            toast.error(error.response?.data.message);
+            handleSocialError(error);
         }
     };
 
-    const onFacebookSignIn = async (e) => {
+    const onFacebookSignIn = async () => {
         try {
-            const user = await doSignInWithFacebook();
-            logIn(user);
+            await logIn(await doSignInWithFacebook());
         } catch (error) {
-            const message = error.duplicateEmail
-                ? `Email ${error.duplicateEmail} đã được sử dụng bởi tài khoản khác. Vui lòng thử lại với tài khoản khác.`
-                : "Đăng nhập facebook thất bại do lỗi từ hệ thống!";
-            toast.error(message);
-            setValidateError(error);
+            handleSocialError(error);
         }
     };
 
+    const dialogLabel = isForgot ? "Quên mật khẩu" : isSignUp ? "Đăng ký" : "Đăng nhập";
+    const onLoginPage = window.location.pathname === "/login";
+    const fieldError = (name) => {
+        const message = errors?.[name]?.message || (typeof validateError?.[name] === "string" ? validateError[name] : null);
+        return message ? <FieldError className="m-0 mt-1 pl-4">{message}</FieldError> : null;
+    };
+    const switchLink = (question, label, onClick) => (
+        <p className="m-0 mt-4 text-center text-sm text-muted">
+            {question}{" "}
+            <button type="button" onClick={onClick}
+                    className="cursor-pointer border-0 bg-transparent p-0 font-bold text-ink underline">{label}</button>
+        </p>
+    );
+    const topBar = (
+        <div className="mb-2 flex items-center justify-between">
+            <IconButton label="Quay lại" size={40} onClick={handleBackClick}><FaArrowLeftLong size={18}/></IconButton>
+            {!onLoginPage && <IconButton label="Đóng" size={40} onClick={onClose}><IoMdClose size={20}/></IconButton>}
+        </div>
+    );
+    const socialBtn = "w-full max-w-sm justify-start border-[1.5px] border-line [&>svg]:h-5 [&>svg]:w-5";
+
+    const body = (
+        <>
+            {!isSignIn && !isSignUp && !isForgot && (
+                <>
+                    <h2 className="m-0 text-center text-[26px] font-extrabold tracking-[-.02em] text-ink">Đăng nhập vào Music Streaming</h2>
+                    <div className="mt-6 flex flex-col items-center gap-3">
+                        <Button variant="outline" size="lg" className={socialBtn} icon={<CiUser size={21}/>} onClick={showSignIn}>
+                            Sử dụng email / số điện thoại
+                        </Button>
+                        <Button variant="outline" size="lg" className={socialBtn} icon={<Google/>} disabled={isSignIn}
+                                onClick={(e) => onGoogleSignIn(e)}>
+                            {isSignIn ? "Đang đăng nhập ..." : "Đăng nhập với Google"}
+                        </Button>
+                        <Button variant="outline" size="lg" className={socialBtn} icon={<Facebook/>} disabled={isSignIn}
+                                onClick={(e) => onFacebookSignIn(e)}>
+                            {isSignIn ? "Đang đăng nhập ..." : "Đăng nhập với Facebook"}
+                        </Button>
+                    </div>
+                    {switchLink("Bạn chưa có tài khoản", "Đăng ký", showSignUp)}
+                    <p className="m-0 mt-3 text-center text-xs text-muted">
+                        Việc bạn tiếp tục sử dụng trang web này đồng nghĩa bạn đồng ý với điều khoản sử dụng
+                        của chúng tôi
+                    </p>
+                </>
+            )}
+            {/* Phần Đăng nhập tài khoản */}
+            {isSignIn && (
+                <>
+                    {topBar}
+                    <h2 className="m-0 text-center text-2xl font-extrabold text-ink">Đăng nhập</h2>
+                    {notice && <p role="status" className="m-0 mt-3 text-center text-sm text-ink">{notice}</p>}
+                    <form onSubmit={handleSubmit(handleSignInSubmit)} className="mt-6 flex flex-col gap-4">
+                        <div>
+                            <Input wrapperClassName="bg-soft" aria-label="Email"
+                                   {...register("email", {required: "* Bắt buộc nhập trường này"})}
+                                   type="email" placeholder="Nhập email"/>
+                            {fieldError("email")}
+                        </div>
+                        <div>
+                            <Input wrapperClassName="bg-soft" aria-label="Mật khẩu"
+                                   {...register("password", {required: "* Bắt buộc nhập trường này"})}
+                                   type="password" placeholder="Nhập mật khẩu"/>
+                            {fieldError("password")}
+                        </div>
+                        <Button type="submit" size="lg">Đăng nhập</Button>
+                    </form>
+                    <p className="m-0 mt-3 text-center text-sm">
+                        <button type="button" onClick={showForgot}
+                                className="cursor-pointer border-0 bg-transparent p-0 font-bold text-ink underline">Quên mật khẩu?</button>
+                    </p>
+                    {switchLink("Bạn chưa có tài khoản ?", "Đăng ký", showSignUp)}
+                </>
+            )}
+
+            {isForgot && (
+                <ForgotPasswordView onBack={showSignIn} onDone={handleResetDone}/>
+            )}
+
+            {/* Phần Đăng ký tài khoản */}
+            {isSignUp && (
+                <>
+                    {topBar}
+                    <h2 className="m-0 text-center text-2xl font-extrabold text-ink">Đăng ký tài khoản</h2>
+                    <form onSubmit={handleSubmit(handleSignUpSubmit)} className="mt-6 flex flex-col gap-4">
+                        <div>
+                            <Input wrapperClassName="bg-soft" aria-label="Email"
+                                   {...register("newEmail", {required: "* Bắt buộc nhập trường này"})}
+                                   type="email" placeholder="Nhập email "/>
+                            {fieldError("newEmail")}
+                        </div>
+                        <div>
+                            <Input wrapperClassName="bg-soft" aria-label="Mật khẩu"
+                                   {...register("newPassword", {required: "* Bắt buộc nhập trường này"})}
+                                   type="password" placeholder="Nhập mật khẩu"/>
+                            {fieldError("newPassword")}
+                        </div>
+                        <div>
+                            <Input wrapperClassName="bg-soft" aria-label="Xác nhận mật khẩu"
+                                   {...register("confirmPassword", {required: "* Bắt buộc nhập trường này"})}
+                                   type="password" placeholder="Xác nhận mật khẩu"/>
+                            {fieldError("confirmPassword")}
+                        </div>
+                        <Button type="submit" size="lg">Đăng ký</Button>
+                    </form>
+                    {switchLink("Bạn đã có tài khoản ?", "Đăng nhập", showSignIn)}
+                </>
+            )}
+        </>
+    );
+
+    // Trang /login: form nằm ngay trong trang (không phủ nền); nơi khác: hộp thoại.
+    if (onLoginPage) {
+        return isOpen
+            ? <section aria-label={dialogLabel} className="mx-auto my-10 w-full max-w-[496px] rounded-card bg-card p-6 text-ink">{body}</section>
+            : null;
+    }
     return (
-
-        <Modal isOpen={isOpen} onClose={onClose} gd={{padding: "0.5rem"}} className="shadow shadow-slate-400">
-            <>
-                {!isSignIn && !isSignUp && (
-                    <>
-                        <Typography tag="h2" center className="text-[1.75rem]">Đăng nhập vào Music
-                            Streaming</Typography>
-                        <Grid gap={4} gd={{marginTop: "2rem"}} center>
-                            <Button
-                                theme="sign_up"
-                                size={4}
-                                text="Sử dụng email / số điện thoại"
-                                icon={<CiUser size={21}/>}
-                                gap={8}
-                                rounded="rounded-full"
-                                onClick={showSignIn}
-                                className="w-3/4"
-                            />
-                            <Button
-                                disabled={isSignIn}
-                                theme="sign_up"
-                                size={4}
-                                text={isSignIn ? 'Đang đăng nhập ...' : 'Đăng nhập với Google'}
-                                icon={<Google/>}
-                                gap={8}
-                                rounded="rounded-full"
-                                className="w-3/4"
-                                onClick={(e) => {
-                                    onGoogleSignIn(e)
-                                }}
-
-                            />
-                            <Button
-                                disabled={isSignIn}
-                                theme="sign_up"
-                                size={4}
-                                text={isSignIn ? 'Đang đăng nhập ...' : 'Đăng nhập với Facebook'}
-                                icon={<Facebook/>}
-                                gap={8}
-                                rounded="rounded-full"
-                                className="w-3/4"
-                                onClick={(e) => {
-                                    onFacebookSignIn(e)
-                                }}
-                            />
-                            {
-                                validateError.duplicateEmail && (
-                                    <Flex align="center" gd={{ marginTop: "1rem",width:"70%"}} >
-                                        <IoIosWarning size={27} color="red" style={{marginTop:5}} />
-                                        <Typography gd={{ color: 'red' }} center={true}>
-                                            Email "{validateError.duplicateEmail}" đã được sử dụng bởi phương thức đăng nhập khác.
-                                        </Typography>
-                                    </Flex>
-                                )
-                            }
-                            <Flex>
-                                <Typography>Bạn chưa có tài khoản</Typography>
-                                <Button theme="reset" text="Đăng ký" gd={{textDecoration: "underline"}}
-                                        onClick={showSignUp}/>
-                            </Flex>
-                            <Typography gd={{textAlign: 'center'}}>
-                                Việc bạn tiếp tục sử dụng trang web này đồng nghĩa bạn đồng ý với điều khoản sử dụng
-                                của chúng tôi
-                            </Typography>
-                        </Grid>
-                    </>
-                )}
-                {/* Phần Đăng nhập tài khoản */}
-                {isSignIn && (
-                    <>
-                        <Flex between>
-                            <Button onClick={handleBackClick} theme="reset"
-                                    icon={<FaArrowLeftLong size={22}/>}></Button>
-                            <RenderIf isTrue={window.location.pathname !== "/login"}>
-                                <Button onClick={onClose} theme="reset" icon={<IoMdClose size={22}/>}></Button>
-                            </RenderIf>
-                        </Flex>
-                        <Typography tag="h2" center>Đăng nhập</Typography>
-                        <Form onSubmit={handleSubmit(handleSignInSubmit)} className="md:min-w-[448px] mt-6">
-                            <Grid gap={4}>
-                                <Label>
-                                    <Input
-                                        size={5}
-                                        {...register("email", {
-                                            required: "* Bắt buộc nhập trường này",
-                                        })}
-                                        type="email"
-                                        placeholder="Nhập email"
-                                    />
-                                    <ErrorMessage condition={errors?.email || validateError?.email}
-                                                  message={errors?.email?.message}/>
-                                </Label>
-                                <Label>
-                                    <Input
-                                        size={5}
-                                        {...register("password", {
-                                            required: "* Bắt buộc nhập trường này",
-                                        })}
-                                        type="password"
-                                        placeholder="Nhập mật khẩu"
-                                    />
-                                    <ErrorMessage condition={errors?.password || validateError?.password}
-                                                  message={errors?.password?.message}/>
-                                </Label>
-                                <Button type="submit" size={4} text="Đăng nhập"></Button>
-                            </Grid>
-                        </Form>
-                        <Flex>
-                            <Typography>Bạn chưa có tài khoản ?</Typography>
-                            <Button theme="reset" text="Đăng ký" gd={{textDecoration: "underline"}}
-                                    onClick={showSignUp}/>
-                        </Flex>
-                    </>
-                )}
-
-                {/* Phần Đăng ký tài khoản */}
-                {isSignUp && (
-                    <>
-                        <Flex between>
-                            <Button onClick={handleBackClick} theme="reset"
-                                    icon={<FaArrowLeftLong size={22}/>}></Button>
-                            <RenderIf isTrue={window.location.pathname !== "/login"}>
-                                <Button onClick={onClose} theme="reset" icon={<IoMdClose size={22}/>}></Button>
-                            </RenderIf>
-                        </Flex>
-                        <Typography tag="h2" center>Đăng ký tài khoản</Typography>
-                        <Form onSubmit={handleSubmit(handleSignUpSubmit)} className="md:min-w-[448px] mt-6">
-                            <Grid gap={4}>
-                                <Label>
-                                    <Input
-                                        size={5}
-                                        {...register("newEmail", {
-                                            required: "* Bắt buộc nhập trường này",
-                                        })}
-                                        type="email"
-                                        placeholder="Nhập email "
-                                    />
-                                    <ErrorMessage condition={errors?.newEmail || validateError?.newEmail}
-                                                  message={errors?.newEmail?.message}/>
-                                </Label>
-                                <Label>
-                                    <Input
-                                        size={5}
-                                        {...register("newPassword", {
-                                            required: "* Bắt buộc nhập trường này",
-                                        })}
-                                        type="password"
-                                        placeholder="Nhập mật khẩu"
-                                    />
-                                    <ErrorMessage condition={errors?.newPassword || validateError?.newPassword}
-                                                  message={errors?.newPassword?.message}/>
-                                </Label>
-                                <Label>
-                                    <Input
-                                        size={5}
-                                        {...register("confirmPassword", {
-                                            required: "* Bắt buộc nhập trường này",
-                                        })}
-                                        type="password"
-                                        placeholder="Xác nhận mật khẩu"
-                                    />
-                                    <ErrorMessage
-                                        condition={errors?.confirmPassword || validateError?.confirmPassword}
-                                        message={errors?.confirmPassword?.message}/>
-                                </Label>
-                                <Button type="submit" size={4} text="Đăng ký"></Button>
-                            </Grid>
-                        </Form>
-                        <Flex center={true}>
-                            <Typography>Bạn đã có tài khoản ?</Typography>
-                            <Button theme="reset" text="Đăng nhập" gd={{textDecoration: "underline"}}
-                                    onClick={showSignIn}/>
-                        </Flex>
-                    </>
-                )}
-            </>
+        <Modal open={isOpen} onClose={onClose} label={dialogLabel} className="max-w-[496px]">
+            {body}
         </Modal>
-
     );
 };
 

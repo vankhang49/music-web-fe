@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import "./PopUp.scss";
-import {Button, Flex, Group, Typography} from "lvq";
+import {IconButton} from "../../ui";
 import hi from "../../assets/gif/panda-hi.gif";
 import bravo from "../../assets/gif/cute-dancing-panda.gif";
 import naive from "../../assets/gif/dudu-cute-dudu-blur.gif";
@@ -46,19 +46,21 @@ export const PopUpProvider = ({ children }) => {
 
             <div className={"popup-message"}>
                 {popups.map((popup) => (
-                    <div className={`popup ${popup.isExiting ? "exit" : ""}`}>
-                        <Flex className={'popup-action'}>
+                    <div key={popup.id} role="status" className={`popup ${popup.isExiting ? "exit" : ""}`}>
+                        <div className={'popup-action flex'}>
                             <img src={popup.type === 'success' ? bravo
                                 : popup.type === 'error' ? sorry
                                 : popup.type === 'warning' ? naive
                                 : popup.type === 'info' ? me
-                                : hi } alt="hi"/>
-                        </Flex>
-                        <Flex className={`${popup.type} popup-content`}>
-                            <Typography tag={"p"}>{popup.message}</Typography>
-                            <Button className={'close-popup'} theme={'reset'} onClick={() => onClose(popup.id)}
-                                    icon={<ImCancelCircle />}></Button>
-                        </Flex>
+                                : hi } alt=""/>
+                        </div>
+                        <div className={`${popup.type} popup-content flex items-center`}>
+                            <p className="m-0 pr-8">{popup.message}</p>
+                            <IconButton label="Đóng thông báo" size={25} className={'close-popup bg-transparent'}
+                                        onClick={() => onClose(popup.id)}>
+                                <ImCancelCircle />
+                            </IconButton>
+                        </div>
                     </div>
                 ))}
             </div>

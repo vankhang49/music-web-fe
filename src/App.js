@@ -1,4 +1,4 @@
-import {BrowserRouter as Router, Routes, Route} from 'react-router-dom';
+import {BrowserRouter as Router, Routes, Route, Navigate} from 'react-router-dom';
 import routes, {adminRoutes, userRoutes} from './routes';
 import PrivateRoute from './utils/PrivateRoute';
 import './assets/styles/global.scss';
@@ -10,14 +10,16 @@ import LayoutHome from "./layouts/LayoutHome";
 import LayoutDashboard from "./layouts/LayoutDashboard";
 import LoginPage from "./pages/Login/LoginPage";
 import {LoginForm} from "./pages/Login/LoginForm";
-import {RegisterForm} from "./pages/Login/RegisterForm";
-import {AuthProvider} from "./firebase";
+import {AuthProvider} from "./core/contexts/AuthContext";
 import {PopUpProvider} from "./core/contexts/PopUpContext";
+import {AppearanceProvider} from "./core/contexts/AppearanceContext";
 
 AOS.init();
 
 function App() {
     return (
+        <AuthProvider>
+        <AppearanceProvider>
         <PopUpProvider>
             <PlayMusicProvider>
                 <Router>
@@ -65,11 +67,13 @@ function App() {
                             })}
                         </Route>
                         <Route path={"/login"} element={<LoginPage/>}/>
-                        <Route path={"/register"} element={<RegisterForm/>}/>
+                        <Route path={"/register"} element={<Navigate to="/login" replace state={{view: "signup"}}/>}/>
                     </Routes>
                 </Router>
             </PlayMusicProvider>
         </PopUpProvider>
+        </AppearanceProvider>
+        </AuthProvider>
     );
 }
 

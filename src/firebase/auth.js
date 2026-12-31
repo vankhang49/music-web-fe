@@ -1,45 +1,29 @@
-import {getAuth} from "firebase/auth";
-import {signInWithPopup, GoogleAuthProvider, FacebookAuthProvider} from "firebase/auth";
-import axiosClient from "../utils/axiosClient";
+import {signInWithPopup, signOut, GoogleAuthProvider, FacebookAuthProvider} from "firebase/auth";
 import axios from "axios";
+import {auth} from "./firebaseConfig";
 
-
-// Google Sign-In
-export const doSignInWithGoogle = async () => {
-    const auth = getAuth();
-    const googleProvider = new GoogleAuthProvider();
-
-    googleProvider.setCustomParameters({
+// Mở popup của nhà cung cấp rồi đổi ID token Firebase lấy phiên đăng nhập của BE.
+const signInWithProvider = async (Provider) => {
+    const provider = new Provider();
+    provider.setCustomParameters({
         prompt: 'consent'
     });
 
+    const result = await signInWithPopup(auth, provider);
     try {
-        const result = await signInWithPopup(auth, googleProvider);
-        const user = result.user;
-        const accessToken = user.accessToken;
-        const resultLogin = await axios.post("http://localhost:8080/api/auth/oauth2-login", accessToken);
-        return resultLogin;
-    } catch (error) {
-
-        throw error;
+        const idToken = await result.user.getIdToken();
+        return await axios.post(`${process.env.REACT_APP_API_URL}/api/auth/oauth2-login`, idToken, {
+            headers: {"Content-Type": "text/plain"},
+            withCredentials: true,
+        });
+    } finally {
+        // Firebase chỉ dùng để lấy ID token, không giữ phiên; lỗi signOut không được che kết quả đăng nhập.
+        await signOut(auth).catch(() => {});
     }
 };
+
+// Google Sign-In
+export const doSignInWithGoogle = () => signInWithProvider(GoogleAuthProvider);
 
 // Facebook Sign-In
-export const doSignInWithFacebook = async () => {
-    const auth = getAuth();
-    const facebookProvider = new FacebookAuthProvider();
-    facebookProvider.setCustomParameters({
-        prompt: 'consent'
-    })
-    try {
-        const result = await signInWithPopup(auth, facebookProvider);
-        const user = result.user;
-        const accessToken = user.accessToken;
-        const resultLogin = await axios.post("http://localhost:8080/api/auth/oauth2-login", accessToken);
-        console.log(resultLogin);
-        return resultLogin;
-    } catch (error) {
-        throw error;
-    }
-};
+export const doSignInWithFacebook = () => signInWithProvider(FacebookAuthProvider);

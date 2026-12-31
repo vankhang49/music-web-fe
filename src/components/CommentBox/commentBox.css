@@ -1,28 +1,3 @@
-.comment {
-    max-width: 350px;
-    min-width: 250px;
-    width: 100%;
-    height: 600px;
-    position: fixed;
-    top: 0;
-    right: 0;
-    border-radius: 15px;
-    background: var(--bg-comment)!important;
-    transform: translateY(-100%);
-    transition: transform 0.3s ease;
-
-    .comment-content {
-        background: var(--bg-content-comment)!important;
-        border-radius: 25px;
-        height: 80%;
-        padding: 10px;
-    }
-}
-
-.comment.active-comment {
-    transform: translateY(0);
-}
-
 @keyframes fadeIn {
     from {
         opacity: 0;

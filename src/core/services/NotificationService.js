@@ -1,11 +1,11 @@
 import axiosClient from "../../utils/axiosClient";
+import {readUser} from "../../utils/readUser";
 
 export const getAllNotifications = async (roleId) => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        console.log(userId)
-        const temp = await axiosClient.get(`/notifications/list?roleId=${roleId}&userId=${userId}`);
+        if (!readUser()) return [];
+        // BE lấy người dùng theo phiên; chỉ hỏi khi đã đăng nhập.
+        const temp = await axiosClient.get(`/notifications/list?roleId=${roleId}`);
         return temp.data;
     } catch (e) {
         console.log(e);
@@ -15,10 +15,8 @@ export const getAllNotifications = async (roleId) => {
 
 export const updateMarkAllRead = async () => {
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        console.log(userId)
-        const temp = await axiosClient.patch(`/notifications/markAllAsRead?userId=${userId}`);
+        if (!readUser()) return [];
+        const temp = await axiosClient.patch(`/notifications/markAllAsRead`);
         console.log(temp)
         return temp;
     } catch (e) {

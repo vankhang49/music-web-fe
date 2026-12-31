@@ -1,10 +1,18 @@
-import {Container, Typography} from "lvq";
+import React from "react";
+import {Link} from "react-router-dom";
+import {Card, Heading, Text} from "../../ui";
 
-function Library(props) {
+function Library() {
     return (
-        <Container withShadow={false}>
-            <Typography tag="h1">Thư viện</Typography>
-        </Container>
+        <div className="flex flex-col gap-6 px-4 pb-6 md:px-0">
+            <Heading level={1} className="m-0">Thư viện</Heading>
+            <Card className="rounded-[30px]">
+                <Text muted>Bài hát, album và nghệ sĩ bạn đã thêm vào yêu thích.</Text>
+                <Link to="/favorites" className="mt-4 inline-flex h-11 items-center rounded-full bg-acc px-6 text-sm font-bold text-on-acc no-underline">
+                    Mở danh sách yêu thích
+                </Link>
+            </Card>
+        </div>
     );
 }
 

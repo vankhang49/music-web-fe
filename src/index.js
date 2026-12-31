@@ -4,13 +4,12 @@ import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
-import { ThemeProvider } from 'lvq';
-import { themeConfig } from './lib';
+import { ThemeProvider } from './ui/theme/ThemeProvider';
 import './index.css';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
-    <ThemeProvider themeConfig={themeConfig}>
+    <ThemeProvider>
       <App />
       <ToastContainer />
     </ThemeProvider>

@@ -1,31 +1,32 @@
-import { AudioPlayer, AudioToolbar, Button, Card, Flex, Grid, Group, Input, RenderIf, Typography, useResponsive } from "lvq";
-import { CiHeart, CiMenuKebab } from "react-icons/ci";
+import { CiMenuKebab } from "react-icons/ci";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import React, { useEffect, useRef, useState } from "react";
-import {IoPause, IoPlaySkipForwardSharp} from "react-icons/io5";
-import {IoMdPlay} from "react-icons/io";
+import { AudioEngine, IconButton, MiniPlayer, useMediaQuery, usePlayerControls, WIDE_QUERY } from "../../ui";
 import * as songService from "../../core/services/SongService";
-import ModalSongMenu from "../Modal/ModalSongMenu";
 
 
-export function PlayMusicFooter({ callPlayLyrics, callPlayList, openMenuSongFooter }) {
-    const audioPlayerRef = useRef(null);
+/**
+ * Trình phát của khung app: thẻ <audio> duy nhất (AudioEngine) + MiniPlayer theo biến thể AppShell chọn.
+ * Luôn mount (kể cả khi danh sách rỗng) để audio không bị gỡ khi đổi trang hay đổi breakpoint.
+ */
+export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyrics, onOpenQueue, openMenuSongFooter }) {
     const [hasReachedHalf, setHasReachedHalf] = useState(false);  // Đánh dấu xem đã đạt đến một nửa thời gian phát thực tế chưa
     const [playTime, setPlayTime] = useState(0);  // Bộ đếm thời gian phát thực tế
     const playIntervalRef = useRef(null);
-    const breakpoints = useResponsive([480, 640, 768, 1024, 1280, 1536])
+    const isWide = useMediaQuery(WIDE_QUERY);
     const {
         playSongList,
         songIndexList,
         isPlayingSong,
-        audioRef,
-        toggleIsPlayingSong,
-        changeSongIndex
+        player,
     } = usePlayMusic();
 
     // Hàm cập nhật lượt nghe
     const updatePlayCount = async () => {
-        await songService.updateListens(playSongList[songIndexList]);
+        // API nhận songId (số), không phải cả đối tượng bài hát.
+        const songId = playSongList?.[songIndexList]?.songId;
+        if (songId === undefined || songId === null) return;
+        await songService.updateListens(songId);
     };
 
     // Hàm bắt đầu bộ đếm thời gian phát thực tế
@@ -57,9 +58,9 @@ export function PlayMusicFooter({ callPlayLyrics, callPlayList, openMenuSongFoot
 
     // Khi tổng thời gian phát lớn hơn hoặc bằng nửa bài hát thì cập nhật lượt nghe
     useEffect(() => {
-        if (audioRef.current) {
-            const songDuration = audioRef.current.duration;
-            if (playTime >= songDuration / 2 && !hasReachedHalf) {
+        if (player) {
+            const songDuration = player.getDuration(); // 0 khi chưa biết
+            if (songDuration > 0 && playTime >= songDuration / 2 && !hasReachedHalf) {
                 setHasReachedHalf(true);
                 const fetchData = async ()=> {
                     await updatePlayCount(); 
@@ -67,7 +68,7 @@ export function PlayMusicFooter({ callPlayLyrics, callPlayList, openMenuSongFoot
                 fetchData();
             }
         }
-    }, [playTime, audioRef, playSongList, songIndexList, hasReachedHalf]);
+    }, [playTime, player, playSongList, songIndexList, hasReachedHalf]);
 
     // Reset lại bộ đếm và trạng thái khi chuyển sang bài hát mới
     useEffect(() => {
@@ -75,170 +76,37 @@ export function PlayMusicFooter({ callPlayLyrics, callPlayList, openMenuSongFoot
         setHasReachedHalf(false);
     }, [songIndexList]);
 
-    const audioPlayerState = JSON.parse(localStorage.getItem("audioPlayerState"));
-    const [isRandom, setIsRandom] = useState(audioPlayerState !== null ? audioPlayerState.random : false);
-    const [loopSong, setLoopSong] = useState(audioPlayerState !== null ? audioPlayerState.loop : 0);
-    const [isOpenSongMenu, setIsOpenSongMenu] = useState(false);
-
-    const handleChangeSong = (value) => {
-        if (value === -1) {
-            handleBackSong();
-        } else {
-            handleNextSong();
-        }
-    }
-
-
-    const handleBackSong = () => {
-        const newIndex = (songIndexList - 1 + playSongList.length) % playSongList.length;
-        changeSongIndex(newIndex);
-    }
-
-    const handleNextSong = () => {
-        let newIndex;
-        if (isRandom) {
-            do {
-                newIndex = Math.floor(Math.random() * playSongList.length);
-            } while (newIndex === songIndexList);
-            console.log(newIndex)
-        } else {
-            newIndex = (songIndexList + 1) % playSongList.length;
-        }
-        changeSongIndex(newIndex);
-    }
-
-    const handleChangeMusicWhenEndSong = () => {
-        let newIndex;
-        if (isRandom) {
-            do {
-                newIndex = Math.floor(Math.random() * playSongList.length);
-            } while (newIndex === songIndexList);
-            console.log(newIndex)
-            changeSongIndex(newIndex);
-            return;
-        }
-
-        if (songIndexList === playSongList.length - 1) {
-            if (loopSong === 1) {
-
-            } else if (loopSong === 2) {
-                changeSongIndex(0);
-            } else {
-                toggleIsPlayingSong(false);
-            }
-        } else {
-            if (loopSong === 1) {
-
-            } else {
-                newIndex = (songIndexList + 1) % playSongList.length;
-                changeSongIndex(newIndex);
-            }
-        }
-    }
-
-    const handleRandomSong = (value) => {
-        console.log(value);
-        const random = value;
-        setIsRandom((prevState) => prevState === random);
-    }
-
-    const handleLoopSong = (value) => {
-        setLoopSong(value);
-    }
-
-    const handleSetVolume = (volume) => {
-        if (audioRef.current) {
-            audioRef.current.volume = volume; // Điều chỉnh volume của audio
-        }
-    };
-    const showPlayLyrics = () => {
-        callPlayLyrics();
-    }
-
-    const showPlayList = () => {
-        callPlayList();
-    }
-
-    const handlePlaySong = () => {
-        isPlayingSong ? toggleIsPlayingSong(false) : toggleIsPlayingSong(true);
-    }
-
-    const openSongMenu = () => {
-        openMenuSongFooter(true);
-    }
+    // Bài trước / bài sau / hết bài: dùng chung với NowPlaying.
+    const { prev, next, onEnded } = usePlayerControls();
+    const currentSong = playSongList[songIndexList];
+    const isBar = variant === "bar";
 
     return (
-        <Grid columns={1} md={2} lg={3} gap={4} alignItems="center" className="w-full h-full c-m-0">
-            <Card className="" srcImg={playSongList[songIndexList]?.coverImageUrl}
-                  title={playSongList[songIndexList]?.title.length > 15 ? `${playSongList[songIndexList]?.title.substring(0, 15)}...` : playSongList[songIndexList]?.title}
-                long description={
-                    playSongList[songIndexList]?.artists.map((artist, index) => (
-                        <Typography tag={"span"} gd={{ fontSize: '.8rem' }} key={artist.artistId}>
-                            {artist.artistName}
-                            {index !== playSongList[songIndexList].artists.length - 1 && <Typography tag={'span'}>, </Typography>}
-                        </Typography>
-                    ))} sizeImg={56}
-                  onClick={window.innerWidth < 768 ? showPlayLyrics : null}
-            >
-                <Button theme="reset" text="" icon={<CiHeart size={24} />} />
-                {
-                    window.innerWidth < 768 &&
-                    <Button theme="reset" text=""
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                handlePlaySong();
-                            }}
-                            icon={
-                                isPlayingSong ? <IoPause size={20} />
-                                    : <IoMdPlay size={20} />
-                            }
-                            gd={{
-                                borderRadius: '50%',
-                                padding: 5,
-                            }}
-                    />
-                }
-                {
-                    window.innerWidth < 768 ?
-                        <Button theme="reset" text=""
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleChangeSong(1);
-                                }}
-                                icon={<IoPlaySkipForwardSharp size={20} />}
-                                gd={{
-                                    borderRadius: '50%',
-                                    padding: 5,
-                                }}
-                        />
-                        :
-                        <Button theme="reset" text="" icon={<CiMenuKebab size={22} />}
-                                id={`active-song-menu-${playSongList[songIndexList]?.songId}`}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    openSongMenu()
-                                }}
-                        />
-                }
-            </Card>
-            <RenderIf isTrue={[3, 4, 5, 6].includes(breakpoints)} hiddenCSS>
-                <AudioPlayer
-                    ref={audioRef}
-                    isPlay={isPlayingSong}
-                    onEnded={handleChangeMusicWhenEndSong}
-                    audioSrc={playSongList[songIndexList]?.songUrl}
-                    onSwitchAudio={(value) => handleChangeSong(value)}
-                    onRandomChange={(e) => handleRandomSong(e)}
-                    onLoopChange={e => handleLoopSong(e)}
+        <>
+            <AudioEngine onEnded={onEnded} />
+            {currentSong &&
+                <MiniPlayer
+                    variant={variant}
+                    showToolbar={isWide}
+                    onPrev={prev}
+                    onNext={next}
+                    onOpenNowPlaying={onOpenNowPlaying}
+                    onOpenLyrics={onOpenLyrics}
+                    onOpenQueue={onOpenQueue}
+                    className={isBar ? "rounded-card bg-card px-5 py-3" : undefined}
+                    actions={isBar && openMenuSongFooter ?
+                        <IconButton size={36} label="Tùy chọn bài hát" className="bg-transparent"
+                                    id={`active-song-menu-${currentSong?.songId}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        openMenuSongFooter(true);
+                                    }}>
+                            <CiMenuKebab size={22} />
+                        </IconButton>
+                        : null
+                    }
                 />
-            </RenderIf>
-            <RenderIf isTrue={[4, 5, 6].includes(breakpoints)}>
-                <AudioToolbar onVolumeChange={(volume) => handleSetVolume(volume)}
-                              gd={{ marginLeft: "auto" }}
-                              onClickLyric={showPlayLyrics}
-                              onClickPlaylist={showPlayList}
-                />
-            </RenderIf>
-        </Grid>
+            }
+        </>
     )
 }

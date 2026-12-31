@@ -10,6 +10,7 @@ import PlayList from "../pages/Dashboard/PlayList/PlayList";
 import ArtistList from "../pages/Dashboard/Artist/ArtistList";
 import SongList from "../pages/Dashboard/Song/SongList";
 import SongCreate from "../pages/Dashboard/Song/SongCreate";
+import BlockedTracks from "../pages/Dashboard/Song/BlockedTracks";
 import {AlbumCreate} from "../pages/Dashboard/Album/AlbumCreate";
 import {ArtistCreate} from "../pages/Dashboard/Artist/ArtistCreate";
 import {Album} from "../pages/Album/Album";
@@ -20,6 +21,11 @@ import {Top100Songs} from "../pages/Top100/Top100Songs";
 import {NewRatings} from "../pages/NewRatings/NewRatings";
 import {FavoriteList} from "../pages/Favorite/FavoriteList";
 import NewRelease from "../pages/NewRelease/NewRelease";
+import JamendoImport from "../pages/Dashboard/Import/JamendoImport";
+import FeedSources from "../pages/Dashboard/FeedSources/FeedSources";
+import MyAppearance from "../pages/Appearance/MyAppearance";
+import EventList from "../pages/Dashboard/Event/EventList";
+import EventForm from "../pages/Dashboard/Event/EventForm";
 
 export const userRoutes = [
   {
@@ -61,6 +67,11 @@ export const userRoutes = [
     private: true,
   },
   {
+    path: '/me/appearance',
+    component: <MyAppearance />,
+    private: true,
+  },
+  {
     path: '/new-release/:option',
     component: <NewRelease />,
   },
@@ -97,6 +108,21 @@ export const adminRoutes = [
     private: true,
   },
   {
+    path: '/dashboard/blocked-tracks',
+    component: <BlockedTracks />,
+    private: true,
+  },
+  {
+    path: '/dashboard/import-jamendo',
+    component: <JamendoImport />,
+    private: true,
+  },
+  {
+    path: '/dashboard/feed-sources',
+    component: <FeedSources />,
+    private: true,
+  },
+  {
     path: '/dashboard/artists',
     component: <ArtistList />,
     private: true,
@@ -129,6 +155,21 @@ export const adminRoutes = [
   {
     path: '/dashboard/playlists',
     component: <PlayList />,
+    private: true,
+  },
+  {
+    path: '/dashboard/events',
+    component: <EventList />,
+    private: true,
+  },
+  {
+    path: '/dashboard/event-create',
+    component: <EventForm />,
+    private: true,
+  },
+  {
+    path: '/dashboard/event-update/:id',
+    component: <EventForm />,
     private: true,
   },
   {

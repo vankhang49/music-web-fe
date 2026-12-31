@@ -1,6 +1,24 @@
 // import axiosInstance from "../../utils/axiosClient";
 import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
+import {readUser} from "../../utils/readUser";
+
+export const LOGIN_REQUIRED = "LOGIN_REQUIRED";
+
+/** userId của người đang đăng nhập; khách hoặc đang tải → lỗi "Vui lòng đăng nhập" (không gọi API). */
+const requireUserId = () => {
+    const userId = readUser()?.userId;
+    if (userId === undefined || userId === null) {
+        throw Object.assign(new Error("Vui lòng đăng nhập"), {code: LOGIN_REQUIRED});
+    }
+    return userId;
+};
+
+// Lỗi từ BE: ném body (như trước); lỗi mạng/khác: ném chính lỗi đó.
+const rethrow = (e) => {
+    console.log(e);
+    throw e?.response?.data ?? e;
+};
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
@@ -25,102 +43,28 @@ export const getAllRepliesByParentCommentId = async (parentCommentId, size) => {
 }
 
 export const saveComment = async (comment) => {
+    // BE vẫn cần userId trên path (nhưng lấy người viết theo phiên).
+    const userId = requireUserId();
     try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
         await axiosClient.post(`comments/user/${userId}`, comment);
     } catch (e) {
-        console.log(e)
-        throw e.response.data;
+        rethrow(e);
     }
 }
 
-export const updateComment = async (comment) => {
+// Cảm xúc: BE lấy người dùng theo phiên, không cần ?userId.
+const emotion = (method, path) => async (commentId) => {
+    requireUserId();
     try {
-        await axiosClient.put(`comments/${comment.id}`, comment);
+        await axiosClient[method](`comments/${commentId}/${path}`);
     } catch (e) {
-        console.log(e)
-        throw e.response.data;
+        rethrow(e);
     }
-}
+};
 
-export const deleteComment = async (id) => {
-    try {
-        await axiosClient.delete(`comments/${id}`);
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const likeComment = async (commentId) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        await axiosClient.post(`comments/${commentId}/like?userId=${userId}`)
-
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const dislikeComment = async (commentId) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        await axiosClient.post(`comments/${commentId}/dislike?userId=${userId}`)
-
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const hahaComment = async (commentId) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        await axiosClient.post(`comments/${commentId}/haha?userId=${userId}`)
-
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const wowComment = async (commentId) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        await axiosClient.post(`comments/${commentId}/wow?userId=${userId}`)
-
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const heartComment = async (commentId) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        await axiosClient.post(`comments/${commentId}/heart?userId=${userId}`)
-
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
-
-export const removeEmotionComment = async (commentId) => {
-    try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const userId = user.userId;
-        await axiosClient.delete(`comments/${commentId}/remove-emotion?userId=${userId}`)
-
-    } catch (e) {
-        console.log(e)
-        throw e.response.data;
-    }
-}
+export const likeComment = emotion("post", "like");
+export const dislikeComment = emotion("post", "dislike");
+export const hahaComment = emotion("post", "haha");
+export const wowComment = emotion("post", "wow");
+export const heartComment = emotion("post", "heart");
+export const removeEmotionComment = emotion("delete", "remove-emotion");

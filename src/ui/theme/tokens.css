@@ -1,0 +1,64 @@
+/* Preflight của Tailwind đang tắt: dùng border-box toàn cục để w-full/h-full + padding + viền không tràn. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Màu theo spec 5.1, đạt WCAG AA: --muted ≥4.5:1 trên --bg/--soft/--card; --on-acc ≥4.5:1 trên --acc.
+   --acc giữ đúng màu thương hiệu; --acc-text là sắc đậm/nhạt hơn cùng tông, dùng cho chữ/biểu tượng nhỏ màu nhấn. */
+html {
+  --bg: #F4F1EC;
+  --card: #FFFFFF;
+  --soft: #EAE5DE;
+  --ink: #1B1A1C;
+  --muted: #6B655E;
+  --line: #E2DCD3;
+  --acc: #FF2E93;
+  --on-acc: #1B1A1C;
+  --acc-text: #C70060;
+}
+html.dark {
+  color-scheme: dark;
+  --bg: #17161A;
+  --card: #222025;
+  --soft: #2C2A31;
+  --ink: #F4F1EC;
+  --muted: #9C96A0;
+  --line: #312E36;
+  --acc-text: #FF4DA3;
+}
+/* --on-acc: chữ trắng chỉ đạt 4.5:1 trên theme_1 và theme_4; các theme còn lại dùng mực tối cố định. */
+html.default { --acc: #FF2E93; --on-acc: #1B1A1C; --acc-text: #C70060; }
+html.theme_1 { --acc: #3D5AFE; --on-acc: #FFFFFF; --acc-text: #2E4DFE; }
+html.theme_2 { --acc: #FF6A1A; --on-acc: #1B1A1C; --acc-text: #B33F00; }
+html.theme_3 { --acc: #14A86B; --on-acc: #1B1A1C; --acc-text: #0E744A; }
+html.theme_4 { --acc: #7B4DFF; --on-acc: #FFFFFF; --acc-text: #6A36FF; }
+html.dark.default { --acc-text: #FF4DA3; }
+html.dark.theme_1 { --acc-text: #778CFE; }
+html.dark.theme_2 { --acc-text: #FF6A1A; }
+html.dark.theme_3 { --acc-text: #14A86B; }
+html.dark.theme_4 { --acc-text: #9F7DFF; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+}
+
+/* Thanh cuộn mảnh theo màu giao diện (thay thanh cuộn hệ thống sáng màu khi ở chế độ tối). */
+html { color-scheme: light; }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+*::-webkit-scrollbar-corner { background: transparent; }

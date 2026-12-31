@@ -1,31 +1,12 @@
 import {useNavigate, useParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 import {useForm} from "react-hook-form";
-import * as genreService from "../../../core/services/GenreService";
 import * as artistService from "../../../core/services/ArtistService";
 import * as albumService from "../../../core/services/AlbumService";
-import * as songService from "../../../core/services/SongService";
 import {toast} from "react-toastify";
-import {
-    Avatar,
-    Button, Container,
-    Editor,
-    ErrorMessage,
-    Flex,
-    Form,
-    Grid,
-    Group,
-    Input,
-    Label,
-    Option,
-    Select,
-    Typography
-} from "lvq";
-import {IoArrowBackSharp} from "react-icons/io5";
-import {UploadOneImage} from "../../../firebase/UploadImage";
-import {UploadMp3} from "../../../firebase/UploadMp3";
+import {Button, Container, Field, Input, Select} from "../../../ui";
+import {BackIcon, Chip, ChipList, FormGrid, ImageLinkField, PageHeader, Panel} from "../DashboardParts";
 import {IoMdAdd} from "react-icons/io";
-import {getAllAlbums} from "../../../core/services/AlbumService";
 
 
 export function AlbumCreate() {
@@ -34,7 +15,7 @@ export function AlbumCreate() {
     const [album, setAlbum] = useState({});
     const [addArtists, setAddArtists] = useState([]);
     const [artists, setArtists] = useState([]);
-    const [coverImageUrl, setCoverImageUrl] = useState(null);
+    const [coverImageUrl, setCoverImageUrl] = useState('');
     const [artistsError, setArtistsError] = useState(null);
     const [songsError, setSongsError] = useState(null);
     const [validateError, setValidateError] = useState([]);
@@ -84,10 +65,6 @@ export function AlbumCreate() {
             setValidateError({artists: "Nghệ sĩ không được để trống!"});
             return;
         }
-        if (coverImageUrl === null) {
-            setValidateError({coverImageUrl: "Ảnh bìa không được để trống!"});
-            return;
-        }
         try {
             data.coverImageUrl = coverImageUrl;
             data.artists = addArtists;
@@ -105,12 +82,12 @@ export function AlbumCreate() {
         }
     }
 
-    const handleOneImageUrlChange = async (uploadedImageUrl) => {
-        setCoverImageUrl(uploadedImageUrl);
-    }
-
-    const handleRemoveImg = () => {
-        setCoverImageUrl(null);
+    // Bài không có ảnh bìa thì giữ nguyên link đang nhập.
+    const handlePickSongCover = (event) => {
+        const song = album.songs.find(s => String(s.songId) === event.target.value);
+        if (song?.coverImageUrl) {
+            setCoverImageUrl(song.coverImageUrl);
+        }
     }
 
     const handleAddArtists = (event) => {
@@ -130,116 +107,54 @@ export function AlbumCreate() {
 
     return (
         <Container>
-            <Flex justifyContent='between'>
-                <Typography tag="h1">Thêm mới album</Typography>
-                <Button text='Về danh sách' icon={<IoArrowBackSharp />} gap={1} onClick={() => navigate("/dashboard/albums")} />
-            </Flex>
-            <Group className='overflow-hidden'>
-                <Form onSubmit={handleSubmit(onSubmit)}>
-                    <Grid md={2} gap={4}>
-                        <Label>
-                            <Typography>Tên album</Typography>
-                            <Input size={4} placeholder="Tên album"
+            <PageHeader title="Thêm mới album" actionLabel="Về danh sách" actionIcon={BackIcon} onAction={() => navigate("/dashboard/albums")} />
+            <Panel>
+                <form onSubmit={handleSubmit(onSubmit)} noValidate>
+                    <FormGrid>
+                        <Field label="Tên album" htmlFor="album-title" error={errors?.title?.message || validateError?.title}>
+                            <Input wrapperClassName="bg-soft" id="album-title" placeholder="Tên album"
+                                   invalid={Boolean(errors?.title || validateError?.title)}
                                    {...register("title", {
                                        required: "Không được để trống!"
                                    })}
                             />
-                            <ErrorMessage condition={errors} message={errors?.title?.message} />
-                            <ErrorMessage condition={validateError} message={validateError?.title}/>
-                        </Label>
-                        <Label>
-                            <Typography>Nghệ sĩ thực hiện</Typography>
-                            <Flex>
-                                <Select size={4} onChange={(e) => handleAddArtists(e)}>
-                                    <Option value="" text="-- Chọn nghệ sĩ --"></Option>
-                                    {artists && artists.map((artist) => (
-                                        <Option key={artist.artistId}
-                                                value={JSON.stringify(artist)} text={artist.artistName}></Option>
+                        </Field>
+                        <Field label="Nghệ sĩ thực hiện" htmlFor="album-artist" error={validateError?.artists}>
+                            <Select wrapperClassName="bg-soft" id="album-artist" value="" onChange={(e) => handleAddArtists(e)}>
+                                <option value="">-- Chọn nghệ sĩ --</option>
+                                {artists && artists.map((artist) => (
+                                    <option key={artist.artistId} value={JSON.stringify(artist)}>{artist.artistName}</option>
+                                ))}
+                            </Select>
+                            <ChipList>
+                                {addArtists && addArtists.map((artist) => (
+                                    <Chip key={artist.artistId} onRemove={() => handlePopArtist(JSON.stringify(artist))}>{artist.artistName}</Chip>
+                                ))}
+                            </ChipList>
+                        </Field>
+                        <ImageLinkField id="album-cover" value={coverImageUrl} onChange={setCoverImageUrl} error={validateError?.coverImageUrl} />
+                        {id !== undefined && album.songs?.length > 0 && (
+                            <Field label="Lấy ảnh bìa từ bài trong album" htmlFor="album-cover-song">
+                                <Select wrapperClassName="bg-soft" id="album-cover-song" value="" onChange={handlePickSongCover}>
+                                    <option value="">-- Chọn bài hát --</option>
+                                    {album.songs.map((song) => (
+                                        <option key={song.songId} value={song.songId}>{song.title}</option>
                                     ))}
                                 </Select>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.artists}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {addArtists && addArtists.map((artist, index) => (
-                                    <Flex key={artist.artistId}
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 40,
-                                              borderRadius: 10,
-                                              border: "1px solid #9b4de0",
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Typography>{artist.artistName}</Typography>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={() => handlePopArtist(JSON.stringify(artist))}
-                                                text={"X"}>
-                                        </Button>
-                                    </Flex>
-                                ))}
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Hình ảnh bìa</Typography>
-                            <Flex>
-                                <UploadOneImage className='form-label-child'
-                                                onImageUrlChange={(url) => handleOneImageUrlChange(url)}/>
-                            </Flex>
-                            <ErrorMessage condition={validateError} message={validateError?.coverImageUrl}/>
-                            <Flex justifyContent={'space-between'} alignItems="center" gd={{width: '100%', flexWrap: 'wrap'}}>
-                                {coverImageUrl &&
-                                    <Flex justifyContent="start" alignItems="center"
-                                          gd={{
-                                              position: "relative",
-                                              width: 150,
-                                              height: 150,
-                                              borderRadius: 10,
-                                              padding: 5,
-                                              marginTop: 10
-                                          }}>
-                                        <Avatar shape={'square'} size={150} src={coverImageUrl} alt={coverImageUrl}
-                                                gd={{borderRadius: 10}}/>
-                                        <Button className="pop-artist" size={1} gd={
-                                            {
-                                                position: 'absolute',
-                                                right: -10,
-                                                top: -10,
-                                                backgroundColor: "#2f2739",
-                                                borderRadius: "50%",
-                                                color: "red"
-                                            }}
-                                                onClick={handleRemoveImg}
-                                                text={"X"}>
-                                        </Button>
-                                    </Flex>
-                                }
-                            </Flex>
-                        </Label>
-                        <Label>
-                            <Typography>Cung cấp bởi </Typography>
-                            <Input size={4} placeholder="Bản quyền"
-                                   {...register("provide", {
-                                       required: "Không được để trống!"
-                                   })}
+                            </Field>
+                        )}
+                        <Field label="Cung cấp bởi" htmlFor="album-provide" error={errors?.provide?.message || validateError?.provide}>
+                            <Input wrapperClassName="bg-soft" id="album-provide" placeholder="Bản quyền"
+                                   invalid={Boolean(errors?.provide || validateError?.provide)}
+                                   {...register("provide")}
                             />
-                            <ErrorMessage condition={errors} message={errors?.title?.message} />
-                            <ErrorMessage condition={validateError} message={validateError?.provide}/>
-                        </Label>
-                    </Grid>
-                    <Flex className="form-btn-mt">
-                        <Button type="submit" text="Thêm mới" size={4} icon={<IoMdAdd />} gap={1}/>
-                    </Flex>
-                </Form>
-            </Group>
+                        </Field>
+                    </FormGrid>
+                    <div className="mt-8">
+                        <Button type="submit" size="lg" icon={<IoMdAdd aria-hidden="true" />}>Thêm mới</Button>
+                    </div>
+                </form>
+            </Panel>
         </Container>
     );
 }

@@ -43,7 +43,6 @@ export async function getTop3SongsIn7Days() {
     try {
         const temp
             = await axios.get(`${BASE_URL}/api/public/songs/top-3-songs-in-7-days`);
-        console.log(temp.data);
         return temp.data;
     } catch (e) {
         console.log(e)
@@ -126,9 +125,9 @@ export const getSongById = async (songId) => {
     }
 }
 
-export const saveSong= async (song) => {
+export const createSong = async (song, {channelAsArtist = false} = {}) => {
     try {
-        const temp = await axios.post(`${BASE_URL}/api/auth/songs`, song);
+        const temp = await axiosClient.post(`songs`, song, {params: {channelAsArtist}});
         console.log(temp.data)
         return temp.data;
     } catch (e) {
@@ -146,6 +145,15 @@ export const updateSong= async (song) => {
         return temp.data;
     } catch (e) {
         throw new Error("Không thể cập nhật!")
+    }
+}
+
+export const deleteSong = async (id) => {
+    try {
+        await axiosClient.delete(`songs/${id}`);
+    } catch (e) {
+        console.log(e)
+        throw e.response?.data;
     }
 }
 

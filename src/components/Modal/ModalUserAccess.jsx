@@ -1,14 +1,22 @@
-import { Button, Grid, Modal } from 'lvq';
 import React, { useState } from 'react';
 import ModalMenuSigUp from './ModalMenuSign';
 import * as userService from "../../core/services/AuthenticationService";
 import {toast} from "react-toastify";
 import {useNavigate} from "react-router-dom";
+import {Button, Modal} from "../../ui";
+import {useAuth} from "../../core/contexts/AuthContext";
 
 export const ModalUserAccess = ({ isOpen, onClose }) => {
     const [isOpenModalMenu, setIsOpenModalMenu] = useState(false);
-    const isAuthenticated = !!localStorage.getItem('user');
+    const {status, user} = useAuth();
+    const isAuthenticated = status === "authenticated";
+
     const navigate = useNavigate();
+
+    const openAppearance = () => {
+        onClose();
+        navigate("/me/appearance");
+    };
 
     const handleModal = () => {
         onClose(); // Đóng Modal hiện tại
@@ -19,7 +27,6 @@ export const ModalUserAccess = ({ isOpen, onClose }) => {
         try {
             await userService.logout();
             toast.success("Đăng xuất thành công!");
-            localStorage.removeItem('user');
             onClose();
         } catch (e) {
             toast.error(e.message);
@@ -28,16 +35,18 @@ export const ModalUserAccess = ({ isOpen, onClose }) => {
 
     return (
         <>
-            <Modal isOpen={isOpen} onClose={onClose} displayCoat={false} idControl="avatar_active_modal_sigup">
+            <Modal open={isOpen} onClose={onClose} title="Tài khoản" className="max-w-sm">
                 {!isAuthenticated ?
-                <Grid gd={{ maxWidth: "400px" }}>
-                    <Button text="Đăng ký" gap={8} rounded="rounded-full" gd={{minWidth: "240px"}} onClick={handleModal}/>
-                    <Button text="Đăng nhập" gap={8} rounded="rounded-full" gd={{minWidth: "240px"}} onClick={handleModal}/>
-                </Grid>
-                :
-                <Grid gd={{ maxWidth: "400px" }}>
-                    <Button text="Đăng xuất" gap={8} rounded="rounded-full" gd={{minWidth: "240px"}} onClick={handleLogout}/>
-                </Grid>
+                    <div className="flex flex-col gap-3">
+                        <Button onClick={handleModal}>Đăng ký</Button>
+                        <Button variant="soft" onClick={handleModal}>Đăng nhập</Button>
+                    </div>
+                    :
+                    <div className="flex flex-col gap-3">
+                        {user?.fullName && <p className="m-0 text-center font-bold text-ink">{user.fullName}</p>}
+                        <Button onClick={openAppearance}>Giao diện của tôi</Button>
+                        <Button variant="soft" onClick={handleLogout}>Đăng xuất</Button>
+                    </div>
                 }
             </Modal>
             <ModalMenuSigUp isOpen={isOpenModalMenu} onClose={() => setIsOpenModalMenu(false)} />

@@ -1,181 +1,79 @@
-import {Button, Card, Container, Flex, Group, Table, Typography} from "lvq";
 import React, {useEffect, useState} from "react";
+import {Link, useParams} from "react-router-dom";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import * as songService from "../../core/services/SongService";
-import {Link, useParams} from "react-router-dom";
-import "./NewRealease.scss";
 import * as albumService from "../../core/services/AlbumService";
+import SongCard from "../../components/SongCard/SongCard";
+import {Heading, MediaCard, Pill} from "../../ui";
+import {albumCoverOf} from "../../utils/albumCover";
+import {playFromList} from "../../utils/playFromList";
 
-export default function NewRelease () {
-    const {
-        playSongList,
-        addSongList,
-        changeSongIndex,
-    } = usePlayMusic();
-    const [numberSelected, setNumberSelected] = useState(0);
+const NATIONALS = [["", "Tất cả"], ["Việt Nam", "Việt Nam"], ["Âu Mỹ", "Âu Mỹ"], ["Hàn Quốc", "Hàn Quốc"], ["Nhật Bản", "Nhật Bản"]];
+
+export default function NewRelease() {
+    const play = usePlayMusic();
     const [national, setNational] = useState("");
     const [releaseSongs, setReleaseSongs] = useState([]);
     const [releaseAlbums, setReleaseAlbums] = useState([]);
-    const { option } = useParams();
+    const {option} = useParams();
+    // Chỉ "albums" là tab Album; mọi giá trị khác (songs, song cũ...) là tab Bài hát.
+    const isSongs = option !== "albums";
 
     useEffect(() => {
-        const fetchData = async () => {
-            if (option === 'songs') {
-                await getNewSongsRelease(national);
+        let alive = true;
+        const load = async () => {
+            if (isSongs) {
+                const t = await songService.getNewSongsRelease(national);
+                if (alive) setReleaseSongs(Array.isArray(t) ? t : []);
             } else {
-                await getNewAlbumRelease(national);
+                const t = await albumService.getAllNewAlbumsRelease(national);
+                if (alive) setReleaseAlbums(Array.isArray(t) ? t : []);
             }
-        }
-        fetchData();
-    }, [national, option]);
+        };
+        load();
+        return () => {
+            alive = false;
+        };
+    }, [national, isSongs]);
 
-    const getNewSongsRelease = async (national) => {
-        const temp = await songService.getNewSongsRelease(national);
-        setReleaseSongs(temp);
-    }
-
-    const getNewAlbumRelease = async (national) => {
-        const temp = await albumService.getAllNewAlbumsRelease(national);
-        setReleaseAlbums(temp);
-    }
-
-    const handlePlaySong = (index) => {
-        if (option === 'songs') {
-            if (playSongList !== releaseSongs) {
-                addSongList(releaseSongs);
-                changeSongIndex(index);
-            }
-        } else {
-            if (playSongList !== releaseAlbums[index].songs) {
-                addSongList(releaseAlbums[index].songs);
-                changeSongIndex(0);
-            }
-        }
+    const playAlbum = (album) => {
+        if (!album.songs?.length) return;
+        playFromList(play, album.songs, 0);
     };
 
-    const columnSongs = [
-        {
-            key: 'index',
-            header: '',
-            render: (row, index) => (
-                <Typography className={`No is-top-${index+1}`}
-                            tag={'span'}>{index + 1}</Typography>
-            ),
-        },
-        {
-            key: 'name',
-            header: 'Bài hát',
-            render: (row) => (<Card sizeImg={60} long={true} srcImg={row.coverImageUrl} title={row.title}
-                                    description={row.artists?.map((artist, index) => (
-                                        <Link key={artist.artistId} to={"#"}>
-                                            {artist.artistName}
-                                            {index !==  row.artists.length - 1 && <span>, </span>}
-                                        </Link>))}/>
-            ),
-        },
-        {
-            key: 'duration',
-            header: '',
-            render: (row) =>
-                <Typography right tag="small" gd={{display: "block"}}>{((row.duration)/60).toFixed(2).replace('.', ':')}</Typography>,
-        }
-    ];
-
-    const columnAlbums = [
-        {
-            key: 'index',
-            header: '',
-            render: (row, index) => (
-                <Typography className={`No is-top-${index+1}`}
-                            tag={'span'}>{index + 1}</Typography>
-            ),
-        },
-        {
-            key: 'name',
-            header: 'Album',
-            render: (row) => (<Card sizeImg={100} long={true} srcImg={row.coverImageUrl}
-                                    title={<Link to={`/albums/${row.albumId}`} style={{
-                                        padding: "0 20px",
-                                        color: "var(--color-text)"
-                                    }}
-                                    >{row.title}</Link>}
-                                    description={
-                                        <Typography tag={'p'} gd={{padding: "0 20px"}}>
-                                            {row.artists?.map((artist, index) => (
-                                            <Link key={artist.artistId} to={"#"} >
-                                                {artist.artistName}
-                                                {index !==  row.artists.length - 1 && <span>, </span>}
-                                            </Link>
-                                            ))}
-                                        </Typography>
-                                    }
-                                    className={"album-img"}
-                               />
-            ),
-        },
-        {
-            key: 'dateCreate',
-            header: 'Ngày phát hành',
-            render: (row) =>
-                <Typography center tag="small" gd={{display: "block"}}>{timeCalculate(row.dateCreate)}</Typography>,
-        }
-    ];
-
-    const timeCalculate = (dateTimeString) => {
-        const now = new Date();
-        const commentDate = new Date(dateTimeString);
-
-        // Chỉ lấy phần năm, tháng, ngày
-        const nowDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const commentDateOnly = new Date(commentDate.getFullYear(), commentDate.getMonth(), commentDate.getDate());
-
-        const differenceInDays = Math.floor((nowDateOnly - commentDateOnly) / (1000 * 60 * 60 * 24));
-
-        if (differenceInDays === 0) {
-            return 'Hôm nay';
-        } else if (differenceInDays === 1) {
-            return 'Hôm qua';
-        } else if (differenceInDays < 30) {
-            return `${differenceInDays} ngày trước`;
-        } else if (differenceInDays < 365) {
-            const months = Math.floor(differenceInDays / 30);
-            return `${months} tháng trước`;
-        } else {
-            const years = Math.floor(differenceInDays / 365);
-            return `${years} năm trước`;
-        }
-    };
+    const tab = (active) => `rounded-full px-5 py-2 text-sm font-bold no-underline ${active ? "bg-acc text-on-acc" : "bg-soft text-ink"}`;
 
     return (
-        <Container withShadow={false} className={"new-release"}>
-            <Typography tag="h1" className="title-m-chart">Mới Phát Hành</Typography>
-            <Flex gap={8} className={'choice'}>
-                <Link to={"/new-release/songs"} className={option === "songs" && "active"}>BÀI HÁT</Link>
-                <Link to={"/new-release/albums"} className={option === "albums" && "active"}>Album</Link>
-            </Flex>
-            <Flex gd={{marginBottom:"30px"}} className={"national"}>
-                <Typography tag="p" className={national === "" && "national-active"}
-                            onClick={()=>setNational("")}>Tất cả</Typography>
-                <Typography tag="p" className={national === "Việt Nam" && "national-active"}
-                            onClick={()=>setNational("Việt Nam")}>Việt Nam</Typography>
-                <Typography tag="p" className={national === "Âu Mỹ" && "national-active"}
-                            onClick={()=>setNational("Âu Mỹ")}>Âu Mỹ</Typography>
-                <Typography tag="p" className={national === "Hàn Quốc" && "national-active"}
-                            onClick={()=>setNational("Hàn Quốc")}>Hàn Quốc</Typography>
-            </Flex>
-            {option === 'songs' ?
-                <Group className="top-100">
-                    {releaseSongs && <Table border={false} columns={columnSongs} data={releaseSongs} rowKey={"id"}
-                                      className="custom-table" onClickRow={(index) => handlePlaySong(index)}
-                    />}
-                </Group>
-                :
-                <Group className="top-100">
-                    {releaseAlbums && <Table border={false} columns={columnAlbums} data={releaseAlbums} rowKey={"id"}
-                                      className="custom-table" onClickRow={(index) => handlePlaySong(index)}
-                    />}
-                </Group>
-            }
-        </Container>
+        <div className="flex flex-col gap-6 px-4 pb-6 md:px-0">
+            <Heading level={1} className="m-0">Mới phát hành</Heading>
+            <div className="flex gap-2">
+                <Link to="/new-release/songs" className={tab(isSongs)}>Bài hát</Link>
+                <Link to="/new-release/albums" className={tab(!isSongs)}>Album</Link>
+            </div>
+            <div role="group" aria-label="Quốc gia" className="flex flex-wrap gap-2">
+                {NATIONALS.map(([value, label]) => (
+                    <Pill key={label} as="button" aria-pressed={national === value}
+                          variant={national === value ? "solid" : "outline"}
+                          className={national === value ? "cursor-pointer" : "cursor-pointer bg-transparent"} onClick={() => setNational(value)}>
+                        {label}
+                    </Pill>
+                ))}
+            </div>
+            {isSongs ? (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {releaseSongs.map((song, index) => (
+                        <SongCard key={song.songId ?? index} songList={releaseSongs} song={song} index={index} rank={index + 1} showYear/>
+                    ))}
+                </div>
+            ) : (
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+                    {releaseAlbums.map((album, index) => (
+                        <MediaCard key={album.albumId ?? index} image={albumCoverOf(album)} title={album.title}
+                                   subtitle={[album.artists?.map((a) => a.artistName).join(", "), album.releaseDate?.slice(0, 4)].filter(Boolean).join(" · ")}
+                                   to={`/albums/${album.albumId}`} onPlay={album.songs?.length ? () => playAlbum(album) : undefined}/>
+                    ))}
+                </div>
+            )}
+        </div>
     );
 }

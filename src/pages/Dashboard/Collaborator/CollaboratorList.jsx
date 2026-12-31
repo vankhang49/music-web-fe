@@ -1,13 +1,13 @@
-import {Container, Group, Typography} from "lvq";
-import LayoutDashboard from "../../../layouts/LayoutDashboard";
+import {Card, Container, Table} from "../../../ui";
+import {PageHeader} from "../DashboardParts";
 
 function CollaboratorList() {
     return (
         <Container>
-            <Typography tag="h1">Danh sách Cộng tác viên</Typography>
-            <Group>
-                {/* <Table /> */}
-            </Group>
+            <PageHeader title="Danh sách Cộng tác viên"/>
+            <Card>
+                <Table columns={[]} data={[]}/>
+            </Card>
         </Container>
     );
 }
