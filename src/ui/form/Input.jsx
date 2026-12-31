@@ -30,7 +30,13 @@ const SearchIcon = (
   </svg>
 );
 
+// Kéo ảnh bìa hoặc link vào ô thì trình duyệt mặc định dán địa chỉ của nó; chỉ nhận chữ được kéo vào.
+const ignoreLinkDrop = (e) => {
+  const types = Array.from(e.dataTransfer?.types || []);
+  if (types.includes("text/uri-list") || types.includes("Files")) e.preventDefault();
+};
+
 export const SearchInput = forwardRef(({ placeholder = "Bài hát, nghệ sĩ, album…", ...rest }, ref) => (
-  <Input ref={ref} type="search" icon={SearchIcon} placeholder={placeholder} {...rest} />
+  <Input ref={ref} type="search" icon={SearchIcon} placeholder={placeholder} onDrop={ignoreLinkDrop} {...rest} />
 ));
 SearchInput.displayName = "SearchInput";

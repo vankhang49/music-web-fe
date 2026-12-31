@@ -52,3 +52,23 @@ test("đã đăng nhập: bấm thì thanh phát nhạc hiện tên bài", async
   await expect(page.locator("[data-fake-yt]")).toHaveAttribute("data-state", "1");
   expect(pageErrors).toEqual([]);
 });
+
+test.describe("kéo ảnh bìa", () => {
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  test.use({
+    apiMock: async ({}, use) => // eslint-disable-line no-empty-pattern
+      use((url) => (url.includes("/api/public/search/catalog") ? [{ ...TRACK, artworkUrl: "/bia-thu.png" }] : undefined)),
+  });
+
+  test("thả ảnh bìa vào ô tìm kiếm thì từ khoá giữ nguyên", async ({ page, isMobile }) => {
+    test.skip(isMobile, "kéo thả bằng chuột");
+    await page.route("**/bia-thu.png", (route) => route.fulfill({ status: 200, contentType: "image/png", body: PNG }));
+    const dialog = await searchCatalog(page);
+    const box = dialog.getByRole("searchbox", { name: "Tìm kiếm" });
+    // Playwright không giả lập bước trình duyệt dán địa chỉ vào ô, nên kiểm tra việc dán đã bị chặn.
+    await page.evaluate(() => window.addEventListener("drop", (e) => { window.__dropBlocked = e.defaultPrevented; }));
+    await dialog.locator('img[src="/bia-thu.png"]').dragTo(box);
+    expect(await page.evaluate(() => window.__dropBlocked)).toBe(true);
+    await expect(box).toHaveValue("bài kho");
+  });
+});
