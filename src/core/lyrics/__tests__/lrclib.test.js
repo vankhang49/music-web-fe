@@ -54,6 +54,11 @@ describe("pickMatch", () => {
         const synced = result({id: 5});
         expect(pickMatch([plain, synced], want)).toBe(synced);
     });
+    test("nhiều bản có lời theo giây thì lấy bản có thời lượng gần nhất", () => {
+        const far = result({id: 6, duration: 208});
+        const near = result({id: 7, duration: 203});
+        expect(pickMatch([far, near], want)).toBe(near);
+    });
     test("bỏ bản nhạc không lời", () => {
         expect(pickMatch([result({instrumental: true, plainLyrics: null, syncedLyrics: null})], want)).toBeNull();
     });
