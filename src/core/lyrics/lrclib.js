@@ -1,11 +1,15 @@
 /**
  * Lời bài hát từ LRCLIB (https://lrclib.net), kho lời miễn phí do cộng đồng đóng góp.
- * Gọi thẳng từ trình duyệt (API cho phép CORS), không lưu vào DB. Lưu ý: lời trên LRCLIB không được
+ * Hỏi BE trước: BE lưu lời vào DB nên mở lại không phụ thuộc LRCLIB. BE không trả lời được thì gọi thẳng
+ * LRCLIB từ trình duyệt (API cho phép CORS). Lưu ý: lời trên LRCLIB không được
  * cấp phép bản quyền; dùng theo quyết định của chủ dự án.
  *
  * LRCLIB không tìm được khi từ khoá có dấu tiếng Việt nên luôn tìm bằng chữ không dấu.
  */
 
+import axios from "axios";
+
+const SERVER_TIMEOUT = 15000; // BE có thể phải hỏi LRCLIB hai lượt
 const SEARCH_URL = "https://lrclib.net/api/search";
 const MAX_DURATION_DIFF = 8; // giây
 
@@ -83,6 +87,22 @@ async function search(q) {
     return res.json();
 }
 
+const toResult = ({syncedLyrics, plainLyrics}) => {
+    const synced = parseLrc(syncedLyrics);
+    if (synced.length) return {synced: true, lines: synced};
+    const plain = plainLines(plainLyrics);
+    return plain.length ? {synced: false, lines: plain} : null;
+};
+
+/** Lời từ BE; null = bài không có lời (204). Ném lỗi khi BE không trả lời được. */
+async function fromServer(songId) {
+    const res = await axios.get(`${process.env.REACT_APP_API_URL}/api/public/songs/${songId}/lyrics`, {timeout: SERVER_TIMEOUT});
+    if (res.status === 204) return null;
+    const result = toResult(res.data || {});
+    if (!result) throw new Error("BE trả lời không có nội dung");
+    return result;
+}
+
 /**
  * Tìm lời cho một bài: {synced: true, lines:[{time,text}]} | {synced: false, lines:[{time:null,text}]} | null.
  * Kết quả (kể cả "không có") được nhớ theo bài; lỗi mạng thì không nhớ để lần sau thử lại.
@@ -97,15 +117,17 @@ export function findLyrics(song, durationFallback = 0) {
     const want = {title, artists, duration: Number(song.duration) || durationFallback || 0};
 
     const job = (async () => {
+        if (song.songId != null) {
+            try {
+                return await fromServer(song.songId);
+            } catch {
+                /* BE lỗi, đang ngủ hoặc không hỏi được LRCLIB: tự tìm bên dưới */
+            }
+        }
         const queries = artists.length ? [`${title} ${artists[0]}`, title] : [title];
         for (const q of queries) {
             const match = pickMatch(await search(unaccent(q)), want);
-            if (match) {
-                const synced = parseLrc(match.syncedLyrics);
-                if (synced.length) return {synced: true, lines: synced};
-                const plain = plainLines(match.plainLyrics);
-                return plain.length ? {synced: false, lines: plain} : null;
-            }
+            if (match) return toResult(match);
         }
         return null;
     })().catch(() => {

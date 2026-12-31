@@ -1,4 +1,7 @@
+import axios from "axios";
 import {cleanTitle, findLyrics, parseLrc, pickMatch, unaccent, __resetLyricsCache} from "../lrclib";
+
+jest.mock("axios", () => ({__esModule: true, default: {get: jest.fn()}}));
 
 const result = (over) => ({
     id: 1, trackName: "Bài Thử", artistName: "Ca Sĩ A", duration: 200,
@@ -73,11 +76,32 @@ describe("findLyrics", () => {
     beforeEach(() => {
         __resetLyricsCache();
         global.fetch = jest.fn();
+        axios.get.mockReset().mockRejectedValue(new Error("BE lỗi"));
     });
 
     const reply = (data) => Promise.resolve({ok: true, json: () => Promise.resolve(data)});
 
-    test("tìm bằng từ khoá không dấu; có lời theo giây thì trả {synced, lines}", async () => {
+    test("BE có lời: dùng luôn, không gọi LRCLIB, mở lại không hỏi nữa", async () => {
+        axios.get.mockResolvedValue({status: 200, data: {syncedLyrics: "[00:01.00]từ BE", plainLyrics: null}});
+        expect(await findLyrics(song)).toEqual({synced: true, lines: [{time: 1, text: "từ BE"}]});
+        await findLyrics(song);
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(axios.get.mock.calls[0][0]).toMatch(/\/api\/public\/songs\/7\/lyrics$/);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("BE chỉ có lời thường: không có mốc thời gian", async () => {
+        axios.get.mockResolvedValue({status: 200, data: {syncedLyrics: null, plainLyrics: "a\nb"}});
+        expect(await findLyrics(song)).toEqual({synced: false, lines: [{time: null, text: "a"}, {time: null, text: "b"}]});
+    });
+
+    test("BE báo bài không có lời (204): không gọi LRCLIB", async () => {
+        axios.get.mockResolvedValue({status: 204, data: ""});
+        expect(await findLyrics(song)).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("BE lỗi: tìm bằng từ khoá không dấu; có lời theo giây thì trả {synced, lines}", async () => {
         fetch.mockReturnValueOnce(reply([result({})]));
         const r = await findLyrics(song);
         expect(fetch).toHaveBeenCalledTimes(1);
