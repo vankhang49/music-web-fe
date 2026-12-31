@@ -11,6 +11,7 @@ import {useAuth} from "../../core/contexts/AuthContext";
 import {loadFavoriteSongs, setFavoriteSong, useFavoriteSongs} from "../../core/favorites/favoriteSongs";
 import {getSongById} from "../../core/services/SongService";
 import {ArtistLinks, CoverImage} from "../../ui";
+import {songToast} from "./SongToast";
 import {placeMenu} from "./menuPosition";
 
 const ITEM = "flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent px-3 py-2.5 text-left text-sm font-semibold text-ink no-underline outline-none hover:bg-soft focus:bg-soft [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 [&>svg]:text-muted";
@@ -114,11 +115,11 @@ export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
         use(full);
     };
 
-    const playNext = () => withFullSong((full) => toast.info(NEXT_MESSAGE[insertNext(full)]));
+    const playNext = () => withFullSong((full) => toast.info(...songToast(song, NEXT_MESSAGE[insertNext(full)])));
 
     const addToQueue = () => withFullSong((full) => {
-        if (appendSong(full)) toast.success("Đã thêm vào hàng chờ");
-        else toast.info("Bài này đã có trong hàng chờ");
+        if (appendSong(full)) toast.success(...songToast(song, "Đã thêm vào hàng chờ"));
+        else toast.info(...songToast(song, "Bài này đã có trong hàng chờ"));
     });
 
     const toggleFavorite = async () => {
@@ -128,7 +129,7 @@ export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
         }
         try {
             await setFavoriteSong(userId, song, !isFavorite);
-            toast.success(isFavorite ? "Đã bỏ khỏi yêu thích" : "Đã thêm vào yêu thích");
+            toast.success(...songToast(song, isFavorite ? "Đã bỏ khỏi yêu thích" : "Đã thêm vào yêu thích"));
         } catch (e) {
             // 401: axiosClient đã báo hết phiên.
             if (e?.response?.status !== 401) toast.error("Chưa lưu được, thử lại sau");

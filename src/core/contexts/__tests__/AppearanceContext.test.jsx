@@ -216,7 +216,7 @@ test("setAvatarUrl cập nhật appearance và user.avatar", async () => {
     expect(getAuthState().user.avatar).toBe("https://x/new.png");
 });
 
-test.each([["light", "0.7"], ["dark", "0.75"]])("AppBackground (%s): ảnh phủ kín kèm lớp phủ %s", (mode, opacity) => {
+test.each([["light", "0.4"], ["dark", "0.45"]])("AppBackground (%s): ảnh phủ kín kèm lớp phủ %s", (mode, opacity) => {
     localStorage.setItem("appMode", mode);
     const {container} = render(<ThemeProvider><AppBackground url="https://x/bg.jpg"/></ThemeProvider>);
     const root = container.firstChild;

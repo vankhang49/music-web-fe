@@ -66,11 +66,11 @@ function LayoutHome() {
         stompClient.subscribe('/topic/noti-song', onMessageSong);
     }
     const onMessageAlbum =(message)=>{
-        toast.dark("Vừa có album mới!", {autoClose: 500})
+        toast.info("Vừa có album mới!")
         getAllNotifications(3)
     }
     const onMessageSong =(message)=>{
-        toast.dark("Vừa có song mới!", {autoClose: 500})
+        toast.info("Vừa có bài hát mới!")
         getAllNotifications(3)
     }
     const onError=(error)=>{

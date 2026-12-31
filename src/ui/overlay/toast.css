@@ -1,0 +1,79 @@
+/* Toast theo giao diện nghe nhạc; nạp sau ReactToastify.css. */
+.Toastify {
+  --toastify-toast-width: 380px;
+  --toastify-font-family: inherit;
+}
+/* Chừa chỗ cho trình phát ở đáy: thanh ngang trên desktop, viên nổi + thanh tab trên mobile. */
+.Toastify .Toastify__toast-container--bottom-center {
+  bottom: 152px;
+  max-width: calc(100vw - 28px);
+  padding: 0;
+}
+.Toastify .app-toast {
+  min-height: 0;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+.Toastify .app-toast-body {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.Toastify .app-toast-body > div:last-child { min-width: 0; }
+.Toastify .app-toast .Toastify__toast-icon {
+  width: auto;
+  margin-inline-end: 12px;
+}
+.app-toast-icon {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--acc);
+  color: var(--on-acc);
+}
+.app-toast-icon[data-type="error"] { background: #D92D20; color: #FFFFFF; }
+.app-toast-icon[data-type="warning"] { background: #F5A524; color: #1B1A1C; }
+.app-toast-close {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  margin-left: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.app-toast-close:hover { background: var(--soft); color: var(--ink); }
+/* Vạch thời gian giống thanh tiến độ bài hát. */
+.Toastify .app-toast .Toastify__progress-bar--wrp { height: 3px; }
+.Toastify .app-toast-progress { background: var(--acc); opacity: 1; }
+.Toastify .app-toast .Toastify__progress-bar--bg { background: var(--soft); opacity: 1; }
+
+@media only screen and (max-width: 1023px) {
+  .Toastify .Toastify__toast-container--bottom-center { bottom: 172px; }
+}
+@media only screen and (max-width: 480px) {
+  .Toastify .Toastify__toast-container--bottom-center {
+    left: 14px;
+    width: calc(100vw - 28px);
+    transform: none;
+  }
+}

@@ -2,8 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
-import { ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
+import './ui/overlay/toast.css';
+import { AppToasts } from './ui/overlay/AppToasts';
 import { ThemeProvider } from './ui/theme/ThemeProvider';
 import './index.css';
 import { installDevtoolsGuard } from './utils/devtoolsGuard';
@@ -15,7 +16,7 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
     <ThemeProvider>
       <App />
-      <ToastContainer />
+      <AppToasts />
     </ThemeProvider>
 );
 
