@@ -52,7 +52,7 @@ export function parseLrc(text) {
 const plainLines = (text) =>
     String(text ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => ({time: null, text: l}));
 
-/** Chọn kết quả khớp tên bài, nghệ sĩ và thời lượng (lệch ≤ 8 giây); ưu tiên bản có lời theo giây. */
+/** Chọn kết quả khớp tên bài, nghệ sĩ và thời lượng (lệch ≤ 8 giây); ưu tiên bản có lời theo giây, rồi tới bản có thời lượng gần nhất. */
 export function pickMatch(results, {title, artists = [], duration}) {
     const wantTitle = norm(title);
     const wantArtists = artists.map(norm).filter(Boolean);
@@ -67,7 +67,9 @@ export function pickMatch(results, {title, artists = [], duration}) {
         if (duration > 0 && Number(r.duration) > 0 && Math.abs(Number(r.duration) - duration) > MAX_DURATION_DIFF) return false;
         return true;
     });
-    return ok.find((r) => r.syncedLyrics) || ok[0] || null;
+    const diff = (r) => (duration > 0 && Number(r.duration) > 0 ? Math.abs(Number(r.duration) - duration) : MAX_DURATION_DIFF);
+    // sort giữ nguyên thứ tự của LRCLIB khi bằng nhau.
+    return ok.sort((a, b) => Boolean(b.syncedLyrics) - Boolean(a.syncedLyrics) || diff(a) - diff(b))[0] || null;
 }
 
 const cache = new Map();
