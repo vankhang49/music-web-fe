@@ -113,6 +113,7 @@ export function MiniPlayer({
   onOpenNowPlaying,
   onOpenQueue,
   onOpenLyrics,
+  onContextMenu,
   actions,
   className,
 }) {
@@ -131,6 +132,7 @@ export function MiniPlayer({
     return (
       <div
         data-variant={variant}
+        onContextMenu={onContextMenu}
         className={cn(
           "relative flex w-full items-center gap-2.5",
           variant === "floating" && "h-16 overflow-hidden rounded-[24px] bg-card px-2 shadow-[0_10px_30px_rgba(0,0,0,.12)]",
@@ -154,7 +156,7 @@ export function MiniPlayer({
 
   if (variant === "card") {
     return (
-      <div data-variant="card" className={cn("flex flex-col gap-4 rounded-card bg-card p-5", className)}>
+      <div data-variant="card" onContextMenu={onContextMenu} className={cn("flex flex-col gap-4 rounded-card bg-card p-5", className)}>
         <button type="button" className="border-none bg-transparent p-0 text-left" onClick={onOpenNowPlaying} aria-label="Mở trình phát">
           {/* Bài YouTube: khung video phủ đúng lên ô ảnh bìa này. */}
           <VideoSlot className="rounded-card">
@@ -176,7 +178,7 @@ export function MiniPlayer({
   }
 
   return (
-    <div data-variant="bar" className={cn("flex w-full items-center gap-4", className)}>
+    <div data-variant="bar" onContextMenu={onContextMenu} className={cn("flex w-full items-center gap-4", className)}>
       <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
         <SongInfo song={song} className="min-w-0" onOpen={onOpenNowPlaying} />
         {actions}

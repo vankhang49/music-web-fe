@@ -1,5 +1,6 @@
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {SongRow} from "../../ui";
+import {useSongMenu} from "../SongMenu/SongMenuContext";
 
 /** Hàng chờ (tab "Tiếp theo" của màn Đang phát): bài đã nghe, bài đang phát, bài kế tiếp. */
 export function PlayQueue() {
@@ -10,6 +11,7 @@ export function PlayQueue() {
         toggleIsPlayingSong,
         changeSongIndex
     } = usePlayMusic();
+    const openSongMenu = useSongMenu();
 
     const current = playSongList[songIndexList];
     const played = playSongList.slice(0, songIndexList);
@@ -20,7 +22,8 @@ export function PlayQueue() {
     }
 
     const row = (song, index) => (
-        <SongRow key={`${song.songId}-${index}`} song={song} onPlay={() => changeSongIndex(index)}/>
+        <SongRow key={`${song.songId}-${index}`} song={song} onPlay={() => changeSongIndex(index)}
+                 onContextMenu={(e) => openSongMenu(e, song)}/>
     );
 
     return (
@@ -32,7 +35,8 @@ export function PlayQueue() {
             )}
             {current && (
                 <div className="sticky top-0 z-[1] rounded-card bg-card">
-                    <SongRow song={current} active playing={isPlayingSong} onPlay={handlePlaySong}/>
+                    <SongRow song={current} active playing={isPlayingSong} onPlay={handlePlaySong}
+                             onContextMenu={(e) => openSongMenu(e, current)}/>
                 </div>
             )}
             <h3 className="m-0 mt-3 px-3 text-xs font-bold uppercase tracking-wide text-muted">Tiếp theo</h3>

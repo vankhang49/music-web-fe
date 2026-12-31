@@ -15,7 +15,7 @@ import { SidebarHomeMobile } from "../components/SideBar/SidebarHomeMobile";
 import {NotificationBox} from "../components/NotificationBox/NotificationBox";
 import * as notificationService from "../core/services/NotificationService";
 import ModalSearch from "../components/Modal/ModalSearch";
-import ModalSongMenu from "../components/Modal/ModalSongMenu";
+import {SongMenuProvider} from "../components/SongMenu/SongMenuProvider";
 import CreatePlaylistModal from "../components/CreatePlaylistModal/CreatePlaylistModal";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
 import {EventPopup} from "../components/Event/EventPopup";
@@ -33,7 +33,6 @@ var stompClient = null;
 function LayoutHome() {
     // Màn Đang phát: mở từ trình phát, tab mặc định tùy nút bấm (lời / hàng chờ).
     const [nowPlaying, setNowPlaying] = useState({open: false, tab: "lyrics"});
-    const [isOpenSongMenu, setIsOpenSongMenu] = useState(false);
     const [isModalPlaylistOpen, setIsModalPlaylistOpen] = useState(false);
     const [searchValue, setSearchValue] = useState('');
     const {
@@ -130,7 +129,7 @@ function LayoutHome() {
     const isHome = location.pathname === "/";
 
     return (
-        <>
+        <SongMenuProvider onOpenNowPlaying={openNowPlaying}>
             <AppBackground url={backgroundUrl}/>
             <AppShell
                 hasBackground={Boolean(backgroundUrl)}
@@ -155,7 +154,6 @@ function LayoutHome() {
                         onOpenNowPlaying={() => openNowPlaying("lyrics")}
                         onOpenLyrics={() => openNowPlaying("lyrics")}
                         onOpenQueue={() => openNowPlaying("queue")}
-                        openMenuSongFooter={() => setIsOpenSongMenu(true)}
                     />
                 )}
             >
@@ -163,7 +161,7 @@ function LayoutHome() {
             </AppShell>
 
             <EventPopup/>
-            <LyricAndComment open={nowPlaying.open} onClose={closeNowPlaying} defaultTab={nowPlaying.tab}/>
+            <LyricAndComment open={nowPlaying.open} onClose={closeNowPlaying} defaultTab={nowPlaying.tab} tabRequest={nowPlaying}/>
             <ModalSearch isOpen={openModalSearch} searchValue={searchValue}
                          onClose={() => setOpenModalSearch(false)}/>
             <ModalUserAccess isOpen={openModalAvatar} onClose={() => setOpenModalAvatar(false)} />
@@ -177,14 +175,6 @@ function LayoutHome() {
             <NotificationBox openNotification={openNotification} callOpenNotification={() => setOpenNotification(false)}
                              notifications={notifications}/>
 
-            {currentSong &&
-                <ModalSongMenu
-                    isOpen={isOpenSongMenu}
-                    onClose={() => setIsOpenSongMenu(false)}
-                    song={currentSong}
-                    onOpenLyrics={() => openNowPlaying("lyrics")}
-                />
-            }
             <CreatePlaylistModal
                 isOpen={isModalPlaylistOpen}
                 onClose={() => setIsModalPlaylistOpen(false)}
@@ -193,7 +183,7 @@ function LayoutHome() {
                 isOpen={openModalSelectTheme}
                 onClose={() => setOpenModalSelectTheme(false)}
             />
-        </>
+        </SongMenuProvider>
     );
 }
 

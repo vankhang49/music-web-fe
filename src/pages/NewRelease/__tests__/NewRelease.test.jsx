@@ -11,7 +11,6 @@ import {usePlayMusic} from "../../../core/contexts/PlayMusicContext";
 jest.mock("../../../core/services/AlbumService", () => ({getAllNewAlbumsRelease: jest.fn()}));
 jest.mock("../../../core/services/SongService", () => ({getNewSongsRelease: jest.fn()}));
 jest.mock("../../../core/contexts/PlayMusicContext", () => ({usePlayMusic: jest.fn()}));
-jest.mock("../../../components/Modal/ModalSongMenu", () => () => null);
 
 const song = (id, title, releaseDate) => ({songId: id, title, releaseDate, artists: [{artistName: "Adele"}], duration: 100});
 

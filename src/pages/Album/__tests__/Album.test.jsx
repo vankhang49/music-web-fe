@@ -8,7 +8,6 @@ import {usePlayMusic} from "../../../core/contexts/PlayMusicContext";
 
 jest.mock("../../../core/services/AlbumService", () => ({getAlbumById: jest.fn()}));
 jest.mock("../../../core/contexts/PlayMusicContext", () => ({usePlayMusic: jest.fn()}));
-jest.mock("../../../components/Modal/ModalSongMenu", () => () => null);
 
 const ALBUM = {albumId: 1, title: "30", artists: [{artistId: 1, artistName: "Adele"}], songs: []};
 

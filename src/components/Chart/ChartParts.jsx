@@ -5,6 +5,7 @@ import {SongRow} from "../../ui";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {totalListens} from "../../utils/listens";
 import {playFromList} from "../../utils/playFromList";
+import {useSongMenu} from "../SongMenu/SongMenuContext";
 
 // Phát cả danh sách bắt đầu từ bài `index`.
 export function usePlayFromList(songs) {
@@ -14,9 +15,10 @@ export function usePlayFromList(songs) {
 
 // Bài #1 trong CutFrame: hạng ở góc trên trái, nút phát ở góc dưới phải.
 export function ChartHero({song, onPlay}) {
+    const openSongMenu = useSongMenu();
     if (!song) return null;
     return (
-        <div data-testid="chart-hero">
+        <div data-testid="chart-hero" onContextMenu={(e) => openSongMenu(e, song)}>
             <CutFrame
                 src={song.coverImageUrl}
                 alt={song.title}
@@ -46,6 +48,7 @@ export function ChartHero({song, onPlay}) {
 // Mỗi bài một thẻ bo 28px; thanh lượt nghe tính theo bài #1 (maxListens 0 thì thanh rỗng, không NaN).
 export function RankedList({songs, onPlay, size = "lg", showListens = true}) {
     const {playSongList, songIndexList, isPlayingSong, isPlayingFrom} = usePlayMusic();
+    const openSongMenu = useSongMenu();
     if (!songs || songs.length === 0) return <Text muted>Chưa có bài hát.</Text>;
     const maxListens = totalListens(songs[0]);
     const current = isPlayingFrom(songs) ? playSongList[songIndexList] : null;
@@ -63,6 +66,7 @@ export function RankedList({songs, onPlay, size = "lg", showListens = true}) {
                         active={current === song}
                         playing={isPlayingSong}
                         onPlay={() => onPlay(i)}
+                        onContextMenu={(e) => openSongMenu(e, song)}
                     />
                 </Card>
             ))}

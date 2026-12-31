@@ -5,12 +5,14 @@ import * as albumService from "../../core/services/AlbumService";
 import * as artistService from "../../core/services/ArtistService";
 import AlbumCard from "../../components/AlbumAndPlayListCard/AlbumCard";
 import SongCard from "../../components/SongCard/SongCard";
+import {useFavoriteSongs} from "../../core/favorites/favoriteSongs";
 import {Avatar, Heading, Pill} from "../../ui";
 
 export function FavoriteList() {
     const [favoriteSongs, setFavoriteSongs] = useState([]);
     const [favoriteAlbums, setFavoriteAlbums] = useState([]);
     const [favoriteArtists, setFavoriteArtists] = useState([]);
+    const {removed} = useFavoriteSongs();
     const [numberSelected, setNumberSelected] = useState(0);
 
     useEffect(() => {
@@ -68,7 +70,7 @@ export function FavoriteList() {
             </div>
             {numberSelected === 0 ? (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {favoriteSongs.map((song, index) => (
+                    {favoriteSongs.map((song, index) => !removed.has(song.songId) && (
                         <SongCard key={song.songId ?? index} songList={favoriteSongs} song={song} index={index}/>
                     ))}
                 </div>

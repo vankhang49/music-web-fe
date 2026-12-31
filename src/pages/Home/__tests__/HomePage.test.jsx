@@ -13,7 +13,6 @@ jest.mock("../../../core/services/SongService", () => ({
 }));
 jest.mock("../../../core/services/FavoriteService", () => ({addFavoriteAlbum: jest.fn()}));
 jest.mock("../../../core/contexts/PlayMusicContext", () => ({usePlayMusic: jest.fn()}));
-jest.mock("../../../components/Modal/ModalSongMenu", () => () => null);
 
 const song = (id, title) => ({songId: id, title, artists: [{artistName: "Ca sĩ mẫu"}], duration: 100});
 const album = (id, title) => ({albumId: id, title, songs: []});

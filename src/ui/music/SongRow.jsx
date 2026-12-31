@@ -14,13 +14,13 @@ export const formatDuration = (seconds) => {
 
 const COVER = { md: 48, lg: 64 };
 
-export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "md", showListens, maxListens, listens, showYear }) {
+export function SongRow({ song, rank, active, playing, onPlay, onMenu, onContextMenu, size = "md", showListens, maxListens, listens, showYear }) {
   const artists = (song.artists || []).map((a) => a.artistName).join(", ");
   const year = showYear ? song.releaseDate?.slice(0, 4) : null;
   const px = COVER[size] || COVER.md;
   const ratio = maxListens > 0 ? Math.min(1, (Number(listens ?? song.songListens) || 0) / maxListens) : 0;
   return (
-    <div className={cn("flex items-center gap-3 rounded-card px-3 py-2", active ? "bg-soft" : "hover:bg-soft")}>
+    <div onContextMenu={onContextMenu} className={cn("flex items-center gap-3 rounded-card px-3 py-2", active ? "bg-soft" : "hover:bg-soft")}>
       {rank != null && (
         <Num size="sm" className={cn("w-9 shrink-0 text-center", rank === 1 ? "text-acc-text" : "text-muted")}>
           {String(rank).padStart(2, "0")}
@@ -52,7 +52,7 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, size = "m
       )}
       <span className="shrink-0 text-sm tabular-nums text-muted">{formatDuration(song.duration)}</span>
       {onMenu && (
-        <IconButton label="Tùy chọn" size={36} onClick={() => onMenu(song)}>
+        <IconButton label="Tùy chọn" size={36} onClick={onMenu}>
           <IoEllipsisHorizontal aria-hidden="true" />
         </IconButton>
       )}
