@@ -49,10 +49,14 @@ export const Avatar = forwardRef(({ src, name, alt = "", size = 40, className, s
 });
 Avatar.displayName = "Avatar";
 
+// src là một link hoặc danh sách link dự phòng: ảnh lỗi thì thử link kế tiếp, hết link mới hiện ô nốt nhạc.
 export const CoverImage = forwardRef(({ src, alt = "", className, style, imgPosition, ...rest }, ref) => {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  if (!src || failed) {
+  const sources = (Array.isArray(src) ? src : [src]).filter(Boolean);
+  const sourcesKey = sources.join("\n");
+  const [index, setIndex] = useState(0);
+  useEffect(() => setIndex(0), [sourcesKey]);
+  const current = sources[index];
+  if (!current) {
     return (
       <div ref={ref} data-testid="cover-fallback" className={cn("flex items-center justify-center bg-soft text-muted", className)} style={style} {...rest}>
         <IoMusicalNotes size={24} aria-hidden="true" />
@@ -62,9 +66,9 @@ export const CoverImage = forwardRef(({ src, alt = "", className, style, imgPosi
   return (
     <img
       ref={ref}
-      src={src}
+      src={current}
       alt={alt}
-      onError={() => setFailed(true)}
+      onError={() => setIndex((i) => i + 1)}
       className={cn("object-cover", className)}
       style={{ ...(imgPosition ? { objectPosition: imgPosition } : null), ...style }}
       {...rest}

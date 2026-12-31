@@ -30,6 +30,14 @@ test("CoverImage onError → cover-fallback", () => {
   fireEvent.error(screen.getByAltText("a"));
   expect(screen.getByTestId("cover-fallback")).toBeTruthy();
 });
+test("CoverImage nhận danh sách: ảnh lỗi thì thử ảnh kế tiếp, bỏ qua ảnh rỗng", () => {
+  render(<CoverImage src={["a.jpg", "", null, "b.jpg"]} alt="a" />);
+  expect(screen.getByAltText("a").getAttribute("src")).toBe("a.jpg");
+  fireEvent.error(screen.getByAltText("a"));
+  expect(screen.getByAltText("a").getAttribute("src")).toBe("b.jpg");
+  fireEvent.error(screen.getByAltText("a"));
+  expect(screen.getByTestId("cover-fallback")).toBeTruthy();
+});
 test("Glass luôn sáng", () => {
   render(<Glass data-testid="g" />);
   expect(screen.getByTestId("g").style.color).toBe("rgb(27, 26, 28)");

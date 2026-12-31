@@ -221,3 +221,11 @@ test.each([
     await open();
     expect(heroSrc()).toBe(src);
 });
+
+test("banner: ảnh nghệ sĩ hỏng thì chuyển sang ảnh album đầu", async () => {
+    artistService.getArtistByArtistName.mockResolvedValue({...ARTIST});
+    await open();
+    expect(heroSrc()).toBe("avatar.jpg");
+    fireEvent.error(within(screen.getByTestId("artist-hero")).getByRole("img"));
+    expect(heroSrc()).toBe("album.jpg");
+});

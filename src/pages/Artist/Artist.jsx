@@ -105,7 +105,8 @@ export function Artist() {
     const songs = Array.isArray(artist.songs) ? artist.songs : [];
     const albums = Array.isArray(artist.albums) ? artist.albums : [];
     const maxListens = Math.max(0, ...songs.map(totalListens));
-    const banner = artist.avatar || albumCoverOf(albums[0]) || songs[0]?.coverImageUrl;
+    // Ảnh nghệ sĩ có thể là link chết: CoverImage thử lần lượt, lỗi thì sang ảnh album rồi ảnh bài hát.
+    const banner = [artist.avatar, albumCoverOf(albums[0]), songs[0]?.coverImageUrl];
 
     return (
         <div className="flex flex-col gap-10 px-4 pb-6 md:px-0">
