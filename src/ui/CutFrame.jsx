@@ -4,9 +4,26 @@ import { CoverImage } from "./primitives/Misc";
 
 const INNER = { tl: "borderBottomRightRadius", tr: "borderBottomLeftRadius", bl: "borderTopRightRadius", br: "borderTopLeftRadius" };
 const CENTER = { tl: "100% 100%", tr: "0% 100%", bl: "100% 0%", br: "0% 0%" };
-// Góc có khối --bg thì bỏ bo của khung ở góc đó: khối đã che vùng này, còn bo + khối cùng màu làm lộ viền mảnh của ảnh khi khử răng cưa.
-const OUTER = { tl: "borderTopLeftRadius", tr: "borderTopRightRadius", bl: "borderBottomLeftRadius", br: "borderBottomRightRadius" };
 const KEYS = ["tl", "tr", "bl", "br"];
+
+/**
+ * clip-path khoét ảnh ở dưới các khối góc (chừa 1px gối lên và phần bo trong của khối).
+ * Khung bo cả góc có khối để không lộ góc nhọn khi trang có ảnh nền; nếu ảnh còn nằm dưới khối
+ * thì khử răng cưa ở góc bo làm lộ viền mảnh của ảnh.
+ */
+export function coverClip(corners) {
+  // Đi theo chiều kim đồng hồ; mỗi góc là các điểm [x, y] tính từ chính góc đó.
+  const notch = (k) => {
+    if (!corners[k]) return [[0, 0]];
+    const { w, h, r = 30 } = corners[k];
+    const fromVertical = [[0, h - 1], [w - r, h - 1], [w - r, h - r], [w - 1, h - r], [w - 1, 0]];
+    return k === "tl" || k === "br" ? fromVertical : fromVertical.reverse();
+  };
+  const at = (v, far) => (far ? `calc(100% - ${v}px)` : `${v}px`);
+  if (!KEYS.some((k) => corners[k])) return undefined;
+  const points = ["tl", "tr", "br", "bl"].flatMap((k) => notch(k).map(([x, y]) => `${at(x, k[1] === "r")} ${at(y, k[0] === "b")}`));
+  return `polygon(${points.join(", ")})`;
+}
 
 const Corner = ({ pos, w, h, r = 30, children }) => {
   const v = pos[0] === "t" ? "top" : "bottom";
@@ -32,10 +49,10 @@ export const CutFrame = forwardRef(({ src, alt = "", corners = {}, className, ch
   <div
     ref={ref}
     className={cn("relative overflow-hidden rounded-frame", className)}
-    style={{ ...Object.fromEntries(KEYS.filter((k) => corners[k]).map((k) => [OUTER[k], 0])), ...style }}
+    style={style}
     {...rest}
   >
-    <CoverImage src={largeArtwork(src)} alt={alt} imgPosition={imgPosition} className="absolute inset-0 h-full w-full" />
+    <CoverImage src={largeArtwork(src)} alt={alt} imgPosition={imgPosition} className="absolute inset-0 h-full w-full" style={{ clipPath: coverClip(corners) }} />
     {KEYS.filter((k) => corners[k]).map((k) => (
       <Corner key={k} pos={k} {...corners[k]} />
     ))}
