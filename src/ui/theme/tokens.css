@@ -40,6 +40,15 @@ html.dark.theme_2 { --acc-text: #FF6A1A; }
 html.dark.theme_3 { --acc-text: #14A86B; }
 html.dark.theme_4 { --acc-text: #9F7DFF; }
 
+/* Có ảnh nền: lớp phủ mỏng nên chữ nằm thẳng trên ảnh cần đậm hơn và có quầng màu nền bao quanh. */
+[data-app-background] ~ * {
+  --muted: color-mix(in srgb, var(--ink) 82%, var(--bg));
+  text-shadow: 0 0 3px var(--bg), 0 0 10px var(--bg);
+}
+/* Nút, nhãn có nền màu riêng thì không cần quầng. */
+[data-app-background] ~ * :is(.bg-acc, .bg-ink, .bg-soft, .bg-card, .backdrop-blur-xl, [role="dialog"]),
+[data-app-background] ~ .Toastify { text-shadow: none; }
+
 body {
   background: var(--bg);
   color: var(--ink);

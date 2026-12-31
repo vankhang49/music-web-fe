@@ -87,7 +87,7 @@ test("Phát tiếp theo và Thêm vào hàng chờ", async () => {
     await rightClick("Bài B");
     await choose("Thêm vào hàng chờ");
     expect(play.appendSong).toHaveBeenCalledWith(B);
-    expect(toast.info).toHaveBeenLastCalledWith("Bài này đã có trong hàng chờ");
+    expect(toast.info.mock.calls.pop()[0].props).toEqual({song: B, message: "Bài này đã có trong hàng chờ"});
 });
 
 test("chỉ bài đang phát mới có Lời bài hát và Bình luận", async () => {
