@@ -92,7 +92,7 @@ function Attribution({ song }) {
  * panels: { lyrics, queue, comments } — nội dung các tab do nơi dùng truyền vào (LyricsPlay, PlayQueue, CommentBox);
  * tab "Nghệ sĩ" tự vẽ liên kết /artists/:artistName. Chỉ tab đang chọn được mount.
  */
-export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }) {
+export function NowPlaying({ open, onClose, defaultTab = "lyrics", tabRequest, panels = {} }) {
   const { playSongList, songIndexList, isPlayingSong, toggleIsPlayingSong } = usePlayMusic();
   const song = playSongList?.[songIndexList];
   const [tab, setTab] = useState(defaultTab);
@@ -108,7 +108,8 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", panels = {} }
 
   useEffect(() => {
     if (open) setTab(defaultTab);
-  }, [open, defaultTab]);
+    // tabRequest đổi mỗi lần có yêu cầu mở: đang mở sẵn ở tab khác vẫn chuyển về đúng tab.
+  }, [open, defaultTab, tabRequest]);
 
   if (!song) return null;
 

@@ -13,6 +13,7 @@ import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../ut
 import {playSongNow} from "../../utils/playSongNow";
 import {setContinuation} from "../../core/player/catalogAutofill";
 import {totalListens} from "../../utils/listens";
+import {useSongMenu} from "../SongMenu/SongMenuContext";
 import CatalogTrackList, {CatalogSkeleton, ROW, RowSpinner} from "../Catalog/CatalogTrackList";
 
 const searchLink = (search) =>
@@ -32,6 +33,11 @@ const SearchRowContent = ({search}) => (
         </span>
     </>
 );
+
+// Kết quả tìm kiếm không có nguồn phát: menu tự lấy đủ bài khi cần (partial).
+const songOfSearch = (search) => ({
+    songId: search.searchId, title: search.searchTitle, coverImageUrl: search.coverImageUrl, artists: search.artists, partial: true,
+});
 
 const ARTIST_TOP = 5;
 
@@ -60,6 +66,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
     // Các bài "Thêm từ kho nhạc" đang hiện, để tự nối vào hàng đợi khi sắp hết.
     const catalogItemsRef = useRef([]);
     const navigate = useNavigate();
+    const openSongMenu = useSongMenu();
 
     const debouncedSearchTerm = useDebounce(searchTerm, 600);
     const catalogKeyword = debouncedSearchTerm.trim();
@@ -202,6 +209,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                             <li key={index}>
                                 {search.type === 'song' ? (
                                     <button type="button" className={ROW} disabled={busy !== null}
+                                            onContextMenu={(e) => openSongMenu(e, songOfSearch(search))}
                                             onClick={() => playDbSong(search.searchId)}>
                                         <SearchRowContent search={search}/>
                                         {busy === `db-${search.searchId}` && <RowSpinner/>}
@@ -230,6 +238,7 @@ const ModalSearch = ({isOpen, onClose, searchValue = ""}) => {
                         {topSongs.map((song) => (
                             <li key={song.songId}>
                                 <button type="button" className={ROW} disabled={busy !== null}
+                                        onContextMenu={(e) => openSongMenu(e, song)}
                                         onClick={() => playDbSong(song.songId, `ar-${song.songId}`)}>
                                     <SearchRowContent search={{
                                         type: 'song', searchTitle: song.title,

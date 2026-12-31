@@ -6,6 +6,10 @@ import { ToastContainer } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
 import { ThemeProvider } from './ui/theme/ThemeProvider';
 import './index.css';
+import { installDevtoolsGuard } from './utils/devtoolsGuard';
+
+// Chỉ ở bản đã build: khi phát triển vẫn cần DevTools.
+if (process.env.NODE_ENV === 'production') installDevtoolsGuard();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
