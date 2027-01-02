@@ -5,6 +5,7 @@ import {SongRow} from "../../ui";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {totalListens} from "../../utils/listens";
 import {playFromList} from "../../utils/playFromList";
+import {FavoriteButton} from "../Favorite/FavoriteButton";
 import {useSongMenu} from "../SongMenu/SongMenuContext";
 
 // Phát cả danh sách bắt đầu từ bài `index`.
@@ -67,6 +68,7 @@ export function RankedList({songs, onPlay, size = "lg", showListens = true}) {
                         playing={isPlayingSong}
                         onPlay={() => onPlay(i)}
                         onContextMenu={(e) => openSongMenu(e, song)}
+                        actions={<FavoriteButton item={song}/>}
                     />
                 </Card>
             ))}

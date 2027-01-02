@@ -4,14 +4,13 @@ import {Link} from "react-router-dom";
 import {toast} from "react-toastify";
 import copy from "clipboard-copy";
 import {IoAlbumsOutline, IoChatbubbleOutline, IoHeart, IoHeartOutline, IoLinkOutline} from "react-icons/io5";
-import {MdOutlinePlaylistPlay, MdOutlineQueueMusic} from "react-icons/md";
+import {MdOutlinePlaylistAdd, MdOutlinePlaylistPlay, MdOutlineQueueMusic} from "react-icons/md";
 import {PiMicrophoneStage} from "react-icons/pi";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
-import {useAuth} from "../../core/contexts/AuthContext";
-import {loadFavoriteSongs, setFavoriteSong, useFavoriteSongs} from "../../core/favorites/favoriteSongs";
+import {useFavorite} from "../Favorite/useFavorite";
 import {getSongById} from "../../core/services/SongService";
 import {ArtistLinks, CoverImage} from "../../ui";
-import {songToast} from "./SongToast";
+import {songToast} from "../Favorite/SongToast";
 import {placeMenu} from "./menuPosition";
 
 const ITEM = "flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent px-3 py-2.5 text-left text-sm font-semibold text-ink no-underline outline-none hover:bg-soft focus:bg-soft [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 [&>svg]:text-muted";
@@ -27,26 +26,18 @@ const NEXT_MESSAGE = {
  * Chỉ hiện mục có hành động thật. song.partial: bài từ kết quả tìm kiếm, chưa đủ thông tin để phát,
  * nên lấy đủ từ máy chủ trước khi đưa vào hàng chờ.
  */
-export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
+export function SongMenu({song, anchor, onClose, onOpenNowPlaying, onAddToPlaylist}) {
     const {playSongList, songIndexList, insertNext, appendSong} = usePlayMusic();
-    const {status, user} = useAuth();
-    const favorites = useFavoriteSongs();
+    const {isFavorite, toggle: toggleFavorite} = useFavorite("song", song);
     const menuRef = useRef(null);
     const [position, setPosition] = useState(null);
 
-    const userId = status === "authenticated" ? user?.userId : null;
     const isCurrent = playSongList[songIndexList]?.songId === song.songId;
-    const isFavorite = userId != null && favorites.userId === userId && Boolean(favorites.ids?.has(song.songId));
 
     useLayoutEffect(() => {
         const {width, height} = menuRef.current.getBoundingClientRect();
         setPosition(placeMenu(anchor, {width, height}, {width: window.innerWidth, height: window.innerHeight}));
     }, [anchor, song]);
-
-    useEffect(() => {
-        // Lỗi thì bỏ qua: bấm vào mục yêu thích sẽ thử lại và báo.
-        if (userId != null) loadFavoriteSongs(userId).catch(() => {});
-    }, [userId]);
 
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
@@ -122,20 +113,6 @@ export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
         else toast.info(...songToast(song, "Bài này đã có trong hàng chờ"));
     });
 
-    const toggleFavorite = async () => {
-        if (userId == null) {
-            toast.info(status === "guest" ? "Đăng nhập để lưu bài yêu thích" : "Chưa kiểm tra được đăng nhập, thử lại sau");
-            return;
-        }
-        try {
-            await setFavoriteSong(userId, song, !isFavorite);
-            toast.success(...songToast(song, isFavorite ? "Đã bỏ khỏi yêu thích" : "Đã thêm vào yêu thích"));
-        } catch (e) {
-            // 401: axiosClient đã báo hết phiên.
-            if (e?.response?.status !== 401) toast.error("Chưa lưu được, thử lại sau");
-        }
-    };
-
     const copyLink = async () => {
         try {
             await copy(`https://www.youtube.com/watch?v=${encodeURIComponent(song.externalId)}`);
@@ -176,6 +153,7 @@ export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
                 <div className="border-0 border-t border-solid border-line pt-1">
                     {item(MdOutlinePlaylistPlay, "Phát tiếp theo", playNext)}
                     {item(MdOutlineQueueMusic, "Thêm vào hàng chờ", addToQueue)}
+                    {item(MdOutlinePlaylistAdd, "Thêm vào playlist", () => onAddToPlaylist(song))}
                     {item(isFavorite ? IoHeart : IoHeartOutline, isFavorite ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích", toggleFavorite)}
                     {isCurrent && item(PiMicrophoneStage, "Lời bài hát", () => onOpenNowPlaying("lyrics"))}
                     {isCurrent && item(IoChatbubbleOutline, "Bình luận", () => onOpenNowPlaying("comments"))}

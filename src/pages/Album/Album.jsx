@@ -3,6 +3,7 @@ import {Link, useParams} from "react-router-dom";
 import {IoPlay} from "react-icons/io5";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import * as albumService from "../../core/services/AlbumService";
+import {FavoriteButton} from "../../components/Favorite/FavoriteButton";
 import SongCard from "../../components/SongCard/SongCard";
 import {albumCoverOf} from "../../utils/albumCover";
 import {Avatar, Button, Card, CutFrame, Heading, Text} from "../../ui";
@@ -86,8 +87,13 @@ export function Album() {
                                 ))}
                             </Text>
                         )}
-                        {songs.length > 0 && (
-                            <Button className="mt-4" icon={<IoPlay aria-hidden="true"/>} onClick={handlePlayAlbum}>Phát album</Button>
+                        {album.albumId != null && (
+                            <div className="mt-4 flex items-center gap-3">
+                                {songs.length > 0 && (
+                                    <Button icon={<IoPlay aria-hidden="true"/>} onClick={handlePlayAlbum}>Phát album</Button>
+                                )}
+                                <FavoriteButton kind="album" item={album} size={44}/>
+                            </div>
                         )}
                     </Card>
                 </div>

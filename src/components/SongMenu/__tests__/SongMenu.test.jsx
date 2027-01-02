@@ -12,7 +12,7 @@ import {usePlayMusic} from "../../../core/contexts/PlayMusicContext";
 import {useAuth} from "../../../core/contexts/AuthContext";
 import * as favoriteService from "../../../core/services/FavoriteService";
 import * as songService from "../../../core/services/SongService";
-import {__resetFavoriteSongs} from "../../../core/favorites/favoriteSongs";
+import {favorites} from "../../../core/favorites/favorites";
 
 jest.mock("clipboard-copy", () => jest.fn());
 jest.mock("react-toastify", () => ({toast: {error: jest.fn(), info: jest.fn(), success: jest.fn()}}));
@@ -28,7 +28,7 @@ const B = {songId: 2, title: "Bài B", artists: [{artistId: 4, artistName: "Ngh�
 
 let play;
 beforeEach(() => {
-    __resetFavoriteSongs();
+    favorites.song.reset();
     play = {playSongList: [], songIndexList: 0, insertNext: jest.fn(() => "inserted"), appendSong: jest.fn(() => true), addSongList: jest.fn(), changeSongIndex: jest.fn(), isPlayingFrom: () => false};
     usePlayMusic.mockReturnValue(play);
     useAuth.mockReturnValue({status: "authenticated", user: {userId: 5}});
@@ -63,7 +63,7 @@ test("chuột phải vào bài mở menu của bài đó, không mở menu trìn
     const menu = screen.getByRole("menu", {name: "Tùy chọn bài hát Bài A"});
     expect(menu).toHaveStyle({left: "50px", top: "60px"});
     expect(within(menu).getAllByRole("menuitem").map((el) => el.textContent)).toEqual(
-        ["Phát tiếp theo", "Thêm vào hàng chờ", "Thêm vào yêu thích", "Xem album", "Sao chép link YouTube"]);
+        ["Phát tiếp theo", "Thêm vào hàng chờ", "Thêm vào playlist", "Thêm vào yêu thích", "Xem album", "Sao chép link YouTube"]);
     expect(play.changeSongIndex).not.toHaveBeenCalled();
 });
 
@@ -74,7 +74,7 @@ test("nút ... mở cùng menu", async () => {
     });
     // Bài không có album, không phải YouTube: không hiện mục không làm được gì.
     expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(
-        ["Phát tiếp theo", "Thêm vào hàng chờ", "Bỏ khỏi yêu thích"]);
+        ["Phát tiếp theo", "Thêm vào hàng chờ", "Thêm vào playlist", "Bỏ khỏi yêu thích"]);
 });
 
 test("Phát tiếp theo và Thêm vào hàng chờ", async () => {

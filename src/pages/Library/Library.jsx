@@ -12,6 +12,12 @@ function Library() {
                     Mở danh sách yêu thích
                 </Link>
             </Card>
+            <Card className="rounded-[30px]">
+                <Text muted>Các playlist bạn tự tạo.</Text>
+                <Link to="/playlists" className="mt-4 inline-flex h-11 items-center rounded-full bg-acc px-6 text-sm font-bold text-on-acc no-underline">
+                    Mở playlist của tôi
+                </Link>
+            </Card>
         </div>
     );
 }

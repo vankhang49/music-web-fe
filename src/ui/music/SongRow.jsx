@@ -14,7 +14,7 @@ export const formatDuration = (seconds) => {
 
 const COVER = { md: 48, lg: 64 };
 
-export function SongRow({ song, rank, active, playing, onPlay, onMenu, onContextMenu, size = "md", showListens, maxListens, listens, showYear }) {
+export function SongRow({ song, rank, active, playing, onPlay, onMenu, onContextMenu, actions, size = "md", showListens, maxListens, listens, showYear }) {
   const artists = (song.artists || []).map((a) => a.artistName).join(", ");
   const year = showYear ? song.releaseDate?.slice(0, 4) : null;
   const px = COVER[size] || COVER.md;
@@ -51,6 +51,7 @@ export function SongRow({ song, rank, active, playing, onPlay, onMenu, onContext
         </span>
       )}
       <span className="shrink-0 text-sm tabular-nums text-muted">{formatDuration(song.duration)}</span>
+      {actions}
       {onMenu && (
         <IconButton label="Tùy chọn" size={36} onClick={onMenu}>
           <IoEllipsisHorizontal aria-hidden="true" />

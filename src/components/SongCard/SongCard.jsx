@@ -1,6 +1,7 @@
 import React from "react";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {SongRow} from "../../ui";
+import {FavoriteButton} from "../Favorite/FavoriteButton";
 import {useSongMenu} from "../SongMenu/SongMenuContext";
 import {playFromList} from "../../utils/playFromList";
 
@@ -23,6 +24,7 @@ export default function SongCard({songList, song, index, ...rowProps}) {
 
     return (
         <SongRow song={song} active={active} playing={active && isPlayingSong}
-                 onPlay={handlePlay} onMenu={openMenu} onContextMenu={openMenu} {...rowProps}/>
+                 onPlay={handlePlay} onMenu={openMenu} onContextMenu={openMenu}
+                 actions={<FavoriteButton item={song}/>} {...rowProps}/>
     );
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
+import {FavoriteButton} from "../../components/Favorite/FavoriteButton";
 import {useSongMenu} from "../../components/SongMenu/SongMenuContext";
 import {Card, Heading, MiniPlayer, SongRow, usePlayerControls} from "../../ui";
 
@@ -19,7 +20,8 @@ export function HomeAside({onOpenNowPlaying}) {
     return (
         <>
             <MiniPlayer variant="card" onPrev={prev} onNext={next} onOpenNowPlaying={onOpenNowPlaying}
-                        onContextMenu={(e) => openSongMenu(e, current)}/>
+                        onContextMenu={(e) => openSongMenu(e, current)}
+                        actions={<FavoriteButton item={current}/>}/>
             {upcoming.length > 0 && (
                 <Card>
                     <Heading level={3} className="mb-2">Tiếp theo</Heading>
