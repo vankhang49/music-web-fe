@@ -4,7 +4,7 @@ import {Link} from "react-router-dom";
 import {toast} from "react-toastify";
 import copy from "clipboard-copy";
 import {IoAlbumsOutline, IoChatbubbleOutline, IoHeart, IoHeartOutline, IoLinkOutline} from "react-icons/io5";
-import {MdOutlinePlaylistPlay, MdOutlineQueueMusic} from "react-icons/md";
+import {MdOutlinePlaylistAdd, MdOutlinePlaylistPlay, MdOutlineQueueMusic} from "react-icons/md";
 import {PiMicrophoneStage} from "react-icons/pi";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {useFavorite} from "../Favorite/useFavorite";
@@ -26,7 +26,7 @@ const NEXT_MESSAGE = {
  * Chỉ hiện mục có hành động thật. song.partial: bài từ kết quả tìm kiếm, chưa đủ thông tin để phát,
  * nên lấy đủ từ máy chủ trước khi đưa vào hàng chờ.
  */
-export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
+export function SongMenu({song, anchor, onClose, onOpenNowPlaying, onAddToPlaylist}) {
     const {playSongList, songIndexList, insertNext, appendSong} = usePlayMusic();
     const {isFavorite, toggle: toggleFavorite} = useFavorite("song", song);
     const menuRef = useRef(null);
@@ -153,6 +153,7 @@ export function SongMenu({song, anchor, onClose, onOpenNowPlaying}) {
                 <div className="border-0 border-t border-solid border-line pt-1">
                     {item(MdOutlinePlaylistPlay, "Phát tiếp theo", playNext)}
                     {item(MdOutlineQueueMusic, "Thêm vào hàng chờ", addToQueue)}
+                    {item(MdOutlinePlaylistAdd, "Thêm vào playlist", () => onAddToPlaylist(song))}
                     {item(isFavorite ? IoHeart : IoHeartOutline, isFavorite ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích", toggleFavorite)}
                     {isCurrent && item(PiMicrophoneStage, "Lời bài hát", () => onOpenNowPlaying("lyrics"))}
                     {isCurrent && item(IoChatbubbleOutline, "Bình luận", () => onOpenNowPlaying("comments"))}

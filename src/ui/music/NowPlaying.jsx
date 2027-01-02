@@ -90,9 +90,10 @@ function Attribution({ song }) {
 /**
  * Màn Đang phát toàn màn hình, mở từ MiniPlayer.
  * panels: { lyrics, queue, comments } — nội dung các tab do nơi dùng truyền vào (LyricsPlay, PlayQueue, CommentBox);
+ * actions: (song) => các nút của bài đang phát (yêu thích, thêm vào playlist), nằm cạnh nhãn "Đang phát".
  * tab "Nghệ sĩ" tự vẽ liên kết /artists/:artistName. Chỉ tab đang chọn được mount.
  */
-export function NowPlaying({ open, onClose, defaultTab = "lyrics", tabRequest, panels = {} }) {
+export function NowPlaying({ open, onClose, defaultTab = "lyrics", tabRequest, panels = {}, actions }) {
   const { playSongList, songIndexList, isPlayingSong, toggleIsPlayingSong } = usePlayMusic();
   const song = playSongList?.[songIndexList];
   const [tab, setTab] = useState(defaultTab);
@@ -202,6 +203,8 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", tabRequest, p
         <div className={cn("flex min-w-0 flex-1 flex-col", isDesktop && "min-h-0 pr-2 pt-2")}>
           <div className="flex items-center gap-2">
             <Pill variant="accent" size="sm">Đang phát</Pill>
+            {/* -my-2.5: nút 44px không làm hàng cao hơn nhãn 24px */}
+            {actions && <div className="-my-2.5 ml-auto flex items-center gap-2">{actions(song)}</div>}
           </div>
           <h2
             className="m-0 mt-5 font-black text-ink lg:mt-7"

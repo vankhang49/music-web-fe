@@ -79,3 +79,31 @@ export const updatePlaylist = async (playlist) => {
     }
 }
 
+// Máy chủ để bài hát trong songOfPlaylist (null khi rỗng); giao diện dùng songs như album.
+const withSongs = (playlist) => ({...playlist, songs: playlist.songOfPlaylist || []});
+
+/** Playlist của người đang đăng nhập, mới nhất trước. Các hàm dưới đây ném lỗi để nơi gọi báo cho người dùng. */
+export const getMyPlaylists = async () => {
+    const response = await axiosClient.get("playlists/mine");
+    return response.data.map(withSongs);
+};
+
+/** null nếu không tìm thấy hoặc không tải được. */
+export const getPlaylist = async (playlistId) => {
+    const playlist = await getPlaylistById(playlistId);
+    return playlist?.playlistId != null ? withSongs(playlist) : null;
+};
+
+/** false: bài đã có sẵn trong playlist. */
+export const addSongToPlaylist = async (playlistId, songId) => {
+    const response = await axiosClient.post(`playlists/${playlistId}/songs/${songId}`);
+    return response.data.added;
+};
+
+export const removeSongFromPlaylist = async (playlistId, songId) => {
+    await axiosClient.delete(`playlists/${playlistId}/songs/${songId}`);
+};
+
+export const deletePlaylist = async (playlistId) => {
+    await axiosClient.put(`playlists/remove/${playlistId}`);
+};

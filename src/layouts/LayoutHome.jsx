@@ -16,7 +16,7 @@ import {NotificationBox} from "../components/NotificationBox/NotificationBox";
 import * as notificationService from "../core/services/NotificationService";
 import ModalSearch from "../components/Modal/ModalSearch";
 import {SongMenuProvider} from "../components/SongMenu/SongMenuProvider";
-import CreatePlaylistModal from "../components/CreatePlaylistModal/CreatePlaylistModal";
+import CreatePlaylistModal from "../components/Playlist/CreatePlaylistModal";
 import {ModalSelectTheme} from "../components/Modal/ModalSelectTheme";
 import {EventPopup} from "../components/Event/EventPopup";
 import {useEventSong} from "../core/appearance/useEventSong";

@@ -20,6 +20,8 @@ import {Artist} from "../pages/Artist/Artist";
 import {Top100Songs} from "../pages/Top100/Top100Songs";
 import {NewRatings} from "../pages/NewRatings/NewRatings";
 import {FavoriteList} from "../pages/Favorite/FavoriteList";
+import {MyPlaylists} from "../pages/Playlist/MyPlaylists";
+import {Playlist} from "../pages/Playlist/Playlist";
 import NewRelease from "../pages/NewRelease/NewRelease";
 import JamendoImport from "../pages/Dashboard/Import/JamendoImport";
 import FeedSources from "../pages/Dashboard/FeedSources/FeedSources";
@@ -65,6 +67,15 @@ export const userRoutes = [
     path: '/favorites',
     component: <FavoriteList />,
     private: true,
+  },
+  {
+    path: '/playlists',
+    component: <MyPlaylists />,
+    private: true,
+  },
+  {
+    path: '/playlists/:id',
+    component: <Playlist />,
   },
   {
     path: '/me/appearance',

@@ -63,7 +63,7 @@ test("chuột phải vào bài mở menu của bài đó, không mở menu trìn
     const menu = screen.getByRole("menu", {name: "Tùy chọn bài hát Bài A"});
     expect(menu).toHaveStyle({left: "50px", top: "60px"});
     expect(within(menu).getAllByRole("menuitem").map((el) => el.textContent)).toEqual(
-        ["Phát tiếp theo", "Thêm vào hàng chờ", "Thêm vào yêu thích", "Xem album", "Sao chép link YouTube"]);
+        ["Phát tiếp theo", "Thêm vào hàng chờ", "Thêm vào playlist", "Thêm vào yêu thích", "Xem album", "Sao chép link YouTube"]);
     expect(play.changeSongIndex).not.toHaveBeenCalled();
 });
 
@@ -74,7 +74,7 @@ test("nút ... mở cùng menu", async () => {
     });
     // Bài không có album, không phải YouTube: không hiện mục không làm được gì.
     expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(
-        ["Phát tiếp theo", "Thêm vào hàng chờ", "Bỏ khỏi yêu thích"]);
+        ["Phát tiếp theo", "Thêm vào hàng chờ", "Thêm vào playlist", "Bỏ khỏi yêu thích"]);
 });
 
 test("Phát tiếp theo và Thêm vào hàng chờ", async () => {

@@ -53,7 +53,8 @@ if (typeof document !== "undefined" && !listening) {
   listening = true;
 }
 
-export function Modal({ open, onClose, title, label, size = "md", children, className }) {
+/** aboveVideo: hộp thoại mở từ màn Đang phát, phải nằm trên khung YouTube (z 60). */
+export function Modal({ open, onClose, title, label, size = "md", aboveVideo = false, children, className }) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -90,7 +91,7 @@ export function Modal({ open, onClose, title, label, size = "md", children, clas
   return createPortal(
     <div
       data-testid="modal-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className={cn("fixed inset-0 flex items-center justify-center bg-black/50 p-4", aboveVideo ? "z-[70]" : "z-50")}
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}

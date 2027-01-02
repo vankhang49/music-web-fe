@@ -98,20 +98,21 @@ export const railNavItems = [
     { id: "m-chart", label: "BXH", link: "/m-chart", icon: IoStatsChartOutline,
         match: ["/m-chart", "/m-chart-week", "/top-100-songs", "/new-songs-ratings"] },
     { id: "new-release", label: "Mới phát hành", link: "/new-release/songs", icon: IoSparklesOutline, match: ["/new-release"] },
-    { id: "library", label: "Thư viện", link: "/library", icon: IoLibraryOutline },
+    { id: "library", label: "Thư viện", link: "/library", icon: IoLibraryOutline, match: ["/library", "/playlists"] },
     { id: "favorites", label: "Yêu thích", link: "/favorites", icon: IoHeartOutline },
 ];
 
 // Thanh tab mobile: Trang chủ, BXH, Thư viện (+ nút Tài khoản do MobileTabBar tự vẽ).
 export const mobileTabItems = railNavItems.filter((item) => ["home", "m-chart", "library"].includes(item.id));
 
-// Menu "Mục khác": toàn bộ trang người dùng có route thật (bỏ /hub, /history, /playlist, /album vì chưa có route).
+// Menu "Mục khác": toàn bộ trang người dùng có route thật (bỏ /hub, /history, /album vì chưa có route).
 export const moreNavItems = [
     { id: "library", label: "Thư viện", link: "/library", icon: Library },
     { id: "zing-chart", label: "#M-Chart", link: "/m-chart", icon: MChart },
     { id: "rank", label: "BXH Nhạc mới", link: "/new-songs-ratings", icon: Rank },
     { id: "top100", label: "Top 100", link: "/top-100-songs", icon: Top100 },
     { id: "new-release", label: "Mới phát hành", link: "/new-release/songs", icon: IoSparklesOutline, match: ["/new-release"] },
+    { id: "playlists", label: "Playlist của tôi", link: "/playlists", icon: RiPlayList2Line },
     { id: "love-song", label: "Bài hát yêu thích", link: "/favorites", icon: LoveSong },
 ];
 
