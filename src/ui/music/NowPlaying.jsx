@@ -39,7 +39,8 @@ const NEXT_LOOP = { 0: 2, 2: 1, 1: 0 };
 const LOOP_LABEL = { 0: "Lặp: tắt", 2: "Lặp tất cả", 1: "Lặp một bài" };
 const accShadow = { boxShadow: "0 10px 24px color-mix(in srgb, var(--acc) 45%, transparent)" };
 
-function ArtistList({ artists, onNavigate }) {
+// Mở trang nghệ sĩ thì LayoutHome tự đóng màn Đang phát.
+function ArtistList({ artists }) {
   if (!artists.length) return <p className="m-0 text-sm text-muted">Chưa có thông tin nghệ sĩ.</p>;
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -47,7 +48,6 @@ function ArtistList({ artists, onNavigate }) {
         <li key={a.artistId ?? a.artistName}>
           <Link
             to={`/artists/${encodeURIComponent(a.artistName)}`}
-            onClick={onNavigate}
             className="flex items-center gap-3 rounded-card px-2 py-2 font-bold text-ink no-underline hover:bg-soft"
           >
             <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-muted">
@@ -178,7 +178,7 @@ export function NowPlaying({ open, onClose, defaultTab = "lyrics", tabRequest, p
   );
 
   const content =
-    tab === "artists" ? <ArtistList artists={artists} onNavigate={onClose} /> : panels[tab] || null;
+    tab === "artists" ? <ArtistList artists={artists} /> : panels[tab] || null;
 
   return (
     <Modal

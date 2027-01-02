@@ -1,4 +1,5 @@
-import React, {useEffect, useState} from "react";
+import React from "react";
+import {useCachedList} from "../../core/cache/cachedList";
 import * as songService from "../../core/services/SongService";
 import {Card, Grid, Heading} from "../../ui";
 import {LineChart} from "../../components/Chart/LineChart";
@@ -6,15 +7,7 @@ import {Top10Week} from "../../components/Top-10-week/Top10Week";
 import {ChartPage} from "../../components/Chart/ChartParts";
 
 function MChart() {
-    const [top100, setTop100] = useState([]);
-
-    useEffect(() => {
-        let alive = true;
-        songService.getTop100SongsWithTimes("").then((t) => {
-            if (alive && Array.isArray(t)) setTop100(t);
-        });
-        return () => { alive = false; };
-    }, []);
+    const top100 = useCachedList("top-week:", () => songService.getTop100SongsWithTimes(""));
 
     return (
         <div className="flex flex-col gap-10">
