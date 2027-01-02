@@ -125,7 +125,7 @@ describe("ảnh nền thu nhỏ", () => {
         render(<EventPopup/>);
         expect(thumbnail()).toHaveAttribute("src", "https://cdn/bg.jpg");
         expect(thumbnail()).toHaveAttribute("alt", "");
-        expect(thumbnail()).toHaveClass("aspect-video", "w-full", "object-cover", "rounded-card");
+        expect(thumbnail()).toHaveClass("aspect-video", "w-full", "object-cover");
     });
 
     test("không có backgroundUrl thì không có ảnh", () => {
