@@ -5,7 +5,7 @@ import { cn } from "../cn";
 import { CoverImage } from "../primitives/Misc";
 import { IconButton } from "../primitives/Button";
 
-export function MediaCard({ image, title, subtitle, to, onPlay, badge, className }) {
+export function MediaCard({ image, title, subtitle, to, onPlay, badge, action, className }) {
   const body = (
     <>
       <div className="relative aspect-square w-full overflow-hidden rounded-[18px]">
@@ -21,6 +21,7 @@ export function MediaCard({ image, title, subtitle, to, onPlay, badge, className
   return (
     <div className={cn("relative rounded-[26px] bg-card p-3", className)}>
       {to ? <Link to={to} className="block">{body}</Link> : body}
+      {action && <div className="absolute left-5 top-5">{action}</div>}
       {onPlay && (
         <IconButton label="Phát" variant="accent" size={40} onClick={onPlay} className="absolute right-5 top-[calc(100%-5.5rem)]">
           <IoPlay aria-hidden="true" />

@@ -1,6 +1,6 @@
 import axiosClient from "../../../utils/axiosClient";
 import {addFavoriteSong, getFavoriteSongIds, removeFavoriteSong} from "../../services/FavoriteService";
-import {__resetFavoriteSongs, setFavoriteSong} from "../favoriteSongs";
+import {favorites} from "../favorites";
 
 jest.mock("../../../utils/axiosClient", () => ({__esModule: true, default: {get: jest.fn(), post: jest.fn(), delete: jest.fn()}}));
 
@@ -8,7 +8,7 @@ const song = {songId: 1, title: "A", artists: [{artistName: "x"}], lyrics: "dài
 const withIds = (...ids) => axiosClient.get.mockResolvedValue({data: {content: ids.map((songId) => ({songId}))}});
 
 beforeEach(() => {
-    __resetFavoriteSongs();
+    favorites.song.reset();
     axiosClient.post.mockResolvedValue({});
     axiosClient.delete.mockResolvedValue({});
 });
@@ -29,21 +29,21 @@ test("404 là chưa có bài nào; lỗi khác thì ném ra", async () => {
 
 test("bài đã thích (danh sách chưa kịp tải) hoặc bấm hai lần liền: không gửi trùng", async () => {
     withIds(1);
-    await setFavoriteSong(5, song, true);
+    await favorites.song.set(5, song, true);
     expect(axiosClient.post).not.toHaveBeenCalled();
     const other = {songId: 2, title: "B"};
-    await Promise.all([setFavoriteSong(5, other, true), setFavoriteSong(5, other, true)]);
+    await Promise.all([favorites.song.set(5, other, true), favorites.song.set(5, other, true)]);
     expect(axiosClient.post).toHaveBeenCalledTimes(1);
 });
 
 test("đổi người dùng thì hỏi lại; tải lỗi thì lần sau thử lại", async () => {
     withIds(1);
-    await setFavoriteSong(5, song, true);
+    await favorites.song.set(5, song, true);
     withIds();
-    await setFavoriteSong(6, song, true);
+    await favorites.song.set(6, song, true);
     expect(axiosClient.post).toHaveBeenCalledTimes(1);
     axiosClient.get.mockRejectedValueOnce(new Error("mạng"));
-    await expect(setFavoriteSong(7, song, true)).rejects.toThrow("mạng");
-    await setFavoriteSong(7, song, true);
+    await expect(favorites.song.set(7, song, true)).rejects.toThrow("mạng");
+    await favorites.song.set(7, song, true);
     expect(axiosClient.post).toHaveBeenCalledTimes(2);
 });

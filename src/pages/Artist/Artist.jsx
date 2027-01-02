@@ -6,6 +6,7 @@ import * as searchService from "../../core/services/SearchService";
 import * as catalogService from "../../core/services/CatalogService";
 import {useAuth} from "../../core/contexts/AuthContext";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
+import {FavoriteButton} from "../../components/Favorite/FavoriteButton";
 import SongCard from "../../components/SongCard/SongCard";
 import CatalogTrackList, {CatalogSkeleton} from "../../components/Catalog/CatalogTrackList";
 import {LOGIN_MESSAGE, PLAY_FAILED_MESSAGE, addTrackErrorMessage} from "../../utils/catalogErrors";
@@ -191,7 +192,8 @@ export function Artist() {
                     <Grid className="grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
                         {albums.map((album, index) => (
                             <MediaCard key={album.albumId ?? index} image={albumCoverOf(album)} title={album.title}
-                                       subtitle={album.provide} to={`/albums/${album.albumId}`}/>
+                                       subtitle={album.provide} to={`/albums/${album.albumId}`}
+                                       action={<FavoriteButton kind="album" item={album}/>}/>
                         ))}
                     </Grid>
                 </section>

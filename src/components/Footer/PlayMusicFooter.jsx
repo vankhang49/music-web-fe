@@ -2,6 +2,7 @@ import { CiMenuKebab } from "react-icons/ci";
 import { usePlayMusic } from "../../core/contexts/PlayMusicContext";
 import React, { useEffect, useRef, useState } from "react";
 import { AudioEngine, IconButton, MiniPlayer, useMediaQuery, usePlayerControls, WIDE_QUERY } from "../../ui";
+import {FavoriteButton} from "../Favorite/FavoriteButton";
 import {useSongMenu} from "../SongMenu/SongMenuContext";
 import * as songService from "../../core/services/SongService";
 
@@ -10,7 +11,7 @@ import * as songService from "../../core/services/SongService";
  * Trình phát của khung app: thẻ <audio> duy nhất (AudioEngine) + MiniPlayer theo biến thể AppShell chọn.
  * Luôn mount (kể cả khi danh sách rỗng) để audio không bị gỡ khi đổi trang hay đổi breakpoint.
  */
-export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyrics, onOpenQueue }) {
+export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyrics, onOpenQueue, hasAside = false }) {
     const [hasReachedHalf, setHasReachedHalf] = useState(false);  // Đánh dấu xem đã đạt đến một nửa thời gian phát thực tế chưa
     const [playTime, setPlayTime] = useState(0);  // Bộ đếm thời gian phát thực tế
     const playIntervalRef = useRef(null);
@@ -98,13 +99,18 @@ export function PlayMusicFooter({ variant = "bar", onOpenNowPlaying, onOpenLyric
                     onOpenQueue={onOpenQueue}
                     className={isBar ? "rounded-card bg-card px-5 py-3" : undefined}
                     onContextMenu={openMenu}
-                    actions={isBar ?
-                        <IconButton size={36} label="Tùy chọn bài hát" className="bg-transparent"
-                                    id={`active-song-menu-${currentSong?.songId}`}
-                                    onClick={openMenu}>
-                            <CiMenuKebab size={22} />
-                        </IconButton>
-                        : null
+                    actions={
+                        <>
+                            {/* Cột phải trang chủ đã có nút tim; thanh phát ở đó hẹp, để chỗ cho tên bài. */}
+                            {!(isBar && isWide && hasAside) && <FavoriteButton item={currentSong} className="bg-transparent"/>}
+                            {isBar &&
+                                <IconButton size={36} label="Tùy chọn bài hát" className="bg-transparent"
+                                            id={`active-song-menu-${currentSong?.songId}`}
+                                            onClick={openMenu}>
+                                    <CiMenuKebab size={22} />
+                                </IconButton>
+                            }
+                        </>
                     }
                 />
             }

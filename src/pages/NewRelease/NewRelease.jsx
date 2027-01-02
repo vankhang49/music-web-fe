@@ -3,6 +3,7 @@ import {Link, useParams} from "react-router-dom";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import * as songService from "../../core/services/SongService";
 import * as albumService from "../../core/services/AlbumService";
+import {FavoriteButton} from "../../components/Favorite/FavoriteButton";
 import SongCard from "../../components/SongCard/SongCard";
 import {Heading, MediaCard, Pill} from "../../ui";
 import {albumCoverOf} from "../../utils/albumCover";
@@ -70,7 +71,8 @@ export default function NewRelease() {
                     {releaseAlbums.map((album, index) => (
                         <MediaCard key={album.albumId ?? index} image={albumCoverOf(album)} title={album.title}
                                    subtitle={[album.artists?.map((a) => a.artistName).join(", "), album.releaseDate?.slice(0, 4)].filter(Boolean).join(" · ")}
-                                   to={`/albums/${album.albumId}`} onPlay={album.songs?.length ? () => playAlbum(album) : undefined}/>
+                                   to={`/albums/${album.albumId}`} onPlay={album.songs?.length ? () => playAlbum(album) : undefined}
+                                   action={<FavoriteButton kind="album" item={album}/>}/>
                     ))}
                 </div>
             )}

@@ -151,6 +151,7 @@ function LayoutHome() {
                 renderPlayer={(variant) => (
                     <PlayMusicFooter
                         variant={variant}
+                        hasAside={isHome}
                         onOpenNowPlaying={() => openNowPlaying("lyrics")}
                         onOpenLyrics={() => openNowPlaying("lyrics")}
                         onOpenQueue={() => openNowPlaying("queue")}
