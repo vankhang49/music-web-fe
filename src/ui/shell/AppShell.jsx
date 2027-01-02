@@ -50,6 +50,7 @@ export function AppShell({
   accountLoading = false,
   isAdmin,
   accountActive,
+  mainRef,
 }) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const isWide = useMediaQuery(WIDE_QUERY);
@@ -79,6 +80,7 @@ export function AppShell({
             onOpenMenu={onOpenMenu}
           />
           <main
+            ref={mainRef}
             className={cn(
               "min-w-0",
               isDesktop ? "min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-card" : "overflow-x-clip",

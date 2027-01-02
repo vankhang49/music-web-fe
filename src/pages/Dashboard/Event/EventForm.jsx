@@ -7,6 +7,10 @@ import {ImageField} from "../../../components/Appearance/ImageField";
 import useDebounce from "../../../hooks/UseDebounce";
 import * as eventService from "../../../core/services/EventAdminService";
 import * as songService from "../../../core/services/SongService";
+import * as searchService from "../../../core/services/SearchService";
+import * as catalogService from "../../../core/services/CatalogService";
+import CatalogTrackList, {CatalogSkeleton} from "../../../components/Catalog/CatalogTrackList";
+import {addTrackErrorMessage} from "../../../utils/catalogErrors";
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const EMPTY = {name: "", message: "", startDate: "", endDate: "", songId: null, songTitle: null, enabled: true};
@@ -30,11 +34,14 @@ const validate = ({name, message, startDate, endDate}) => {
     return "";
 };
 
-/** Tìm bài trong kho của hệ thống để gắn vào gói. */
+/** Tìm bài để gắn vào gói: bài đã có trong hệ thống, hoặc bài ở kho nhạc (chọn thì thêm vào hệ thống luôn). */
 function SongPicker({songId, songTitle, onChange}) {
     const [keyword, setKeyword] = useState("");
     const debounced = useDebounce(keyword.trim(), 400);
     const [results, setResults] = useState(null);
+    const [catalog, setCatalog] = useState({loading: false, items: []});
+    // Dòng kho nhạc đang thêm: "it-{itunesTrackId}".
+    const [busy, setBusy] = useState(null);
 
     useEffect(() => {
         setResults(null);
@@ -48,6 +55,30 @@ function SongPicker({songId, songTitle, onChange}) {
             stale = true;
         };
     }, [debounced]);
+
+    useEffect(() => {
+        const searching = debounced.length >= 2;
+        setCatalog({loading: searching, items: []});
+        if (!searching) return undefined;
+        let stale = false;
+        searchService.searchCatalog(debounced).then((items) => {
+            if (!stale) setCatalog({loading: false, items});
+        });
+        return () => {
+            stale = true;
+        };
+    }, [debounced]);
+
+    const addFromCatalog = async (itunesTrackId) => {
+        setBusy(`it-${itunesTrackId}`);
+        try {
+            pick(await catalogService.addTrack(itunesTrackId));
+        } catch (e) {
+            toast.error(addTrackErrorMessage(e));
+        } finally {
+            setBusy(null);
+        }
+    };
 
     const pick = (song) => {
         onChange(song.songId, song.title);
@@ -65,7 +96,7 @@ function SongPicker({songId, songTitle, onChange}) {
             <SearchInput id="event-song" wrapperClassName="bg-soft" aria-label="Tìm bài hát sự kiện"
                          placeholder="Tìm bài hát ..." value={keyword} onChange={(e) => setKeyword(e.target.value)}
                          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}/>
-            {keyword.trim() && results?.length === 0 && <p className="m-0 text-xs text-muted">Không tìm thấy bài hát</p>}
+            {keyword.trim() && results?.length === 0 && !catalog.loading && catalog.items.length === 0 && <p className="m-0 text-xs text-muted">Không tìm thấy bài hát</p>}
             {keyword.trim() && results?.length > 0 && (
                 <ul className="m-0 flex max-h-64 list-none flex-col gap-1 overflow-auto p-0">
                     {results.map((song) => (
@@ -81,6 +112,14 @@ function SongPicker({songId, songTitle, onChange}) {
                         </li>
                     ))}
                 </ul>
+            )}
+            {keyword.trim().length >= 2 && (catalog.loading || catalog.items.length > 0) && (
+                <section>
+                    <h3 className="m-0 mt-2 text-sm font-bold text-ink">Thêm từ kho nhạc</h3>
+                    {catalog.loading ? <CatalogSkeleton className="mt-2"/> : (
+                        <CatalogTrackList tracks={catalog.items} busy={busy} onAdd={addFromCatalog} className="mt-2 max-h-64 overflow-auto"/>
+                    )}
+                </section>
             )}
         </Field>
     );

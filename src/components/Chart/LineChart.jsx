@@ -4,7 +4,7 @@ import {Line} from "react-chartjs-2";
 import * as songService from "../../core/services/SongService";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
 import {playFromList} from "../../utils/playFromList";
-import {useTheme, Text} from "../../ui";
+import {CoverImage, useTheme, Text} from "../../ui";
 
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler);
 
@@ -16,6 +16,28 @@ const readColors = () => {
 
 const dayKey = (d) => new Date(d).toISOString().split("T")[0];
 
+const TIP_WIDTH = 220;
+
+/** Nhãn của điểm đang rê chuột; các bài trùng điểm thì mỗi bài một dòng. */
+function ChartTip({tip, songs}) {
+    const left = Math.max(0, Math.min(tip.x - TIP_WIDTH / 2, tip.width - TIP_WIDTH));
+    const above = tip.y > tip.height / 2;
+    return (
+        <div data-testid="chart-tip" className="pointer-events-none absolute z-10 flex flex-col gap-2 rounded-2xl bg-bg p-2 text-ink shadow-[0_10px_30px_rgba(0,0,0,.25)]"
+             style={{left, width: TIP_WIDTH, ...(above ? {bottom: tip.height - tip.y + 14} : {top: tip.y + 14})}}>
+            {tip.items.filter(({index}) => songs[index]).map(({index, total}) => (
+                <div key={index} className="flex items-center gap-2.5">
+                    <CoverImage src={songs[index].coverImageUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl"/>
+                    <div className="min-w-0">
+                        <div className="truncate text-sm font-bold">{songs[index].title}</div>
+                        <div className="text-xs text-muted">{total.toLocaleString("vi-VN")} lượt nghe</div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function LineChart() {
     const play = usePlayMusic();
     const {theme, mode} = useTheme();
@@ -23,7 +45,8 @@ export function LineChart() {
     const [top3Songs, setTop3Songs] = useState([]);
     // BE trả 204 (không nội dung) khi 7 ngày qua không có lượt nghe: phải phân biệt "đang tải" với "trống".
     const [loaded, setLoaded] = useState(false);
-    const [images, setImages] = useState({});
+    // Nhãn khi rê chuột: {x, y, width, height, items: [{index, total}]}; null là ẩn.
+    const [tip, setTip] = useState(null);
     const [colors, setColors] = useState(readColors);
 
     // Token CSS được áp lên <html> bởi ThemeProvider (layout effect), nên đọc lại sau mỗi lần đổi theme/mode.
@@ -46,20 +69,6 @@ export function LineChart() {
         return () => { alive = false; };
     }, []);
 
-    useEffect(() => {
-        let alive = true;
-        const urls = [...new Set(top3Songs.map((s) => s.coverImageUrl).filter(Boolean))];
-        Promise.all(urls.map((url) => new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve([url, img]);
-            img.onerror = () => resolve(null);
-            img.src = url;
-        }))).then((pairs) => {
-            if (alive) setImages(Object.fromEntries(pairs.filter(Boolean)));
-        });
-        return () => { alive = false; };
-    }, [top3Songs]);
-
     const chartData = useMemo(() => {
         if (top3Songs.length === 0) return null;
         const lineColors = [colors.acc, colors.ink, colors.muted];
@@ -80,6 +89,7 @@ export function LineChart() {
                     pointBorderColor: color,
                     pointRadius: 4,
                     pointHoverRadius: 8,
+                    pointHitRadius: 10,
                     borderWidth: 4,
                     hoverBorderWidth: 5,
                     tension: 0.3,
@@ -99,24 +109,19 @@ export function LineChart() {
         plugins: {
             title: {display: false},
             tooltip: {
-                callbacks: {
-                    labelPointStyle: (item) => {
-                        const image = images[top3Songs[item.datasetIndex]?.coverImageUrl];
-                        return image ? {pointStyle: image, rotation: 0} : {};
-                    },
+                enabled: false,
+                // Chart.js gọi lại ở mỗi khung hình: chỉ đổi state khi nhãn thật sự đổi.
+                external: ({chart, tooltip}) => {
+                    const next = tooltip.opacity === 0 ? null : {
+                        x: tooltip.caretX, y: tooltip.caretY, width: chart.width, height: chart.height,
+                        items: tooltip.dataPoints.map((p) => ({index: p.datasetIndex, total: p.parsed.y})),
+                    };
+                    setTip((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
                 },
-                usePointStyle: true,
-                backgroundColor: "rgba(0, 0, 0, 0.8)",
-                titleColor: "#fff",
-                bodyColor: "#fff",
-                padding: 12,
-                caretSize: 6,
-                cornerRadius: 12,
-                position: "nearest",
             },
             legend: {display: false},
         },
-    }), [colors, images, top3Songs]);
+    }), [colors]);
 
     const onClick = (event) => {
         const chart = chartRef.current;
@@ -132,7 +137,10 @@ export function LineChart() {
     const lineColors = [colors.acc, colors.ink, colors.muted];
     return (
         <div className="flex h-full flex-col gap-3">
-            <div className="min-h-0 flex-1"><Line ref={chartRef} data={chartData} options={options} onClick={onClick}/></div>
+            <div className="relative min-h-0 flex-1">
+                <Line ref={chartRef} data={chartData} options={options} onClick={onClick}/>
+                {tip && <ChartTip tip={tip} songs={top3Songs}/>}
+            </div>
             <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
                 {top3Songs.map((song, i) => (
                     <li key={song.songId ?? i} className="flex min-w-0 items-center gap-2 text-sm text-muted">

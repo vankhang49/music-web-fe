@@ -1,7 +1,10 @@
 import { Outlet, useLocation } from "react-router-dom";
 import {useRecentlyPlayed} from "../pages/Home/recentlyPlayed";
 import {HomeAside} from "../pages/Home/HomeAside";
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
+import {useNowPlaying} from "./useNowPlaying";
+import {useScrollMemory} from "./useScrollMemory";
+import {expireCachedLists} from "../core/cache/cachedList";
 import {toast} from "react-toastify";
 import SockJS from "sockjs-client";
 import {Stomp} from "@stomp/stompjs";
@@ -31,8 +34,6 @@ var stompClient = null;
 
 
 function LayoutHome() {
-    // Màn Đang phát: mở từ trình phát, tab mặc định tùy nút bấm (lời / hàng chờ).
-    const [nowPlaying, setNowPlaying] = useState({open: false, tab: "lyrics"});
     const [isModalPlaylistOpen, setIsModalPlaylistOpen] = useState(false);
     const [searchValue, setSearchValue] = useState('');
     const {
@@ -67,10 +68,12 @@ function LayoutHome() {
     }
     const onMessageAlbum =(message)=>{
         toast.info("Vừa có album mới!")
+        expireCachedLists();
         getAllNotifications(3)
     }
     const onMessageSong =(message)=>{
         toast.info("Vừa có bài hát mới!")
+        expireCachedLists();
         getAllNotifications(3)
     }
     const onError=(error)=>{
@@ -109,9 +112,6 @@ function LayoutHome() {
         notificationService.updateMarkAllRead().then(res => console.log(res)).catch()
     }
 
-    const openNowPlaying = (tab = "lyrics") => setNowPlaying({open: true, tab});
-    const closeNowPlaying = () => setNowPlaying((s) => ({...s, open: false}));
-
     const handleOpenSearch = (value = "") => {
         setSearchValue(value);
         setOpenModalSearch(true);
@@ -119,11 +119,10 @@ function LayoutHome() {
 
     const currentSong = playSongList[songIndexList];
     const location = useLocation();
-    // Chuyển trang (vd. bấm tên nghệ sĩ trong hàng chờ) thì đóng màn Đang phát để thấy trang mới.
-    useEffect(() => {
-        closeNowPlaying();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [location.key]);
+    const {open: nowPlayingOpen, tab: nowPlayingTab, request: nowPlayingRequest, openNowPlaying, closeNowPlaying}
+        = useNowPlaying(Boolean(currentSong));
+    const mainRef = useRef(null);
+    useScrollMemory(mainRef);
     // Cột phải của AppShell chỉ có nội dung ở trang chủ.
     const recentSongs = useRecentlyPlayed(currentSong);
     const isHome = location.pathname === "/";
@@ -132,6 +131,7 @@ function LayoutHome() {
         <SongMenuProvider onOpenNowPlaying={openNowPlaying}>
             <AppBackground url={backgroundUrl}/>
             <AppShell
+                mainRef={mainRef}
                 hasBackground={Boolean(backgroundUrl)}
                 frameUrl={frameUrl}
                 showPlayer={playSongList.length > 0}
@@ -162,7 +162,7 @@ function LayoutHome() {
             </AppShell>
 
             <EventPopup/>
-            <LyricAndComment open={nowPlaying.open} onClose={closeNowPlaying} defaultTab={nowPlaying.tab} tabRequest={nowPlaying}/>
+            <LyricAndComment open={nowPlayingOpen} onClose={closeNowPlaying} defaultTab={nowPlayingTab} tabRequest={nowPlayingRequest}/>
             <ModalSearch isOpen={openModalSearch} searchValue={searchValue}
                          onClose={() => setOpenModalSearch(false)}/>
             <ModalUserAccess isOpen={openModalAvatar} onClose={() => setOpenModalAvatar(false)} />

@@ -1,6 +1,7 @@
-import React, {useEffect, useState} from "react";
+import React, {useMemo, useState} from "react";
 import {Link, useOutletContext} from "react-router-dom";
 import {IoChevronBack, IoChevronForward, IoPlay} from "react-icons/io5";
+import {useCachedList} from "../../core/cache/cachedList";
 import * as albumsService from "../../core/services/AlbumService";
 import * as songService from "../../core/services/SongService";
 import {usePlayMusic} from "../../core/contexts/PlayMusicContext";
@@ -82,36 +83,15 @@ function Banner({songs}) {
 }
 
 function HomePage() {
-    const [albums, setAlbums] = useState([]);
-    const [suggestedSongs, setSuggestedSongs] = useState([]);
-    const [topSongs, setTopSongs] = useState([]);
-    const [newSongs, setNewSongs] = useState([]);
-    const [newAlbums, setNewAlbums] = useState([]);
+    // Chỉ hiện dữ liệu thật (spec 5.5): API lỗi hoặc rỗng thì khối tương ứng ẩn đi.
+    const albums = useCachedList("suggested-albums", albumsService.getAllSuggestedAlbums);
+    const suggestedSongs = useCachedList("suggested-songs", songService.getAllSuggestedSongs);
+    const topSongs = useCachedList("top-3", songService.getTop3SongsIn7Days);
+    const releaseSongs = useCachedList("new-songs:", () => songService.getNewSongsRelease(""));
+    const releaseAlbums = useCachedList("new-albums:", () => albumsService.getAllNewAlbumsRelease(""));
+    const newSongs = useMemo(() => releaseSongs.slice(0, 9), [releaseSongs]);
+    const newAlbums = useMemo(() => releaseAlbums.slice(0, 6), [releaseAlbums]);
     const recentSongs = useOutletContext()?.recentSongs || [];
-
-    useEffect(() => {
-        let alive = true;
-        // Chỉ hiện dữ liệu thật (spec 5.5): API lỗi hoặc rỗng thì khối tương ứng ẩn đi.
-        albumsService.getAllSuggestedAlbums().then((a) => {
-            if (alive) setAlbums(Array.isArray(a) ? a : []);
-        }).catch(() => {});
-        songService.getAllSuggestedSongs().then((s) => {
-            if (alive) setSuggestedSongs(Array.isArray(s) ? s : []);
-        }).catch(() => {});
-        songService.getTop3SongsIn7Days().then((t) => {
-            if (alive && Array.isArray(t)) setTopSongs(t);
-        }).catch(() => {});
-        // Danh sách rỗng thì BE trả 204, data không phải mảng.
-        songService.getNewSongsRelease("").then((s) => {
-            if (alive && Array.isArray(s)) setNewSongs(s.slice(0, 9));
-        }).catch(() => {});
-        albumsService.getAllNewAlbumsRelease("").then((a) => {
-            if (alive && Array.isArray(a)) setNewAlbums(a.slice(0, 6));
-        }).catch(() => {});
-        return () => {
-            alive = false;
-        };
-    }, []);
 
     const albumGrid = "grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6";
     const songGrid = "grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3";
