@@ -1,5 +1,6 @@
 import {signInWithPopup, signOut, GoogleAuthProvider, FacebookAuthProvider} from "firebase/auth";
 import axios from "axios";
+import {authApiUrl} from "../utils/authApiUrl";
 import {auth} from "./firebaseConfig";
 
 // Mở popup của nhà cung cấp rồi đổi ID token Firebase lấy phiên đăng nhập của BE.
@@ -12,7 +13,7 @@ const signInWithProvider = async (Provider) => {
     const result = await signInWithPopup(auth, provider);
     try {
         const idToken = await result.user.getIdToken();
-        return await axios.post(`${process.env.REACT_APP_API_URL}/api/auth/oauth2-login`, idToken, {
+        return await axios.post(`${authApiUrl()}/api/auth/oauth2-login`, idToken, {
             headers: {"Content-Type": "text/plain"},
             withCredentials: true,
         });

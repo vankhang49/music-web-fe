@@ -1,10 +1,10 @@
 import axios from 'axios';
 import {toast} from "react-toastify";
+import {authApiUrl} from "./authApiUrl";
 import {clearAuth, getAuthState} from "../core/auth/authStore";
 
-const apiUrl = process.env.REACT_APP_API_URL;
 const axiosClient = axios.create({
-  baseURL: `${apiUrl}/api/auth`,
+  baseURL: `${authApiUrl()}/api/auth`,
     withCredentials: true,
 });
 

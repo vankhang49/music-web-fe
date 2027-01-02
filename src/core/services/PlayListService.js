@@ -1,5 +1,6 @@
 import axios from "axios";
 import axiosClient from "../../utils/axiosClient";
+import {authApiUrl} from "../../utils/authApiUrl";
 
 const BASE_URL = process.env.REACT_APP_API_URL;
 
@@ -40,7 +41,7 @@ export const savePlaylistUser = async (data) => {
     try {
         // Đường dẫn public nhưng máy chủ cần đăng nhập: gửi qua axiosClient để có header Bearer + cookie.
         // Chủ playlist là người đang đăng nhập (BE lấy theo phiên, bỏ qua ?userId).
-        const response = await axiosClient.post(`${BASE_URL}/api/public/playlists`, data);
+        const response = await axiosClient.post(`${authApiUrl()}/api/public/playlists`, data);
         return response.data;
     }
     catch (e){

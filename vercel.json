@@ -1,3 +1,13 @@
 {
-  "buildCommand": "CI=false npm run build"
+  "buildCommand": "CI=false REACT_APP_AUTH_SAME_ORIGIN=true npm run build",
+  "rewrites": [
+    {
+      "source": "/api/auth/:path*",
+      "destination": "https://music-web-be-bpuj.onrender.com/api/auth/:path*"
+    },
+    {
+      "source": "/api/public/playlists",
+      "destination": "https://music-web-be-bpuj.onrender.com/api/public/playlists"
+    }
+  ]
 }
