@@ -8,6 +8,8 @@
  */
 
 import axios from "axios";
+import axiosClient from "../../utils/axiosClient";
+import {videoOf} from "./lyricsTiming";
 
 const SERVER_TIMEOUT = 15000; // BE có thể phải hỏi LRCLIB hai lượt
 const SEARCH_URL = "https://lrclib.net/api/search";
@@ -100,11 +102,20 @@ async function fromServer(songId) {
     if (res.status === 204) return null;
     const result = toResult(res.data || {});
     if (!result) throw new Error("BE trả lời không có nội dung");
-    return result;
+    return {...result, timing: res.data.timing || [], shareable: result.synced};
+}
+
+/** Lưu mốc canh dùng chung (quản trị viên, trợ lý); mở lại bài trong phiên này cũng thấy mốc mới. Lỗi thì ném ra. */
+export async function shareTiming(song, anchors) {
+    await axiosClient.put(`songs/${song.songId}/lyrics/timing`, {video: videoOf(song), anchors});
+    const key = song.songId ?? song.title;
+    const job = cache.get(key);
+    if (job) cache.set(key, job.then((result) => result && {...result, timing: anchors}));
 }
 
 /**
  * Tìm lời cho một bài: {synced: true, lines:[{time,text}]} | {synced: false, lines:[{time:null,text}]} | null.
+ * Lời từ BE có thêm timing (mốc canh dùng chung) và shareable (lưu được mốc mới).
  * Kết quả (kể cả "không có") được nhớ theo bài; lỗi mạng thì không nhớ để lần sau thử lại.
  */
 export function findLyrics(song, durationFallback = 0) {
