@@ -6,12 +6,17 @@ import {MemoryRouter, Route, Routes} from "react-router-dom";
 import EventForm from "../EventForm";
 import * as eventService from "../../../../core/services/EventAdminService";
 import * as songService from "../../../../core/services/SongService";
+import * as searchService from "../../../../core/services/SearchService";
+import * as catalogService from "../../../../core/services/CatalogService";
+import {toast} from "react-toastify";
 
 jest.mock("../../../../core/services/EventAdminService", () => ({
     listEvents: jest.fn(), createEvent: jest.fn(), updateEvent: jest.fn(),
     uploadEventImage: jest.fn(), setEventImageLink: jest.fn(), removeEventFrame: jest.fn(),
 }));
 jest.mock("../../../../core/services/SongService", () => ({getAllSongsWithPage: jest.fn()}));
+jest.mock("../../../../core/services/SearchService", () => ({searchCatalog: jest.fn()}));
+jest.mock("../../../../core/services/CatalogService", () => ({addTrack: jest.fn()}));
 jest.mock("react-toastify", () => ({toast: {success: jest.fn(), error: jest.fn()}}));
 
 const EVENT = {
@@ -25,6 +30,7 @@ beforeEach(() => {
     eventService.createEvent.mockImplementation(async (body) => ({...EVENT, ...body, eventId: 7, backgroundUrl: null}));
     eventService.updateEvent.mockImplementation(async (id, body) => ({...EVENT, ...body, backgroundUrl: EVENT.backgroundUrl}));
     songService.getAllSongsWithPage.mockResolvedValue({content: [{songId: 42, title: "Bài trong kho", artists: []}]});
+    searchService.searchCatalog.mockResolvedValue([]);
 });
 
 const renderForm = (path) => render(
@@ -104,6 +110,37 @@ test("chọn bài trong kho thì gửi songId; bỏ chọn thì gửi null", asy
     await waitFor(() => expect(screen.getByRole("button", {name: "Lưu"})).toBeEnabled());
     await save();
     await waitFor(() => expect(eventService.updateEvent).toHaveBeenLastCalledWith("7", expect.objectContaining({songId: null})));
+});
+
+const typeSong = (text) => userEvent.type(screen.getByRole("searchbox", {name: "Tìm bài hát sự kiện"}), text);
+const TRACK = {itunesTrackId: 111, title: "Tết bài kho nhạc", artistName: "Nghệ sĩ kho"};
+
+test("bài chưa có trong hệ thống: lấy từ kho nhạc, thêm rồi gắn vào gói", async () => {
+    songService.getAllSongsWithPage.mockResolvedValue({content: []});
+    searchService.searchCatalog.mockResolvedValue([TRACK]);
+    catalogService.addTrack.mockResolvedValue({songId: 90, title: "Tết bài kho nhạc"});
+    await openEdit();
+    await typeSong("Tết");
+    await userEvent.click(await screen.findByRole("button", {name: /Tết bài kho nhạc/}));
+    await waitFor(() => expect(screen.queryByText("Thêm từ kho nhạc")).not.toBeInTheDocument());
+    expect(searchService.searchCatalog).toHaveBeenCalledWith("Tết");
+    expect(catalogService.addTrack).toHaveBeenCalledWith(111);
+    await save();
+    await waitFor(() => expect(eventService.updateEvent).toHaveBeenCalledWith("7", expect.objectContaining({songId: 90})));
+});
+
+test("thêm từ kho nhạc lỗi thì báo; cả hai nơi không có thì báo không tìm thấy", async () => {
+    songService.getAllSongsWithPage.mockResolvedValue({content: []});
+    searchService.searchCatalog.mockResolvedValue([TRACK]);
+    catalogService.addTrack.mockRejectedValue({response: {status: 404}});
+    await openEdit();
+    await typeSong("Tết");
+    await userEvent.click(await screen.findByRole("button", {name: /Tết bài kho nhạc/}));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Chưa tìm được bản phát cho bài này"));
+    expect(screen.queryByText("Không tìm thấy bài hát")).not.toBeInTheDocument();
+    searchService.searchCatalog.mockResolvedValue([]);
+    await typeSong(" xyz");
+    expect(await screen.findByText("Không tìm thấy bài hát")).toBeInTheDocument();
 });
 
 test("trang sửa nạp dữ liệu; tắt gói gửi enabled false và không gửi lại link ảnh", async () => {
